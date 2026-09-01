@@ -167,10 +167,19 @@
   stroke-linejoin: round;
 }
 
-/* the mark on each square you may actually land on */
+/* The mark on each square you may actually land on. It breathes - slowly,
+   all of them together - because permission is an invitation: lamps idling,
+   waiting for you to step. The inspect layer's pips hold still; a question
+   is not an invitation. */
 .duel-move-pip {
   fill: var(--g-lamp-amber);
   opacity: 0.7;
+  animation: duel-pip-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes duel-pip-breathe {
+  0%, 100% { opacity: 0.5; }
+  50%      { opacity: 0.85; }
 }
 
 /* Where a piece you are only inspecting could go. An outline with no fill is a
@@ -185,6 +194,7 @@
 .duel-move-layer--referenced .duel-move-pip {
   fill: var(--g-ink-mid);
   opacity: 0.35;
+  animation: none;
 }
 
 .duel-cell-style-covered {
@@ -397,8 +407,21 @@
 /* One hue, three intensities. A matchup worth spending your single attack on
    is drawn at full strength; one that is not recedes to unlit metal, so a bad
    trade reads as "not this one" without having to be decoded. */
+/* A matchup worth your single attack RANGES: the ticks pulse on a slow
+   cycle, an instrument holding a lock. Weak and immune matchups stay unlit
+   and still - on this board, motion is information, and a bad trade has
+   nothing to say. */
 .duel-target-tile--super .duel-target-ticks,
-.duel-target-tile--strong .duel-target-ticks { opacity: 1; stroke-width: 2.75; }
+.duel-target-tile--strong .duel-target-ticks {
+  opacity: 1;
+  stroke-width: 2.75;
+  animation: duel-ranging 2.2s ease-in-out infinite;
+}
+
+@keyframes duel-ranging {
+  0%, 100% { opacity: 0.78; }
+  50%      { opacity: 1; }
+}
 
 .duel-target-tile--super .duel-target-groove,
 .duel-target-tile--strong .duel-target-groove { stroke-width: 4.75; }
@@ -525,10 +548,10 @@
   position: absolute;
   left: 50%;
   bottom: 88%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(2px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--g-fast);
+  transition: opacity var(--g-fast), transform var(--g-fast);
   z-index: 620;
 }
 
@@ -588,6 +611,31 @@
 .duel-board-cell:hover .duel-piece-vitals,
 .duel-board-cell:focus-within .duel-piece-vitals {
   opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* the readout POWERS ON rather than popping in: the plate rises the last
+   two pixels as it fades up, and the bars sweep from empty to their value -
+   an instrument waking, in the same breath the rest of the board uses */
+.duel-board-cell:hover .duel-vitals-fill,
+.duel-board-cell:focus-within .duel-vitals-fill {
+  animation: duel-vitals-sweep 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  transform-origin: left center;
+}
+
+@keyframes duel-vitals-sweep {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-move-pip,
+  .duel-target-tile--super .duel-target-ticks,
+  .duel-target-tile--strong .duel-target-ticks,
+  .duel-board-cell:hover .duel-vitals-fill,
+  .duel-board-cell:focus-within .duel-vitals-fill {
+    animation: none;
+  }
 }
 
 /* FLAGS.
