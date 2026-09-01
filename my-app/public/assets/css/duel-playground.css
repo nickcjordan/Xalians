@@ -513,12 +513,17 @@
      over a coloured edge was a poker chip's colour distribution; a checkers
      piece is dyed through, so the face is the team paint lit from above and
      the edge is the same paint in shadow. */
+  /* Sunk a step darker than the first dyed pass: a pale disc was one of the
+     brightest surfaces on a board where everything else is dark and matte,
+     and it read as painted wood from a lighter game. Same construction in
+     the site's own dark resin - the tint still legible, the light still
+     from above, but the piece belongs to the arena. */
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(255, 244, 214, 0.25) 0%, transparent 68%),
+    radial-gradient(ellipse at 50% 42%, rgba(255, 244, 214, 0.16) 0%, transparent 66%),
     radial-gradient(ellipse at 50% 50%,
-      color-mix(in srgb, var(--duel-team) 40%, #4a4a3c) 0%,
-      color-mix(in srgb, var(--duel-team) 36%, #34342b) 65%,
-      color-mix(in srgb, var(--duel-team) 30%, #23231d) 100%);
+      color-mix(in srgb, var(--duel-team) 44%, #2e2e26) 0%,
+      color-mix(in srgb, var(--duel-team) 36%, #201f1a) 65%,
+      color-mix(in srgb, var(--duel-team) 28%, #141410) 100%);
   box-shadow:
     0 11px 10px rgba(0, 0, 0, 0.6),
     inset 0 1px 0 rgba(255, 244, 214, 0.28),
@@ -560,7 +565,7 @@
      shading compresses them into shadow at the ends. */
   background:
     linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0%, transparent 25% 75%, rgba(0, 0, 0, 0.6) 100%),
-    linear-gradient(180deg, color-mix(in srgb, var(--duel-team) 30%, #23231d) 0%, transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--duel-team) 28%, #141410) 0%, transparent 60%),
     repeating-linear-gradient(90deg,
       rgba(255, 244, 214, 0.14) 0 1px,
       rgba(0, 0, 0, 0) 1px 2px,
