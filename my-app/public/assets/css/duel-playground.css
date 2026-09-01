@@ -584,7 +584,10 @@
 .dp-token-outline .duel-piece-xalian-icon {
   left: 50%;
   top: auto;
-  bottom: 54%;
+  /* feet on the centre horizon of the face (face spans y43-60, centre
+     51.5) - at the back edge the figure read as hovering a step above
+     the disc it was standing on */
+  bottom: 48%;
   transform: translateX(-50%);
   width: 74%;
   height: 74%;
