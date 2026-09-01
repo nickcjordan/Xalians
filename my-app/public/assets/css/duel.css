@@ -595,37 +595,114 @@
    old code drew (guarding) had been commented out of the render long enough to
    count as dead, and three meanings from one rotated icon was already one too
    many. */
-.duel-flag {
-  z-index: 410;
+/* THE STANDARD.
+   A pole planted in the square, a cloth that moves. The old flag was one
+   rotated SVG glyph pasted onto whatever needed a flag; this is an object
+   with parts, and the only coloured part is the cloth - the objective is
+   the one thing in the game allowed to spend colour freely. */
+.duel-standard {
   position: absolute;
-  top: -20%;
-  left: 20%;
-  opacity: 0.9;
-  height: 60%;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+  left: 46%;
+  bottom: 48%;
+  width: 42%;
+  height: 84%;
+  z-index: 410;
+  pointer-events: none;
 }
 
-/* Carrying the enemy flag wins the game outright, so a carrier is the loudest
-   piece on the board: a pennant plus a ring around its base in the flag colour. */
-/* A CARRIED FLAG.
-   This was a pennant at 58% of the creature's height, hung outside the token box
-   at top right, floating in the air beside the body with nothing joining the two.
-   It was the most literal sticker on the board.
-
-   A carried flag is now a standard planted on the plate: smaller, tucked against
-   the creature's flank, its foot on the disc rather than its head in the sky, so
-   the creature is holding something rather than having something hovering near
-   it. The loud part of the state moved to the plate, which is where every other
-   state on this board lives. */
-.duel-flag-carried {
-  /* in front of the creature (101) and its plate (100): it is being held, not
-     standing behind the thing holding it */
-  z-index: 103;
+.duel-standard-pole {
   position: absolute;
-  bottom: 8%;
-  right: 2%;
-  height: 46%;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+  left: 0;
+  bottom: 0;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--g-brass) 0%, var(--g-brass-dark) 70%, #241f12 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+/* the finial - a small brass ball so the pole ends on purpose */
+.duel-standard-pole::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -1px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0e3bd, var(--g-brass-dark) 75%);
+}
+
+/* the cloth: a swallowtail pennant that ripples from the pole outward.
+   skew and a slight horizontal breathing, hinged at the hoist - cheap, and
+   at cell size it reads as wind rather than as geometry */
+.duel-standard-cloth {
+  position: absolute;
+  left: 2px;
+  top: 2%;
+  width: 92%;
+  height: 34%;
+  background:
+    linear-gradient(105deg,
+      color-mix(in srgb, var(--flag, var(--g-brass)) 92%, white) 0%,
+      var(--flag, var(--g-brass)) 45%,
+      color-mix(in srgb, var(--flag, var(--g-brass)) 70%, black) 100%);
+  clip-path: polygon(0 0, 100% 10%, 74% 50%, 100% 90%, 0 100%);
+  transform-origin: left center;
+  animation: duel-standard-wave 2.6s ease-in-out infinite;
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.6));
+}
+
+@keyframes duel-standard-wave {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  30%      { transform: skewY(-5deg) scaleX(0.94); }
+  65%      { transform: skewY(3.5deg) scaleX(0.99); }
+}
+
+/* the pool of its own light the objective throws on the floor at its foot */
+.duel-standard::after {
+  content: '';
+  position: absolute;
+  bottom: -4%;
+  left: 1px;
+  transform: translateX(-50%);
+  width: 130%;
+  height: 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%,
+    color-mix(in srgb, var(--flag, var(--g-brass)) 38%, transparent) 0%,
+    transparent 72%);
+}
+
+/* both flags on one square (a carrier died on a dropped flag): the second
+   standard plants a step to the right instead of inside the first */
+.duel-standard--second {
+  left: 62%;
+}
+
+/* CARRIED: the same standard against a carrier's flank - shorter, heeled
+   over with the pole's foot on the plate, cloth snapping harder. A thing
+   being run somewhere rather than a thing standing somewhere. */
+.duel-standard--carried {
+  left: 58%;
+  bottom: 42%;
+  height: 56%;
+  width: 40%;
+  transform: rotate(16deg);
+  transform-origin: bottom left;
+  z-index: 103;
+}
+
+.duel-standard--carried .duel-standard-cloth {
+  animation-duration: 1.3s;
+}
+
+.duel-standard--carried::after {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duel-standard-cloth { animation: none; }
 }
 
 /* The plate a carrier stands on is hazard-striped in the flag's colour. Carrying

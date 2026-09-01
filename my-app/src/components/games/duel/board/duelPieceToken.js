@@ -2,7 +2,7 @@ import React from 'react';
 import XalianImage from '../../../xalianImage';
 import XalianTypeSymbolBadge from './xalianTypeSymbolBadge';
 import XalianPieceStateChart from './xalianPieceStateChart';
-import { ReactComponent as DuelFlagIcon } from '../../../../svg/games/duel/duel_flag_icon.svg';
+import DuelFlagStandard from './duelFlagStandard';
 import gsap from 'gsap';
 
 /**
@@ -79,7 +79,7 @@ class DuelPieceToken extends React.Component {
 				</span>
 
 				{carrying &&
-					<DuelFlagIcon className="duel-flag-carried" style={{ fill: flagColor || teamColor }} />
+					<DuelFlagStandard carried color={flagColor || teamColor} />
 				}
 			</div>
 		);

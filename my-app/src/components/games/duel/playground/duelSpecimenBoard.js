@@ -2,7 +2,7 @@ import React from 'react';
 import DuelPieceToken from '../board/duelPieceToken';
 import DuelMoveRegion from '../board/duelMoveRegion';
 import DuelTargetLayer from '../board/duelTargetLayer';
-import { ReactComponent as DuelFlagIcon } from '../../../../svg/games/duel/duel_flag_icon.svg';
+import DuelFlagStandard from '../board/duelFlagStandard';
 import * as duelConstants from '../../../../gameplay/duel/duelGameConstants';
 import tokens from '../../../../constants/designTokens';
 
@@ -77,7 +77,7 @@ class DuelSpecimenBoard extends React.Component {
 
 				<div className="duel-board-cell" style={{ position: 'relative', width: px, height: px, lineHeight: px, textAlign: 'center' }}>
 					{flag && !piece &&
-						<DuelFlagIcon className="duel-flag" style={{ fill: this.teamColour(flag.team) }} />
+						<DuelFlagStandard color={this.teamColour(flag.team)} />
 					}
 					{piece &&
 						<DuelPieceToken

@@ -8,7 +8,7 @@ import * as duelUtil from '../../../../utils/duelUtil';
 import * as duelCalculator from '../../../../gameplay/duel/duelCalculator';
 import * as boardStateManager from '../../../../gameplay/duel/boardStateManager';
 import * as duelConstants from '../../../../gameplay/duel/duelGameConstants';
-import { ReactComponent as DuelFlagIcon } from '../../../../svg/games/duel/duel_flag_icon.svg';
+import DuelFlagStandard from './duelFlagStandard';
 import species from '../../../../json/species.json';
 import XalianTypeSymbolBadge from './xalianTypeSymbolBadge';
 
@@ -332,9 +332,9 @@ class DuelBoardCell extends React.Component {
 
 		let isPlayerFlagIndex = duelUtil.getPlayerFlagIndex(this.props.boardState) == this.props.cellIndex;
 		let isOpponentFlagIndex = duelUtil.getOpponentFlagIndex(this.props.boardState) == this.props.cellIndex;
-		let flagIfPresent = isPlayerFlagIndex && isOpponentFlagIndex ?  <><DuelFlagIcon className="duel-flag" style={{ fill: duelConstants.PLAYER_ONE_COLOR }} /><DuelFlagIcon className="duel-flag" style={{ fill: duelConstants.PLAYER_TWO_COLOR }} /></> :
-		isPlayerFlagIndex ? <DuelFlagIcon className="duel-flag" style={{ fill: duelConstants.PLAYER_ONE_COLOR }} /> :
-		isOpponentFlagIndex ? <DuelFlagIcon className="duel-flag" style={{ fill: duelConstants.PLAYER_TWO_COLOR }} /> : null;
+		let flagIfPresent = isPlayerFlagIndex && isOpponentFlagIndex ?  <><DuelFlagStandard color={duelConstants.PLAYER_ONE_COLOR} /><DuelFlagStandard color={duelConstants.PLAYER_TWO_COLOR} className="duel-standard--second" /></> :
+		isPlayerFlagIndex ? <DuelFlagStandard color={duelConstants.PLAYER_ONE_COLOR} /> :
+		isOpponentFlagIndex ? <DuelFlagStandard color={duelConstants.PLAYER_TWO_COLOR} /> : null;
 
 		return (<React.Fragment>
 			{/* BOX FOR CELL CONNECTORS */}
