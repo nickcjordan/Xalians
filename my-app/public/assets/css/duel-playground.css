@@ -498,11 +498,11 @@
    colour, not as light. */
 .dp-token-plinth .duel-piece-base,
 .dp-token-outline .duel-piece-base {
-  left: 13%;
-  right: 13%;
+  left: 8%;
+  right: 8%;
   inset-block: auto;
-  top: 40%;
-  height: 22%;
+  top: 43%;
+  height: 17%;
   border-radius: 50%;
   /* NO outline. A border ran a hairline between the face and its own side
      wall, which cut the disc into two stacked ovals; on a real puck the
@@ -550,12 +550,12 @@
   top: 50%;
   left: 0;
   right: 0;
-  bottom: -6px;
-  border-radius: 0 0 50% 50% / 0 0 52% 52%;
+  bottom: -4px;
+  border-radius: 0 0 50% 50% / 0 0 57% 57%;
   /* the face's own ellipse cut out of the band, so the band starts exactly
      where the face turns under */
-  -webkit-mask: radial-gradient(ellipse 50% 52% at 50% 0%, transparent 96%, black 99%);
-  mask: radial-gradient(ellipse 50% 52% at 50% 0%, transparent 96%, black 99%);
+  -webkit-mask: radial-gradient(ellipse 50% 57% at 50% 0%, transparent 96%, black 99%);
+  mask: radial-gradient(ellipse 50% 57% at 50% 0%, transparent 96%, black 99%);
   /* one material: the top of the wall is the face's outer tone rolling
      down into the team paint, darker at the ends where it curves away */
   /* KNURLING, done as relief. The first attempt alternated two hues, which
