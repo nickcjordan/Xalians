@@ -633,7 +633,10 @@
   .duel-target-tile--super .duel-target-ticks,
   .duel-target-tile--strong .duel-target-ticks,
   .duel-board-cell:hover .duel-vitals-fill,
-  .duel-board-cell:focus-within .duel-vitals-fill {
+  .duel-board-cell:focus-within .duel-vitals-fill,
+  .duel-roster-rail--active::before,
+  .duel-roster-entry--targetable::after,
+  .duel-action-effect {
     animation: none;
   }
 }
@@ -1022,7 +1025,9 @@
   margin: 0;
 }
 
-/* the verdict — how well it worked */
+/* The verdict - how well it worked. It STAMPS: lands slightly oversized and
+   settles onto the page in a third of a second, the way a report gets
+   franked rather than typeset. One landing, then still. */
 .duel-action-effect {
   font-family: var(--g-font-stencil);
   font-weight: 500;
@@ -1031,6 +1036,13 @@
   color: var(--g-lamp-amber);
   text-align: center;
   margin: 0;
+  animation: duel-stamp 340ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes duel-stamp {
+  from { opacity: 0; transform: scale(1.45); }
+  60%  { opacity: 1; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 /* each combatant's health, as the same dead-socket strip the pieces carry */
@@ -1174,6 +1186,7 @@
    ------------------------------------------------------------------------- */
 
 .duel-roster-rail {
+  position: relative;
   flex: 0 0 auto;
   width: 270px;
   max-height: 100%;
@@ -1186,13 +1199,27 @@
   overflow: hidden;
 }
 
-/* the side to move carries an edge light along the rail, in its own colour */
+/* The side to move carries an edge light along the rail, in its own colour -
+   and it breathes, on the same slow clock as the movement pips, because both
+   say the same thing: it is this side's turn to act. The idle rail is dark
+   and still. */
 .duel-roster-rail--active {
   border-color: color-mix(in srgb, var(--duel-team) 45%, var(--g-seam));
-  box-shadow:
-    var(--g-relief),
-    var(--g-drop),
-    inset 0 0 18px color-mix(in srgb, var(--duel-team) 18%, transparent);
+}
+
+.duel-roster-rail--active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--duel-team) 22%, transparent);
+  animation: duel-rail-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes duel-rail-breathe {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 1; }
 }
 
 .duel-roster-header {
@@ -1268,10 +1295,28 @@
   border-color: var(--g-ink-low);
 }
 
-/* the enemy rail marks what your selection can reach, so the matchup can be
-   read off the board entirely */
+/* The enemy rail marks what your selection can reach, so the matchup can be
+   read off the board entirely. The slot's edge ranges on the same cycle as
+   the reticle on that piece's square - one lock, reported by two
+   instruments in step. */
 .duel-roster-entry--targetable {
+  position: relative;
   border-color: var(--g-hazard);
+}
+
+.duel-roster-entry--targetable::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--g-radius);
+  border: 1px solid var(--g-hazard);
+  pointer-events: none;
+  animation: duel-slot-ranging 2.2s ease-in-out infinite;
+}
+
+@keyframes duel-slot-ranging {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 1; }
 }
 
 .duel-roster-entry--carrying {

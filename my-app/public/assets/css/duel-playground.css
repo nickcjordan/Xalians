@@ -737,3 +737,61 @@
 .dp-bench .duel-specimen-wrapper {
   zoom: 3.4;
 }
+
+/* ====================================================================
+   11 - PERSPECTIVE.
+   The tray tipped away from the viewer, the way a real table sits in
+   front of a seated player. The floor plane takes the tilt; every piece
+   and every standard is counter-rotated to stand upright on it, like a
+   miniature on a board rather than paint on a floor. The plinth bases
+   were already drawn as discs seen from a shallow angle, so they land
+   on the raked floor as the same object photographed from the same
+   chair.
+
+   The whole ancestor chain keeps preserve-3d: the moment one link
+   flattens, the counter-rotation stops standing pieces up and starts
+   squashing them into the tilted plane. */
+
+/* The perspective is written into the wrapper's own transform rather than as
+   a `perspective` property on .dp-persp: that property only reaches direct
+   children, and the figure element in between flattened the whole scene back
+   to an affine squash with no convergence. */
+.dp-persp .duel-specimen-wrapper {
+  transform: perspective(950px) rotateX(24deg);
+  /* hinged along its near edge, so the tray recedes instead of the near rank
+     swelling out of the layout box, over the caption and off the page */
+  transform-origin: 50% 100%;
+  transform-style: preserve-3d;
+}
+
+.dp-persp .duel-board-grid,
+.dp-persp .duel-specimen-cells,
+.dp-persp .duel-specimen-cell,
+.dp-persp .duel-board-cell {
+  transform-style: preserve-3d;
+}
+
+/* The pieces stand up. The pivot sits just below everything a piece paints
+   (the plinth wall bottoms out around 62% of the cell): anything that dipped
+   below the pivot would rotate behind the floor plane and be buried by the
+   3D depth sort, which is exactly what happened to the discs on the first
+   pass. */
+.dp-persp .duel-board-cell > .duel-piece {
+  transform: rotateX(-24deg);
+  transform-origin: 50% 65%;
+}
+
+/* a standard's pivot is its foot: the pole is planted, not hinged */
+.dp-persp .duel-board-cell > .duel-standard {
+  transform: rotateX(-24deg);
+  transform-origin: 50% 100%;
+}
+
+/* the deeper rake - closer to a player leaning over the table */
+.dp-persp--deep .duel-specimen-wrapper { transform: perspective(950px) rotateX(34deg); }
+.dp-persp--deep .duel-board-cell > .duel-piece,
+.dp-persp--deep .duel-board-cell > .duel-standard { transform: rotateX(-34deg); }
+
+/* foreshortening empties the top of the layout box; hand the dead band back */
+.dp-persp .duel-specimen-wrapper { margin-top: -8%; }
+.dp-persp--deep .duel-specimen-wrapper { margin-top: -13%; }

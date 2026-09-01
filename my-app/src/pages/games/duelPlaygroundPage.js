@@ -41,6 +41,7 @@ const SECTIONS = [
 	{ id: 'dialogs', index: '08', name: 'Dialogs' },
 	{ id: 'scenarios', index: '09', name: 'Scenarios' },
 	{ id: 'tokens', index: '10', name: 'Token Studies' },
+	{ id: 'perspective', index: '11', name: 'Perspective' },
 ];
 
 /** the five readings the type matrix can produce, in the order they get worse */
@@ -689,6 +690,56 @@ class DuelPlaygroundPage extends React.Component {
 		);
 	}
 
+	/* ---------------------------------------------------------- 11 perspective */
+
+	renderPerspective(section) {
+		const size = Math.round(this.cellFor(8) * 0.8);
+
+		// the same committed mid-game position at both rakes, so the only
+		// variable is the camera
+		const scenario = {
+			variant: 'smooth',
+			flags: [{ index: 11, team: 'own' }, { index: 52, team: 'foe' }],
+			pieces: [
+				{ index: 35, xalian: this.at(0, 11, 3), team: 'own', selected: true },
+				{ index: 27, xalian: this.at(1, 6, 5), team: 'foe', targetable: true },
+				{ index: 36, xalian: this.at(2, 15, 6), team: 'foe', targetable: true },
+				{ index: 20, xalian: this.at(3, 9, 2), team: 'foe' },
+				{ index: 51, xalian: this.at(4, 15, 6), team: 'own' },
+				{ index: 60, xalian: this.at(5, 4, 1), team: 'own' },
+				{ index: 4, xalian: this.at(6), team: 'foe' },
+				{ index: 58, xalian: this.at(7), team: 'own' },
+			],
+			move: { indices: [34, 43, 26, 42, 44, 33, 41, 49], origin: 35 },
+			originIndex: 35,
+			targets: [
+				{ index: 27, verdict: verdictFor(2) },
+				{ index: 36, verdict: verdictFor(0.5) },
+			],
+		};
+
+		return (
+			<section className="sg-section" id={section.id}>
+				{this.renderSectionHead(section, 'The same tray, tipped away from the viewer the way a real table sits in front of a seated player. The floor plane takes the tilt and every piece is counter-rotated to stand upright on it, so the plinth bases - already drawn as discs seen from a shallow angle - land on the raked floor as the same objects photographed from the same chair. The floor markings stay in the floor: a firing solution in perspective is a line lying on stone, which is what it always claimed to be.')}
+
+				<div className="dp-row">
+					<div className="dp-persp">
+						<DuelSpecimenBoard columns={8} cellSize={size}
+							caption="Slight rake"
+							note="24 degrees. The bird's eye legibility mostly survives: rows stay countable, the diamond of reachable ground keeps its shape."
+							{...scenario} />
+					</div>
+					<div className="dp-persp dp-persp--deep">
+						<DuelSpecimenBoard columns={8} cellSize={size}
+							caption="Table view"
+							note="34 degrees. More drama, more occlusion: the far ranks compress and pieces begin to hide behind each other, which is the real cost of the camera."
+							{...scenario} />
+					</div>
+				</div>
+			</section>
+		);
+	}
+
 	/* ----------------------------------------------------------------- render */
 
 	render() {
@@ -752,6 +803,7 @@ class DuelPlaygroundPage extends React.Component {
 					{this.renderDialogs(SECTIONS[7])}
 					{this.renderScenarios(SECTIONS[8])}
 					{this.renderTokens(SECTIONS[9])}
+					{this.renderPerspective(SECTIONS[10])}
 
 				</div>
 			</div>
