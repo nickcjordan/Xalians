@@ -392,7 +392,7 @@
    species simply rise higher, and every creature touches its base. */
 .dp-token-standee .duel-piece-xalian-icon,
 .dp-token-plinth .duel-piece-xalian-icon,
-.dp-token-outline .duel-piece-xalian-icon {
+.dp-token-smooth .duel-piece-xalian-icon {
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -400,7 +400,7 @@
 
 .dp-token-standee .duel-piece-xalian-icon svg,
 .dp-token-plinth .duel-piece-xalian-icon svg,
-.dp-token-outline .duel-piece-xalian-icon svg {
+.dp-token-smooth .duel-piece-xalian-icon svg {
   width: 100%;
   height: auto;
 }
@@ -497,7 +497,7 @@
    side wall, which is where a tabletop miniature actually wears its army
    colour, not as light. */
 .dp-token-plinth .duel-piece-base,
-.dp-token-outline .duel-piece-base {
+.dp-token-smooth .duel-piece-base {
   left: 8%;
   right: 8%;
   inset-block: auto;
@@ -535,7 +535,7 @@
    paint alternating with its own shadow - drawn as the base's own ellipse
    shifted down so only the bottom lip shows. */
 .dp-token-plinth .duel-piece-base::after,
-.dp-token-outline .duel-piece-base::after {
+.dp-token-smooth .duel-piece-base::after {
   content: '';
   position: absolute;
   /* THE SIDE OF A CYLINDER, with actual sides. Every earlier construction
@@ -581,7 +581,7 @@
    the back leaves the front half and its nameplate in view, which is how a
    miniature on a base actually presents from a high angle. */
 .dp-token-plinth .duel-piece-xalian-icon,
-.dp-token-outline .duel-piece-xalian-icon {
+.dp-token-smooth .duel-piece-xalian-icon {
   left: 50%;
   top: auto;
   /* feet on the centre horizon of the face (face spans y43-60, centre
@@ -596,7 +596,8 @@
 /* Rim light rebuilt in CSS (the inline svg filter wins without !important)
    plus a cast shadow softer than the standee's: this one falls mostly on the
    base's own top face, and at full strength it blacked the face out. */
-.dp-token-plinth .duel-piece-xalian-icon svg {
+.dp-token-plinth .duel-piece-xalian-icon svg,
+.dp-token-smooth .duel-piece-xalian-icon svg {
   filter:
     drop-shadow(0 0 1px color-mix(in srgb, var(--duel-team) 75%, white))
     drop-shadow(0 0 2px color-mix(in srgb, var(--duel-team) 75%, black))
@@ -608,12 +609,12 @@
    element belongs to surfaces with room for it - detail panels, dialogs,
    the roster rail. */
 .dp-token-plinth .duel-type-badge,
-.dp-token-outline .duel-type-badge {
+.dp-token-smooth .duel-type-badge {
   display: none !important;
 }
 
 .dp-token-plinth .duel-piece--selected .duel-piece-base::before,
-.dp-token-outline .duel-piece--selected .duel-piece-base::before {
+.dp-token-smooth .duel-piece--selected .duel-piece-base::before {
   content: none;
 }
 
@@ -624,7 +625,7 @@
    the brackets fly in and lock onto it, under the figure and clear of the
    disc, and selection means the same thing here as everywhere else. */
 .dp-token-plinth .duel-piece--selected::after,
-.dp-token-outline .duel-piece--selected::after {
+.dp-token-smooth .duel-piece--selected::after {
   content: '';
   position: absolute;
   /* Framed on the MINIATURE, not the tile. The composition is shifted up -
@@ -657,74 +658,60 @@
    creature down into its feet, where it lands on the disc and welds the
    figure to the base as one object. No light anywhere on the piece.
    ==================================================================== */
-.dp-token-outline .duel-piece-xalian-icon {
-  /* the team rim-light is set inline by the component; nothing weaker than
-     !important can remove it */
-  filter: none !important;
-}
 
-/* where the outline meets the base it pools: a puddle of the same dark team
-   hue on the disc's top face, under the feet, so the line running down the
-   figure lands in something and the two read as one cast object */
-.dp-token-outline .duel-piece::before {
+
+/* THE CONTACT SHADOW. In miniature photography the figure's shadow pools
+   on the base's own top face, and that grounding is half of why the model
+   reads as standing on it rather than floating near it. */
+.dp-token-plinth .duel-piece::before,
+.dp-token-smooth .duel-piece::before {
   content: '';
   position: absolute;
-  left: 30%;
-  right: 30%;
-  top: 43%;
-  height: 11%;
+  left: 24%;
+  right: 24%;
+  top: 46%;
+  height: 12%;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 50%,
-    var(--dp-band) 0%,
-    color-mix(in srgb, var(--duel-team) 38%, #10100d) 55%,
-    transparent 76%);
   z-index: 100;
   pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%,
+    rgba(0, 0, 0, 0.48) 0%,
+    rgba(0, 0, 0, 0.26) 50%,
+    transparent 74%);
 }
 
-/* The band is PAINT, not light. Full-strength team colour is what this
-   design system uses for things that emit - lamps, glows, the selection
-   brackets - so a solid band of it read as a neon tube bent around the
-   creature, and it was brighter than the silhouette it outlined, which
-   made the border the subject. The band is the team hue knocked down to
-   pigment - deliberately close to the paint on the base's side wall, so
-   figure outline and base rim read as one paint job. Selection stays
-   full-strength, and against the painted band it now visibly LIGHTS UP. */
-.dp-token-outline .duel-piece {
-  --dp-band: color-mix(in srgb, var(--duel-team) 58%, #16140f);
+
+
+
+
+/* ====================================================================
+   SMOOTH - the plinth without the knurling, lit like the reference
+   photos: an even matte face (no hotspot), a wall that simply falls
+   away into shadow, one material throughout.
+   ==================================================================== */
+.dp-token-smooth .duel-piece-base {
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(255, 244, 214, 0.10) 0%, transparent 70%),
+    radial-gradient(ellipse at 50% 50%,
+      color-mix(in srgb, var(--duel-team) 44%, #2f2e27) 0%,
+      color-mix(in srgb, var(--duel-team) 38%, #24231d) 70%,
+      color-mix(in srgb, var(--duel-team) 32%, #191813) 100%);
 }
 
-/* A die-cut sticker band. Axis-aligned offsets alone give a lumpy band with
-   notched diagonals, so the first pass runs in EIGHT directions (the 0.7px
-   pair is 1px at 45 degrees) for a smooth contour, and one 4-direction pass
-   grows it to ~2px. Any thicker and the band swallowed the silhouette - at
-   4px the bat swarm fused into a single slab and every creature read as a
-   logo. Then a fine dark edge so the band ends in a line instead of a stop,
-   then the cast shadow. !important because the component sets its glow
-   inline on the svg; without it this whole variant silently renders as the
-   plinth. */
-.dp-token-outline .duel-piece-xalian-icon svg {
-  filter:
-    drop-shadow(1px 0 0 var(--dp-band))
-    drop-shadow(-1px 0 0 var(--dp-band))
-    drop-shadow(0 1px 0 var(--dp-band))
-    drop-shadow(0 -1px 0 var(--dp-band))
-    drop-shadow(0.7px 0.7px 0 var(--dp-band))
-    drop-shadow(-0.7px 0.7px 0 var(--dp-band))
-    drop-shadow(0.7px -0.7px 0 var(--dp-band))
-    drop-shadow(-0.7px -0.7px 0 var(--dp-band))
-    drop-shadow(1px 0 0 color-mix(in srgb, var(--duel-team) 35%, black))
-    drop-shadow(-1px 0 0 color-mix(in srgb, var(--duel-team) 35%, black))
-    drop-shadow(0 1px 0 color-mix(in srgb, var(--duel-team) 35%, black))
-    drop-shadow(0 -1px 0 color-mix(in srgb, var(--duel-team) 35%, black))
-    drop-shadow(0 4px 3px rgba(0, 0, 0, 0.5)) !important;
+.dp-token-smooth .duel-piece-base::after {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, transparent 25% 75%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--duel-team) 32%, #191813) 0%, transparent 55%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--duel-team) 38%, #15140f) 0%,
+      color-mix(in srgb, var(--duel-team) 24%, #0b0b08) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .dp-token-enamel .duel-piece--selected::after,
   .dp-token-standee .duel-piece--selected::after,
   .dp-token-plinth .duel-piece--selected::after,
-.dp-token-outline .duel-piece--selected::after {
+.dp-token-smooth .duel-piece--selected::after {
     animation: none;
   }
 }

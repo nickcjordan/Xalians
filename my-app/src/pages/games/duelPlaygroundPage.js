@@ -634,19 +634,15 @@ class DuelPlaygroundPage extends React.Component {
 		const studies = [
 			{
 				v: 'enamel', name: 'Enamel coin',
-				note: 'The flat direction, refined. The face is the team colour laid as deep enamel - sunk most of the way to black so the glowing creature stands out of it instead of fighting it - with a brass rim like a minted piece. Won its round against the gunmetal puck on face contrast.',
+				note: 'The flat direction and the board piece of record. The face is the team colour laid as deep enamel - sunk most of the way to black so the glowing creature stands out of it instead of fighting it - with a brass rim like a minted piece.',
 			},
 			{
-				v: 'standee', name: 'Standee',
-				note: 'The original tabletop take, adjusted: the base ellipse now sits on the pip the piece occupies instead of at the bottom of the square, the feet are planted at its centre, and both the figure and the base cast a shadow onto the floor. The figure rising out of its square is the point - a miniature is taller than the space it stands in.',
+				v: 'plinth', name: 'Plinth, knurled',
+				note: 'The tabletop direction: a checkers-piece base dyed through in the team colour, knurled edge, clean face, the figure standing on the centre of the disc with its shadow pooling under it. The element deliberately has no mark on the token; it lives in panels with room for it.',
 			},
 			{
-				v: 'plinth', name: 'Plinth',
-				note: 'The tabletop concept rebuilt from scratch: a real miniature base - a chunky matte disc with visible thickness, sized against the widest species, its side wall painted in the team colour the way a miniature wears its army colours, its edge knurled the way a checkers piece is - with the figure standing off its back edge. The element deliberately has no mark on the token; it lives in panels with room for it.',
-			},
-			{
-				v: 'outline', name: 'Plinth, outlined',
-				note: 'The plinth with the glow swapped for paint: a die-cut band of the team hue knocked down to pigment - the same paint as the base wall, so outline and rim read as one paint job - edged in a darker line. The band follows the creature down into its feet and pools on the disc. No light on the piece at all, which is why the selection brackets visibly light up.',
+				v: 'smooth', name: 'Plinth, smooth',
+				note: 'The same base without the knurling, lit like a miniature photograph: an even matte face with no hotspot, a wall that simply falls away into shadow, one dyed material throughout, and the contact shadow doing the grounding.',
 			},
 		];
 
@@ -663,10 +659,10 @@ class DuelPlaygroundPage extends React.Component {
 
 				{this.renderSubhead('On the bench', 'One piece, magnified. This is the REAL 62px cell blown up, not a larger rendering - every pixel here is a pixel the board ships, so a flaw visible on the bench is a flaw on the board and a fix that works here works there. Craft is judged at this magnification; whether it still reads is judged in the studies above and the crowd below.')}
 				<div className="dp-bench">
-					{['plinth', 'outline'].map(v => (
+					{['plinth', 'smooth'].map(v => (
 						<DuelSpecimenBoard key={v} columns={2} cellSize={62}
 							variant={v}
-							caption={v === 'plinth' ? 'Plinth, magnified' : 'Outlined, magnified'}
+							caption={v === 'plinth' ? 'Knurled, magnified' : 'Smooth, magnified'}
 							pieces={[
 								{ index: 2, xalian: this.at(0), team: 'own' },
 								{ index: 3, xalian: this.at(3), team: 'foe' },
