@@ -1318,11 +1318,14 @@ export function typeEffectivenessMultiplier(attackerElement: string | null | und
 	- PLAIN_EXCHANGES: the most simultaneous exchanges a world's fight runs.
 	- PLAIN_ELEMENT_STEP: how far the element chart moves a hit, up for strong, down for weak.
 */
-export const PLAIN_HOLD_DIVISOR = 3;
+export const PLAIN_HOLD_DIVISOR = 4;
 export const PLAIN_HOLD_MIN = 2;
 export const PLAIN_HOLD_MAX = 6;
 export const PLAIN_STRIKE = 2;
 export const PLAIN_SWEEP = 1;
 export const PLAIN_MEND = 1;
-export const PLAIN_EXCHANGES = 4;
+export const PLAIN_EXCHANGES = 3;
 export const PLAIN_ELEMENT_STEP = 1;
+export const PLAIN_ELEMENT_MODE = 'both';
+export const PLAIN_GUARD = 'first';
+export const PLAIN_TIE = 'none';

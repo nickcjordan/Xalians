@@ -25,7 +25,9 @@
 */
 
 import type { XalianRecord } from '@xalians/content/schema';
-import { prepare, traitKeywordsOf, magnitudeAgainst, roleOf, round1, flippableRolesOf } from './creatureOnTable.ts';
+import { prepare, traitKeywordsOf, magnitudeAgainst, roleOf, round1, flippableRolesOf, plainOn } from './creatureOnTable.ts';
+import { forecastEntriesAt, forecastMargins } from './plainForecast.ts';
+import type { ForecastEntry } from './plainForecast.ts';
 import {
 	ROLE, SENDABLE, clinchFor, FRAMES_PER_MATCH,
 	presenceScaleOf, instinctLaneOf, SUPPORT_GUARD,
@@ -277,8 +279,44 @@ function otherSeat(seat: Seat): Seat {
 
 // merges a rival's weights over the module's own tunables, so a caller that never passes a
 // rival gets the exact constants above, and a rival only needs to name the knobs it changes.
-function weightsFor(rival: Rival | null | undefined): RivalWeights {
+function weightsFor(rival: Rival | null | undefined, publicState?: PublicState | null): RivalWeights {
 	const w = (rival && rival.weights) || {};
+	const base = weightsFrom(w);
+	const rules = publicState && publicState.rules;
+	if (!plainOn(rules)) {
+		return base;
+	}
+	/*
+		PLAIN UNITS (2026-10-03 tuning, docs/design/reclamation-one-number.md). A plain hold is
+		small, so the weights that are a quantity of hold are restated for it, and a rival that
+		names one of them keeps its own:
+		- holdCost scales with the divisor (a point of hold is worth more of a flip);
+		- hiddenHoldGuess, flipSecureMargin: the plain values below, measured at the shipped
+		  divisor of 4 (the graded 8 and 5 over the divisor read 2 and 1.25, and the bot then
+		  under-guessed what the rival would answer with: the second seat won 62 percent);
+		- stackDiscount: a fight is decided by who is standing, not by the total, so the bot
+		  spreads: 0.35, where 0.6 stacked worlds and left a third of them uncontested;
+		- supportJoins is off and a support creature is discounted for company at
+		  PLAIN_SUPPORT_CROWD of a full creature, because a support creature priced as joining
+		  any stack won its worlds 74 to 80 percent of the time.
+	*/
+	const k = Math.max(1, (rules && rules.plainHoldDivisor) || 3);
+	return {
+		...base,
+		holdCost: base.holdCost * k,
+		hiddenHoldGuess: w.hiddenHoldGuess ?? PLAIN_HIDDEN_HOLD_GUESS,
+		flipSecureMargin: w.flipSecureMargin ?? PLAIN_FLIP_SECURE_MARGIN,
+		stackDiscount: w.stackDiscount ?? PLAIN_STACK_DISCOUNT,
+		supportJoins: w.supportJoins ?? false,
+	};
+}
+
+export const PLAIN_HIDDEN_HOLD_GUESS = 3.2;
+export const PLAIN_FLIP_SECURE_MARGIN = 1;
+export const PLAIN_STACK_DISCOUNT = 0.35;
+export const PLAIN_SUPPORT_CROWD = 0.4;
+
+function weightsFrom(w: Partial<RivalWeights>): RivalWeights {
 	return {
 		flipValue: w.flipValue ?? FLIP_VALUE,
 		secureValue: w.secureValue ?? SECURE_VALUE,
@@ -478,10 +516,10 @@ function worthAt(h: number, m: number, weights: RivalWeights): number {
 	one to four points on three seeds, because it stopped seeing flips that were there).
 	With no hidden send out there is one hypothesis: the board as it looks.
 */
-function hypothesesOf(publicState: PublicState, handler: Seat, weights: RivalWeights, read: ReturnType<typeof readUnseen>) {
+function hypothesesOf(publicState: PublicState, handler: Seat, weights: RivalWeights, read: ReturnType<typeof readUnseen>, override?: Record<string, number>) {
 	const sites = publicState.frame.sites;
 	const visible: Record<string, number> = {};
-	sites.forEach((s) => { visible[s.id] = visibleMargin(publicState, s.id, handler); });
+	sites.forEach((s) => { visible[s.id] = override ? override[s.id] : visibleMargin(publicState, s.id, handler); });
 	if (!read || !(read.unseen > 0)) {
 		return [{ p: 1, margins: visible }];
 	}
@@ -634,20 +672,31 @@ function evaluateSwiftMoves(publicState: PublicState, handler: Seat, margins: Re
 	{ record, site, prepared, margin, value, flips, cost }.
 */
 export function scoreSends(publicState: PublicState, ownRoster: XalianRecord[], handler: Seat, rival?: Rival | null): ScoredSends {
-	const weights = weightsFor(rival);
+	const weights = weightsFor(rival, publicState);
+	const plain = plainOn(rulesOf(publicState));
 	const me = publicState.players[handler];
 	const opp = publicState.players[otherSeat(handler)];
 	const frame = publicState.frame;
 
 	const read = readUnseen(publicState, handler, weights);
+	// plain: the margin is the one the visible fight would leave, one sample list per world
+	const plainBase: Record<string, { entries: ForecastEntry[]; samples: number[]; mean: number }> = {};
+	const plainRules = rulesOf(publicState);
+	if (plain) {
+		frame.sites.forEach((s) => {
+			const entries = forecastEntriesAt(publicState, s.id, handler);
+			const samples = forecastMargins(entries, plainRules!);
+			plainBase[s.id] = { entries, samples, mean: samples.reduce((a, b) => a + b, 0) / samples.length };
+		});
+	}
 	// the expected margins (visible less the read's haircut) drive the pass rules and are
 	// what the candidates report; the candidates' VALUES are averaged over the read's
 	// hypotheses instead (hypothesesOf above)
 	const margins: Record<string, number> = {};
 	frame.sites.forEach((s) => {
-		margins[s.id] = siteMargin(publicState, s.id, handler, weights, read);
+		margins[s.id] = plain ? plainBase[s.id].mean - (read[s.id] || 0) : siteMargin(publicState, s.id, handler, weights, read);
 	});
-	const hypotheses = hypothesesOf(publicState, handler, weights, read);
+	const hypotheses = hypothesesOf(publicState, handler, weights, read, plain ? Object.fromEntries(frame.sites.map((s) => [s.id, plainBase[s.id].mean])) : undefined);
 
 	// me.sendableCap is SENDABLE plus this round's trailing-seat bonus, if any (Pass 2's
 	// roster-economy lever); falls back to the plain SENDABLE constant for any caller that
@@ -706,11 +755,36 @@ export function scoreSends(publicState: PublicState, ownRoster: XalianRecord[], 
 			});
 			// what this send moves the world's margin by: its own hold, plus what its role
 			// is worth standing here (the base redesign's four roles)
-			const roleValue = roleValueOf(publicState, record, site, me.sentCount, handler, prepared);
-			const h = prepared.hold + roleValue;
+			let roleValue = 0;
+			let h = 0;
+			let value = 0;
 			const m = margins[site.id];
 			const stacked = (publicState.board[site.id][handler] || []).length;
-			let value = hypotheses.reduce((sum, hyp) => sum + hyp.p * worthAt(h, hyp.margins[site.id], weights), 0);
+			if (plain) {
+				/*
+					PLAIN: play the world's fight forward with this creature added and with it
+					absent, on the same samples. What it adds is the difference in the margin the
+					fight leaves, and each sample is priced at the margin the fight leaves
+					without it (less whatever the hidden read puts at the world).
+				*/
+				const base = plainBase[site.id];
+				const added: ForecastEntry = {
+					side: 0, hold: prepared.hold, full: prepared.hold, role: prepared.role,
+					order: me.sentCount * 1000 + 999, record,
+				};
+				const withIt = forecastMargins([...base.entries, added], plainRules!);
+				const gains = withIt.map((w, i) => w - base.samples[i]);
+				h = gains.reduce((a, b) => a + b, 0) / gains.length;
+				roleValue = round1(h - prepared.hold);
+				value = hypotheses.reduce((sum, hyp) => {
+					const offset = hyp.margins[site.id] - base.mean;
+					return sum + hyp.p * (gains.reduce((acc, g, i) => acc + worthAt(g, base.samples[i] + offset, weights), 0) / gains.length);
+				}, 0);
+			} else {
+				roleValue = roleValueOf(publicState, record, site, me.sentCount, handler, prepared);
+				h = prepared.hold + roleValue;
+				value = hypotheses.reduce((sum, hyp) => sum + hyp.p * worthAt(h, hyp.margins[site.id], weights), 0);
+			}
 			// a staked world is worth two toward the Charter, three if both handlers staked
 			// it (assumption 22), so it is worth spending proportionally more on. Without
 			// this the stake would be a declaration the bot never acted on, and the staker
@@ -722,6 +796,8 @@ export function scoreSends(publicState: PublicState, ownRoster: XalianRecord[], 
 				const supportsHere = (publicState.board[site.id][handler] || [])
 					.filter((e) => !e.hidden && roleOf(e.record, rulesOf(publicState)) === ROLE.BOLSTER).length;
 				crowd = prepared.role === ROLE.BOLSTER ? 0 : Math.max(0, stacked - supportsHere);
+			} else if (plain && prepared.role === ROLE.BOLSTER) {
+				crowd = stacked * PLAIN_SUPPORT_CROWD;
 			}
 			value *= Math.pow(weights.stackDiscount, crowd);
 			value -= weights.holdCost * h;
@@ -769,7 +845,7 @@ export function scoreSends(publicState: PublicState, ownRoster: XalianRecord[], 
 	layer over it (the swift move, the pass rules, the near-equal pick).
 */
 export function chooseSend(publicState: PublicState, ownRoster: XalianRecord[], handler: Seat, rng?: RngLike | null, rival?: Rival | null): BotAction {
-	const weights = weightsFor(rival);
+	const weights = weightsFor(rival, publicState);
 	const me = publicState.players[handler];
 	const opp = publicState.players[otherSeat(handler)];
 	if (me.passed) {
@@ -878,7 +954,7 @@ export function chooseStake(publicState: PublicState, ownRoster: XalianRecord[],
 	if (rules && rules.stake === false) {
 		return null;
 	}
-	const weights = weightsFor(rival);
+	const weights = weightsFor(rival, publicState);
 	const me = publicState.players[handler];
 	const opp = publicState.players[otherSeat(handler)];
 	const stakeable = new Set(me.stakeableSiteIds || []);
@@ -933,7 +1009,9 @@ export function chooseStake(publicState: PublicState, ownRoster: XalianRecord[],
 
 	const behind = me.sitesWon < opp.sitesWon;
 	const eagerness = weights.stakeEagerness > 0 ? weights.stakeEagerness : 1;
-	const threshold = (behind ? STAKE_THRESHOLD_BEHIND : STAKE_THRESHOLD_AHEAD) / eagerness;
+	// plain: the edge is in plain holds, so the thresholds carry over by the same divisor
+	const unitScale = plainOn(rules) ? Math.max(1, (rules && rules.plainHoldDivisor) || 3) : 1;
+	const threshold = (behind ? STAKE_THRESHOLD_BEHIND : STAKE_THRESHOLD_AHEAD) / eagerness / unitScale;
 	if (chosen.edge < threshold) {
 		return null;
 	}

@@ -16,7 +16,9 @@ import { runSimulation } from '../devtools/expeditionSimulator.ts';
 import type { MatchState } from '../types.ts';
 import baselineGraded from './fixtures/gradedSeed7Matches50.json';
 
-const PLAIN = { combat: 'plain' as const };
+// the mechanics tests pin the design's first settings (divisor 3, four exchanges); the tuned
+// defaults are pinned in the last block
+const PLAIN = { combat: 'plain' as const, plainHoldDivisor: 3, plainExchanges: 4 };
 
 function makeWorlds() {
 	const site = (id: string) => ({ id, name: `Site ${id}`, medium: 'gas', temperatureC: { low: -50, high: 80 } });
@@ -445,14 +447,17 @@ describe('graded rules are unchanged', () => {
 	test('combat defaults to graded, and the plain keys carry the design settings', () => {
 		const match = createMatch({ rosterA: twelve('A', []), rosterB: twelve('B', []), worlds: makeWorlds(), seed: 'x' });
 		expect(match.rules.combat).toBe('graded');
-		expect(DEFAULT_RULES.plainHoldDivisor).toBe(3);
+		expect(DEFAULT_RULES.plainHoldDivisor).toBe(4);
 		expect(DEFAULT_RULES.plainHoldMin).toBe(2);
 		expect(DEFAULT_RULES.plainHoldMax).toBe(6);
 		expect(DEFAULT_RULES.plainStrike).toBe(2);
 		expect(DEFAULT_RULES.plainSweep).toBe(1);
 		expect(DEFAULT_RULES.plainMend).toBe(1);
-		expect(DEFAULT_RULES.plainExchanges).toBe(4);
+		expect(DEFAULT_RULES.plainExchanges).toBe(3);
 		expect(DEFAULT_RULES.plainElementStep).toBe(1);
+		expect(DEFAULT_RULES.plainElementMode).toBe('both');
+		expect(DEFAULT_RULES.plainGuard).toBe('first');
+		expect(DEFAULT_RULES.plainTie).toBe('none');
 		expect(RULES_PLAIN).toEqual({ combat: 'plain' });
 	});
 
@@ -461,5 +466,49 @@ describe('graded rules are unchanged', () => {
 	test('the simulator at seed 7 and 50 matches reproduces origin/main exactly', () => {
 		const report = JSON.parse(JSON.stringify(runSimulation({ matches: 50, seed: 7 })));
 		expect(report).toEqual(baselineGraded);
+	});
+});
+
+describe('the tuning levers (plainElementMode, plainGuard, plainTie)', () => {
+	const rec = (element: string) => record({ element });
+	test('strongOnly and weakOnly drop one side of the element step', () => {
+		// water on fire is strong; fire on water is weak
+		const water = rec('water');
+		const fire = rec('fire');
+		expect(plainElementTier(water, fire, { combat: 'plain' })).toBe(1);
+		expect(plainElementTier(fire, water, { combat: 'plain' })).toBe(-1);
+		expect(plainElementTier(water, fire, { combat: 'plain', plainElementMode: 'weakOnly' })).toBe(0);
+		expect(plainElementTier(fire, water, { combat: 'plain', plainElementMode: 'weakOnly' })).toBe(-1);
+		expect(plainElementTier(water, fire, { combat: 'plain', plainElementMode: 'strongOnly' })).toBe(1);
+		expect(plainElementTier(fire, water, { combat: 'plain', plainElementMode: 'strongOnly' })).toBe(0);
+	});
+
+	test('guard halve takes half of the first hit, rounded down', () => {
+		const mid = { attributes: { vitality: 50, endurance: 50, resilience: 50 } };
+		const damageOfGuard = (extra: any) => {
+			const state = fight([striker(mid)], [guard(mid)], { combat: 'plain', plainExchanges: 1, ...extra });
+			const result = judged(state);
+			return result.entries.B[0].fullHold - result.entries.B[0].currentHold;
+		};
+		expect(damageOfGuard({})).toBe(0);
+		expect(damageOfGuard({ plainGuard: 'halve' })).toBe(1);
+	});
+});
+
+describe('the bot reads a plain fight', () => {
+	test('a sweep is worth more than a strike against a crowd, and less against one big rival', async () => {
+		const { forecastMargins } = await import('../plainForecast.ts');
+		const rules = { ...DEFAULT_RULES, combat: 'plain' as const };
+		const hold = { attributes: { vitality: 50, endurance: 50, resilience: 50 } };
+		const mk = (role: any, side: 0 | 1, rec: any) => ({ side, hold: 3, full: 3, role, order: Math.random(), record: rec });
+		const crowd = [0, 1, 2].map(() => mk('strike', 1, striker(hold)));
+		const lone = [mk('strike', 1, striker(hold))];
+		const gain = (role: any, rivals: any[]) => {
+			const base = forecastMargins(rivals.map((r, i) => ({ ...r, order: i + 1 })), rules as any);
+			const added = forecastMargins([...rivals.map((r, i) => ({ ...r, order: i + 1 })), { ...mk(role, 0, role === 'sweep' ? sweeper(hold) : striker(hold)), order: 99 }], rules as any);
+			return added.reduce((a, b) => a + b, 0) / added.length - base.reduce((a, b) => a + b, 0) / base.length;
+		};
+		expect(gain('sweep', crowd)).toBeGreaterThan(gain('strike', crowd));
+		expect(gain('strike', lone)).toBeGreaterThanOrEqual(gain('sweep', lone));
 	});
 });

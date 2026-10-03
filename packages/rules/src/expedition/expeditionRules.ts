@@ -108,6 +108,9 @@ import {
 	PLAIN_MEND,
 	PLAIN_EXCHANGES,
 	PLAIN_ELEMENT_STEP,
+	PLAIN_ELEMENT_MODE,
+	PLAIN_GUARD,
+	PLAIN_TIE,
 } from './expeditionInterpretation.ts';
 import type {
 	Act, Board, BoardEntry, Conduct, Frame, FrameSite, LogEvent, MatchState, PlayerState,
@@ -400,6 +403,9 @@ export const DEFAULT_RULES: Rules = {
 	plainMend: PLAIN_MEND,
 	plainExchanges: PLAIN_EXCHANGES,
 	plainElementStep: PLAIN_ELEMENT_STEP,
+	plainElementMode: PLAIN_ELEMENT_MODE,
+	plainGuard: PLAIN_GUARD,
+	plainTie: PLAIN_TIE,
 };
 
 /*
@@ -483,6 +489,10 @@ function normalizeRules(rules: RulesInput | null | undefined): Rules {
 		plainMend: num(r.plainMend, DEFAULT_RULES.plainMend),
 		plainExchanges: Math.max(1, Math.floor(num(r.plainExchanges, DEFAULT_RULES.plainExchanges))),
 		plainElementStep: num(r.plainElementStep, DEFAULT_RULES.plainElementStep),
+		plainElementMode: r.plainElementMode === 'strongOnly' || r.plainElementMode === 'weakOnly' || r.plainElementMode === 'both'
+			? r.plainElementMode : DEFAULT_RULES.plainElementMode,
+		plainGuard: r.plainGuard === 'halve' || r.plainGuard === 'first' ? r.plainGuard : DEFAULT_RULES.plainGuard,
+		plainTie: r.plainTie === 'standing' || r.plainTie === 'none' ? r.plainTie : DEFAULT_RULES.plainTie,
 	};
 }
 
@@ -1971,6 +1981,8 @@ interface PlainAttack {
 	// one entry per rival it hits: a strike has one, a sweep every rival standing
 	hits: PlainHit[];
 	cancelled: boolean;
+	// under plainGuard 'halve': one guard has already halved this attack on that side
+	halvedFor?: Seat[];
 }
 
 function resolvePlainBattle(state: MatchState, site: FrameSite): void {
@@ -2026,7 +2038,30 @@ function plainExchange(state: MatchState, site: FrameSite, exchange: number): vo
 	});
 
 	// ---- guard: each guard cancels the first uncancelled hit aimed at its side ----
+	const halving = rules.plainGuard === 'halve';
 	guards.forEach((guard) => {
+		if (halving) {
+			// halve: the first hit aimed at the guard's side takes half, rounded down
+			const aimedAt = attacks.find((a) => !(a.halvedFor || []).includes(guard.player) && a.hits.some((h) => h.victim.player === guard.player && h.amount > 0));
+			if (!aimedAt) {
+				logEvent(state, { type: 'shield', recordId: guard.recordId, site: site.id, cancelled: null, amount: 0, fraction: 0, selfDamage: 0 });
+				return;
+			}
+			aimedAt.halvedFor = [...(aimedAt.halvedFor || []), guard.player];
+			let saved = 0;
+			aimedAt.hits.forEach((h) => {
+				if (h.victim.player === guard.player) {
+					const reduced = Math.floor(h.amount / 2);
+					saved = Math.max(saved, h.amount - reduced);
+					h.amount = reduced;
+				}
+			});
+			logEvent(state, {
+				type: 'shield', recordId: guard.recordId, site: site.id, cancelled: aimedAt.attacker.recordId,
+				amount: saved, fraction: 0.5, selfDamage: 0,
+			});
+			return;
+		}
 		const aimed = attacks.find((a) => !a.cancelled && a.hits.some((h) => h.victim.player === guard.player && h.amount > 0));
 		if (!aimed) {
 			logEvent(state, { type: 'shield', recordId: guard.recordId, site: site.id, cancelled: null, amount: 0, fraction: 0, selfDamage: 0 });
@@ -2975,6 +3010,9 @@ function judge(state: MatchState): MatchState {
 			winner = 'A';
 		} else if (holdB > holdA) {
 			winner = 'B';
+		} else if (plainOn(rulesOf(s)) && rulesOf(s).plainTie === 'standing' && entriesA.length !== entriesB.length) {
+			// plain: a level world goes to whoever has more creatures standing there
+			winner = entriesA.length > entriesB.length ? 'A' : 'B';
 		}
 		siteResults[site.id] = {
 			holdA, holdB, winner, entries: { A: entriesA, B: entriesB },

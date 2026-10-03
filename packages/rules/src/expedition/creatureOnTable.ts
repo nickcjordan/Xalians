@@ -47,6 +47,7 @@ import {
 	PLAIN_SWEEP,
 	PLAIN_MEND,
 	PLAIN_ELEMENT_STEP,
+	PLAIN_ELEMENT_MODE,
 } from './expeditionInterpretation.ts';
 import type {
 	Act, ActClass, AuthoredSite, Conduct, FrameSite, HoldResult, PrepareOptions,
@@ -138,11 +139,12 @@ export function plainHitOf(role: Role | string, rules?: Partial<Rules> | null): 
 
 export function plainElementTier(actorRecord: XalianRecord, targetRecord: XalianRecord, rules?: Partial<Rules> | null): -1 | 0 | 1 {
 	const chart = targetMatchupMultiplier(actorRecord, targetRecord, rules);
+	const mode = (rules && rules.plainElementMode) || PLAIN_ELEMENT_MODE;
 	if (chart >= 1.5) {
-		return 1;
+		return mode === 'weakOnly' ? 0 : 1;
 	}
 	if (chart <= 0.5) {
-		return -1;
+		return mode === 'strongOnly' ? 0 : -1;
 	}
 	return 0;
 }

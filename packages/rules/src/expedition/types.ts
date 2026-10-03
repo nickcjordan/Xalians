@@ -144,9 +144,18 @@ export interface Rules {
 	plainMend: number;
 	plainExchanges: number;
 	plainElementStep: number;
+	// 'both' (strong +step, weak -step), 'strongOnly' (weak is neutral), 'weakOnly' (strong is neutral)
+	plainElementMode: PlainElementMode;
+	// 'first' cancels the first hit aimed at the guard's side; 'halve' halves it, rounded down
+	plainGuard: PlainGuard;
+	// 'none': a level world goes to nobody; 'standing': more creatures standing wins it
+	plainTie: PlainTie;
 }
 
 export type CombatMode = 'graded' | 'plain';
+export type PlainElementMode = 'both' | 'strongOnly' | 'weakOnly';
+export type PlainGuard = 'first' | 'halve';
+export type PlainTie = 'none' | 'standing';
 
 /*
 	When during Deploy a handler may stake a world (pass 6).
