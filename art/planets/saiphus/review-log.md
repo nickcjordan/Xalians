@@ -20,3 +20,11 @@ Three fresh Opus reviews (islands 6, 4, 5; algae 3, 3, 4; squalls 3, 3, 3; score
 - 8-bit blurs of height fields terraced the shading into pits; height fields now blur in float.
 
 Still open: the squall reads as an eruption of cloud from above, not a column seen rising (the reviewers want height, which a top-down view cannot show except at the limb); the band edges keep the lens's dithered grain, shared with Zolton and Magmuth.
+
+## Round 3 (2026-10-09, Nick: "It looks like you just slapped some clip art on there ... None of these things that you added feel realistic")
+
+Diagnosis: every added feature was drawn in its own visual language (crisp, saturated, separately lit pictures with their own detail scale) laid over a soft painted planet. Rule from here: a feature is made of the planet's own material: the same noise family, the flow's swirled coordinates, the same light, softness and haze, the palette of the bands. Changes:
+- Islands drawn into bands.png: muted green land in archipelagos strung along the flow, veiled by the band's own cloud, faint shadow; the life band is one of the zones, whiter and cellular. No sprite layers, no rock cones, no fog sheet.
+- Night: one faint glow map in the band's streaks (sea-green, some violet), cities as small warm clusters on the larger islands; rides with the bands.
+- Squalls: plumes.png is a tracer on each storm's own streamline (the swirled latitude), so fresh cloud wells up in the eye, spirals out along the arms and runs downwind; an animated mask window reveals it, so cloud spreads instead of a picture scaling. Colour is the zones' cream.
+Saiphus now 69 KB packaged (was 84).

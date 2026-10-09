@@ -62,7 +62,7 @@ col *= np.clip(relief(soft, 10), .9, 1.1)[..., None]  # saved with the life band
 # bands, yellowish and translucent, with the life band's fog
 X2, Y2, Z2 = CX * 2.2, CY * 2.2, (CZ + CX * .12) * 18.0  # long streaks, tilted a little across the bands
 hz = pct(fbm(X2 + 11, Y2, Z2, octaves=6), 0, 100)
-hz_a = wblur(smooth(.6, .85, hz), 2 * K) * .75 * (1 - .92 * np.exp(-((LAT - .3) / .13) ** 2))  # about a fifth of the sky, soft-edged; kept off the life band (LIFE_LA) so the islands sit on clean cloud
+hz_a = wblur(smooth(.6, .85, hz), 2 * K) * .75 * (1 - .6 * np.exp(-((LAT - .3) / .13) ** 2))  # about a fifth of the sky, soft-edged; thinner over the life band (LIFE_LA)
 h = np.zeros((H, W, 4))
 h[..., :3] = lerpc(hexc('#d0a830'), hexc('#e8d060'), smooth(.55, 1, hz))  # sulfur yellow, saturated enough to show on the pale zones
 h[..., 3] = hz_a * 255
@@ -70,9 +70,10 @@ save('haze.png', h, 'RGBA')
 
 # ---- the life band: "a thin life band in its upper atmosphere ... islands of floating landmass appear to hover across the sky.
 # Separated by a sea of clouds and dense fog ... from little more than flying boulders to landmasses that are hundreds of miles
-# across" (p2). Drawn as three things a reader knows: a band of heaped white cumulus (the sea of clouds), islands of green land
-# with a sliver of rock showing beneath them, and each island's shadow cast on the cloud below with a gap between them, which is
-# what says they float.
+# across" (p2). Everything here is made of the planet's own material, so nothing sits on it like a sticker: the band is one of the
+# bright zones, a little whiter and broken into small convective cells; the islands are muted land seen through the same haze,
+# drawn out along the flow in archipelagos, partly under the band's own cloud, with only a faint shadow. At this distance land
+# hundreds of miles across is a fleck: the band reads as a zone with something in it, not as a picture of islands.
 LIFE_LA, LIFE_W = .3, .1
 from scipy.ndimage import gaussian_filter  # noqa: E402
 
@@ -81,194 +82,110 @@ def fblur(a, r):
     """A float blur that wraps east to west: wblur rounds to 8 bits, and shading a rounded height field terraces it."""
     return gaussian_filter(a, r, mode=('nearest', 'wrap'))
 
-rows = np.where(np.abs(lat - LIFE_LA) < .26)[0]
-r0, r1 = rows[0], rows[-1] + 1
-bLON, bLAT = LON[r0:r1], LAT[r0:r1]
-bP = np.stack([CX[r0:r1], CY[r0:r1], CZ[r0:r1]], -1).reshape(-1, 3).astype(np.float64)
-storm_core = np.zeros_like(bLAT)
+
+env = np.exp(-np.abs((LAT - LIFE_LA) / (LIFE_W * 1.1)) ** 2.5)
+storm_core = np.zeros_like(LAT)
 for lo, la, r, s in STORMS:
-    dlo = np.angle(np.exp(1j * (bLON - lo))) * math.cos(la)
-    storm_core = np.maximum(storm_core, smooth(1.6, .9, np.sqrt((dlo / (r * 1.6)) ** 2 + ((bLAT - la) / r) ** 2)))
-
-
-env = np.exp(-np.abs((bLAT - LIFE_LA) / (LIFE_W * 1.05)) ** 2.5)  # a flat-topped band with soft edges
-bx_, by_, bz_ = (bP[:, j].reshape(bLAT.shape) for j in range(3))
-clump = smooth(-.15, .45, fbm(bx_ * 8 + 2, by_ * 8, bz_ * 16, octaves=3))  # heaped in some places, flat fog in the lanes between
-cu_h = (np.abs(fbm(bx_ * 26 + 1, by_ * 26, bz_ * 40, octaves=3)) + .45 * np.abs(fbm(bx_ * 70, by_ * 70 + 2, bz_ * 100, octaves=2))) * (.6 + .4 * clump)  # billows: rounded heaps with creased gaps, 15 to 30 px across on the large planet
-cu_h = fblur(cu_h / cu_h.max(), 1.2 * K)
-cover = smooth(.05, .3, cu_h)
-lit = np.clip(relief(cu_h, 12), .7, 1.3)  # gentle: steep shading split the heaps into two flat tones
-cu_c = lerpc(hexc('#d8ccd4'), hexc('#fffbf6'), np.clip((lit - .75) / .5, 0, 1) * .7 + smooth(.1, .7, cu_h) * .3)  # bright sunward tops, darker lee sides
-cu_c = cu_c + (255 - cu_c) * (np.exp(-((bLAT - (LIFE_LA - LIFE_W * .95)) / .025) ** 2) * .35 * smooth(.1, .5, cu_h))[..., None]  # the deck's sunlit upper edge
-cu_a = (.8 + .15 * cover) * env * (1 - storm_core)
-band = col[r0:r1]
-band = band * (1 - (env * (1 - cover) * .05)[..., None])  # shade in the gaps
-col[r0:r1] = band + (cu_c - band) * cu_a[..., None]
-save('bands.png', col, 'RGB')
-
-# the islands: archipelagos of a larger landmass and its islets, shaped by noise inside a long oval
-nz = fbm(bP[:, 0].reshape(bLAT.shape) * 70, bP[:, 1].reshape(bLAT.shape) * 70, bP[:, 2].reshape(bLAT.shape) * 70, octaves=4)
+    dlo = np.angle(np.exp(1j * (LON - lo))) * math.cos(la)
+    storm_core = np.maximum(storm_core, smooth(1.6, .9, np.sqrt((dlo / (r * 1.6)) ** 2 + ((LAT - la) / r) ** 2)))
+env = env * (1 - storm_core)
+# the sea of clouds: the zone's own streaks, whitened, with small convective cells in the flow's coordinates
+cells = fbm(X * 30, Y * 30, Z * 60, octaves=3)
+deck = lerpc(hexc('#ece2da'), hexc('#fbf6f0'), smooth(.25, .85, fine))
+col = col + (deck - col) * (env * .7)[..., None]
+col *= (1 + .05 * cells * env)[..., None]
+# the islands: archipelagos strung out along the flow, their shapes from the swirled coordinates, so they share its grain
 ir = np.random.default_rng(31)
-isl = np.zeros_like(bLAT)
-CITIES = []  # (lon, lat) of the lights on the larger islands, for the night
-BIG = [(.5, .1), (2.1, .07), (3.7, .095), (5.3, .07)]  # four large landmasses spread round the band, so one is always in view
-for i in range(16):
-    if i < len(BIG):
-        lo, big = BIG[i]
-        la = LIFE_LA + ir.normal(0, LIFE_W * .15)
-    else:
-        lo, la = ir.uniform(0, 2 * math.pi), LIFE_LA + ir.normal(0, LIFE_W * .32)
-        big = ir.choice([.014, .02, .026], p=[.4, .35, .25])
-    parts = [(lo, la, big)] + [(lo + ir.normal(0, big * 2.2), la + ir.normal(0, big * 1.1), big * ir.uniform(.2, .45)) for _ in range(ir.integers(2, 6))]
-    for (lo2, la2, rr) in parts:
-        dlo = np.angle(np.exp(1j * (bLON - lo2))) * math.cos(la2)
-        e = np.sqrt((dlo / (rr * 1.5)) ** 2 + ((bLAT - la2) / rr) ** 2)
-        isl = np.maximum(isl, smooth(.5, .62, 1.15 - e + nz * .42))
-    if i < len(BIG) + 2:  # a city on each large island and two of the smaller ones
-        CITIES.append((lo + ir.normal(0, big * .2), la + ir.normal(0, big * .1), big))
-inner = fblur(isl, 1.5 * K)  # the land rises inland
-forest = smooth(.0, .35, fbm(bP[:, 0].reshape(bLAT.shape) * 150 + 9, bP[:, 1].reshape(bLAT.shape) * 150, bP[:, 2].reshape(bLAT.shape) * 150, octaves=3))
-top = lerpc(hexc('#7c9c44'), hexc('#3c5e30'), forest * smooth(.4, .9, inner))  # open plains, forest inland
-top = top * np.clip(relief(inner + nz * .15, 22), .8, 1.2)[..., None]
-shore = smooth(.85, .4, inner) * isl
-top = top + (np.array(hexc('#d4c49a'), float) - top) * (shore * .55)[..., None]  # pale rock at the rim
-# the underside: the rock each island stands on, hanging beneath it and tapering, dark at its root. Strictly, from above, the
-# shadow alone gives the height away; the rock is drawn because it is how a floating island is recognized at a glance
-lift = int(round(9 * K))
-deep_ = fblur(isl, 2.5 * K)  # deep inland on the big islands, shallower on the islets, so every island has its cone
-hang = np.zeros_like(isl)
-for k_ in range(1, lift + 1):
-    t_ = .12 + .78 * k_ / lift  # a long cone under the big islands, a stub under the islets
-    hang = np.maximum(hang, np.roll(isl * smooth(t_, t_ + .05, deep_), k_, axis=0))  # the island's own footprint, narrowing, shifted down
-under = np.clip(hang - isl, 0, 1)
-rock = lerpc(hexc('#8a6a4e'), hexc('#2c1e1c'), smooth(0, 1, 1 - fblur(isl, 3 * K) * 1.8))  # lit just under the land, dark toward the root
-it = np.zeros((H, W, 4))
-c_ = top * isl[..., None] + rock * under[..., None]
-a_ = np.maximum(isl, under)
-it[r0:r1, :, :3] = c_ / np.maximum(a_, 1e-3)[..., None]
-it[r0:r1, :, 3] = a_ * 255
-save('islands.png', it, 'RGBA')
-# their shadows on the cloud sea, cast away from the sun (east and south) and standing off from the land: the islands float
-sh = np.zeros((H, W, 4))
-sh[..., :3] = hexc('#7a6888')  # the cloud's own shade, not a hole
-sh[r0:r1, :, 3] = np.clip(fblur(np.roll(np.roll(np.maximum(isl, hang), int(6 * K), axis=1), int(5 * K), axis=0), 2 * K), 0, 1) * 120  # one offset, down and right, away from the sun, soft, touching the island's foot
-save('islandshade.png', sh, 'RGBA')
-# fog drifting through the band, thin wisps that veil a few islands at a time
-fogn = fbm(CX * 6 + 3, CY * 6, CZ * 22, octaves=5) * .5 + .5
-fog = smooth(.55, .8, fogn) * np.exp(-((LAT - LIFE_LA) / (LIFE_W * 1.3)) ** 2) * .55
-# and fog banked round each island's foot, lapping over its edge in places
-bank = np.clip(fblur(np.maximum(isl, hang), 3 * K) * 2.2 - isl * 1.4, 0, 1) * smooth(.35, .7, fogn[r0:r1])
-fog[r0:r1] = np.maximum(fog[r0:r1], bank * .75)
-fg = np.zeros((H, W, 4))
-fg[..., :3] = hexc('#fbf4ec')
-fg[..., 3] = fog * 255
-save('fog.png', fg, 'RGBA')
+isl = np.zeros_like(LAT)
+CITIES = []
+for i in range(30):
+    lo, la = ir.uniform(0, 2 * math.pi), LIFE_LA + ir.normal(0, LIFE_W * .3)
+    big = ir.choice([.008, .012, .018, .028, .04], p=[.3, .3, .2, .13, .07])
+    for j in range(ir.integers(1, 5)):
+        lo2, la2 = lo + ir.normal(0, big * 2.5), la + ir.normal(0, big * .6)
+        rr = big * ir.uniform(.5, 1.0) if j else big
+        dlo = np.angle(np.exp(1j * (LON - lo2))) * math.cos(la2)
+        e = np.sqrt((dlo / (rr * 2.4)) ** 2 + ((LATW - la2) / (rr * .8)) ** 2)
+        if e.min() > 1.3:
+            continue
+        isl = np.maximum(isl, smooth(.45, .62, 1.1 - e + turb2 * .35 + cells * .12))
+    if big >= .028:
+        CITIES.append((lo, la, big))
+isl = fblur(isl, .6 * K)
+# land color: olive plains and tan uplands, muted, then seen through the haze that lies over everything at this distance
+land = lerpc(hexc('#6f8a46'), hexc('#a49a6a'), smooth(-.1, .6, cells))  # green plains, tan where it rises
+land = land * np.clip(relief(fblur(isl, 1.5 * K) + cells * .05, 8), .9, 1.1)[..., None]
+veil = .18 + .32 * smooth(.2, .8, fbm(X * 12 + 5, Y * 12, Z * 30, octaves=4) * .5 + .5)  # the band's cloud drifts over parts of them
+land = land + (col - land) * veil[..., None]
+# a faint shadow on the cloud just down-sun of each island: enough to say they stand above it
+sh = np.roll(np.roll(isl, int(2.5 * K), axis=1), int(1.5 * K), axis=0)
+col = col * (1 - (np.clip(sh - isl, 0, 1) * .16)[..., None])
+col = col + (land - col) * isl[..., None]
+save('bands.png', col, 'RGB')
+ISL = isl
 
 # ---- the night side's own light: "floating colonies of bright, colorful airborne algae and bioluminescent zooplankton" and
-# "glimmering cities suspended in an infinite sky" (p2). The colonies are soft rounded mats of glow, in clusters drawn out a little
-# along the wind, each colony one color (teal, sky blue, violet or pink), mottled inside, with a halo. Two maps hold different
-# colonies and cross-fade without the sum dropping, so blooms brighten and dim in turn. The cities are clusters of warm
-# pinpoints on three of the large islands, kept clear of the algae so the two lights read apart.
-pal = [hexc('#5ce8c8'), hexc('#64bcf4'), hexc('#a488f0'), hexc('#ec80cc')]  # teal, sky, violet, pink, a little softened
-city_lo = [c[0] for c in CITIES]
-
-
-def colonies(seed):
-    """Swarms of tiny lights with a soft shared glow: each colony a drifting cloud of points, one hue with a few of a second."""
-    g = np.random.default_rng(seed)
-    dens = np.zeros(bLAT.shape + (3,))  # light per color channel, added up
-    for i in range(20):
-        while True:
-            lo = g.uniform(0, 2 * math.pi)
-            if min(abs(np.angle(np.exp(1j * (lo - c)))) for c in city_lo) > .2:
-                break
-        la = LIFE_LA + g.normal(0, LIFE_W * .55)
-        k1 = g.integers(0, 4)
-        c1, c2 = np.array(pal[k1], float), np.array(pal[(k1 + g.choice([1, 3])) % 4], float)
-        L, Wd = g.uniform(.04, .09), g.uniform(.012, .022)  # drawn out along the wind
-        n = int(g.integers(60, 140))
-        lo_p = lo + g.normal(0, L / 2, n)
-        la_p = la + g.normal(0, Wd / 2, n) + .25 * Wd * np.sin((lo_p - lo) / L * 4)
-        for j in range(n):
-            col_ = c2 if g.random() < .2 else c1
-            x0 = int(((lo_p[j] % (2 * math.pi)) / (2 * math.pi)) * W)
-            y0 = int(round((la_p[j] / math.pi + .5) * H)) - r0
-            if 0 <= y0 < bLAT.shape[0]:
-                dens[y0, x0 % W] += col_ / 255 * g.uniform(.5, 1)
-    pt = np.stack([fblur(dens[..., k], .7 * K) for k in range(3)], -1) * 16  # the points: a pixel or two each
-    halo = np.stack([fblur(dens[..., k], 3.5 * K) for k in range(3)], -1) * 2.6 + np.stack([fblur(dens[..., k], 9 * K) for k in range(3)], -1) * 4  # their glow: close, then a wide soft bloom
-    light = pt + halo
-    a_ = np.clip(light.max(-1), 0, 1)
-    rgb = np.clip(light / np.maximum(light.max(-1, keepdims=True), 1e-4), 0, 1) * 255
-    rgb = rgb + (255 - rgb) * np.clip(pt.max(-1) - 1.2, 0, 1)[..., None] * .7  # only the brightest points whiten
-    b = np.zeros((H, W, 4))
-    b[r0:r1, :, :3] = rgb
-    b[r0:r1, :, 3] = a_ * 255
-    return b
-
-
-bA, bB = colonies(11), colonies(12)
-# the cities: a cluster of warm pinpoints, each with a small halo, on the land
+# "glimmering cities suspended in an infinite sky" (p2). Light seen from far off is faint and diffuse: the colonies are a soft
+# glow lying in the life band's own cloud, following its streaks and gathering in patches, mostly sea-green with violet in places;
+# the cities are small clusters of warm points on the larger islands, the way lit towns look from orbit.
+glow = smooth(.5, .9, fbm(X * 9 + 2, Y * 9, Z * 26, octaves=5) * .5 + .5)  # in the flow's streaks
+patch = smooth(.0, .5, fbm(X * 3 + 7, Y * 3, Z * 6, octaves=3))
+g = glow * patch * np.exp(-((LAT - LIFE_LA) / (LIFE_W * 1.3)) ** 2) * (1 - ISL)
+g = fblur(g, 1.2 * K) * .9 + fblur(g, 6 * K) * .5
+hue = smooth(.1, .6, fbm(X * 2 + 3, Y * 2, Z * 4, octaves=2))
+b = np.zeros((H, W, 4))
+b[..., :3] = lerpc(hexc('#58d8b0'), hexc('#9a86e0'), hue * .7)
+b[..., 3] = np.clip(g * 1.1, 0, .75) * 255
 cg = np.random.default_rng(77)
-pts = np.zeros_like(bLAT)
+pts = np.zeros_like(LAT)
 for (lo, la, big) in CITIES:
-    for k in range(cg.integers(14, 22)):
-        lo2, la2 = lo + cg.normal(0, big * .45), la + cg.normal(0, big * .2)
-        dlo = np.angle(np.exp(1j * (bLON - lo2))) * math.cos(la2)
-        pts = np.maximum(pts, np.exp(-(dlo ** 2 + (bLAT - la2) ** 2) / .0042 ** 2) * cg.uniform(.75, 1))
-cities = np.clip(pts * 2.2 + fblur(pts, 3 * K) * 3 + fblur(pts, 8 * K) * 3, 0, 1)  # bright points in a warm glow
-for b in (bA, bB):
-    a0 = b[r0:r1, :, 3] / 255
-    a1 = np.maximum(a0, cities)
-    w_ = np.where(a1 > 0, cities / np.maximum(a1, 1e-3), 0)
-    b[r0:r1, :, :3] = b[r0:r1, :, :3] * (1 - w_[..., None]) + np.array(hexc('#ffd690'), float) * w_[..., None]
-    b[r0:r1, :, 3] = a1 * 255
-save('bio.png', bA, 'RGBA')
-save('bio2.png', bB, 'RGBA')
+    for k in range(cg.integers(5, 12)):
+        lo2, la2 = lo + cg.normal(0, big * .5), la + cg.normal(0, big * .25)
+        dlo = np.angle(np.exp(1j * (LON - lo2))) * math.cos(la2)
+        pts = np.maximum(pts, np.exp(-(dlo ** 2 + (LAT - la2) ** 2) / .0022 ** 2) * cg.uniform(.6, 1))
+pts = pts * smooth(.2, .6, ISL)
+cl = np.clip(pts * 1.6 + fblur(pts, 2.5 * K) * 1.2, 0, 1)
+w_ = cl / np.maximum(np.maximum(cl, b[..., 3] / 255), 1e-3)
+b[..., :3] = b[..., :3] * (1 - w_[..., None]) + np.array(hexc('#ffcf8a'), float) * w_[..., None]
+b[..., 3] = np.maximum(b[..., 3], cl * 255)
+save('bio.png', b, 'RGBA')
 
-# ---- the Benthane squall: "plumes of concentrated Benthane gas from the deeper layers ... would jettison themselves high into
-# the sky" (p5). Drawn as a giant planet's eruptions do look from above: a bright head boiling up out of the storm, its far side
-# in shadow, and a long tail of fresh cloud that the high winds pull out downwind, curling as it goes. Two pictures, scaled and
-# faded by the build.
-from scipy.ndimage import gaussian_filter  # noqa: E402
-N2 = 256
-yy, xx = (np.mgrid[0:N2, 0:N2] + .5) / N2 * 2 - 1
-ang, rad = np.arctan2(yy, xx), np.hypot(xx, yy)
-bil = fbm(np.float32(xx * 3 + 1), np.float32(yy * 3), np.float32(xx * 0 + 2.2), octaves=3)
-bil2 = fbm(np.float32(xx * 7 + 3), np.float32(yy * 7), np.float32(xx * 0 + 5.5), octaves=2)
-u = np.full_like(xx, 9.0)
-hd = np.zeros_like(xx)
-for (ox, oy, rr) in [(-.08, .02, .5), (.3, -.06, .34), (-.36, .22, .3), (.08, -.36, .3), (.46, .2, .26), (-.18, -.4, .22), (.2, .34, .28)]:
-    ul = np.hypot(xx - ox, (yy - oy) * 1.1) / rr  # a cluster of lobes: one big boiling head and the smaller heads round it
-    u = np.minimum(u, ul)
-    hd = np.maximum(hd, np.sqrt(np.clip(1 - ul * ul, 0, 1)) * rr * 2)
-hd = gaussian_filter(hd * (1 + .18 * bil + .05 * bil2), 2.5)
-gy_, gx_ = np.gradient(hd)
-lt = np.clip(.62 + (gx_ * .62 + gy_ * .5) * 70 + hd * .25, 0, 1)
-head_a = smooth(1.08, .55, u + .15 * bil2)  # soft edge, so it boils out of the cloud rather than sitting on it
-shad_a = gaussian_filter(np.roll(np.roll(head_a, 30, 1), 20, 0), 6) * .6 * (1 - head_a)  # its shadow, attached, on the lee side
-head = np.zeros((N2, N2, 4))
-hc = lerpc(hexc('#6e98a4'), hexc('#f2fff8'), lt)  # a cold sea-green cast: gas from the deep, not the warm cloud deck
-a_ = head_a + shad_a
-head[..., :3] = (hc * head_a[..., None] + np.array(hexc('#24182e'), float) * shad_a[..., None]) / np.maximum(a_, 1e-3)[..., None]
-head[..., 3] = np.clip(a_, 0, 1) * 255
-save('plume.png', head, 'RGBA')
-# the tail: fresh cloud drawn out downwind, bright and thick near the head, curling north a little and fraying as it thins
-FW, FH = 640, 220
-fy, fx = np.mgrid[0:FH, 0:FW] + .5
-fx, fy = fx / FW, fy / FH * 2 - 1
-fy = fy + .5 * fx ** 1.5 - .12 * np.sin(fx * 7) * fx  # curls away north as it goes
-half = .16 + .5 * fx ** .6  # narrow at the head, fanning out
-fib = (1 - np.abs(fbm(np.float32(fx * 3), np.float32(fy * 6 / half), np.float32(fx * 0 + 4.1), octaves=4))) ** 2.5
-lump = fbm(np.float32(fx * 6), np.float32(fy * 3), np.float32(fx * 0 + 1.7), octaves=4) * .5 + .5
-shape = smooth(1.0, .5, np.abs(fy) / half + (lump - .5) * .8)
-fa = shape * (1 - fx) ** .9 * smooth(0, .14, fx)  # no edge where it leaves the head * (.55 + .45 * smooth(.25, .7, lump)) * (.5 + .7 * fib)
-gy_, gx_ = np.gradient(gaussian_filter(lump, 1.5))
-lt = np.clip(.8 + gy_ * 25 + (lump - .5) * .3, 0, 1)
-tail = np.zeros((FH, FW, 4))
-tail[..., :3] = lerpc(lerpc(hexc('#9cb8bc'), hexc('#c8b4bc'), fx), lerpc(hexc('#f0fff8'), hexc('#f6ece8'), fx), lt)  # cold near the head, taking the deck's warm color as it thins
-tail[..., 3] = np.clip(fa * 1.6, 0, 1) * 255
-save('fan.png', tail, 'RGBA')
+# ---- where the storms are thick, for lightning and the Benthane squalls
+sm = np.zeros_like(fine)
+for lo, la, r, s in STORMS:
+    dlo = np.angle(np.exp(1j * (LON - lo))) * math.cos(la)
+    sm = np.maximum(sm, smooth(1.3, .6, np.sqrt((dlo / (r * 1.6)) ** 2 + ((LAT - la) / r) ** 2)))
+m = np.zeros((H, W, 4))
+m[..., :3] = 255
+m[..., 3] = sm * 255
+Image.fromarray(m.astype(np.uint8), 'RGBA').resize((512, 256), Image.BILINEAR).save(os.path.join(P.OUT, 'stormmask.png'))
+with open(os.path.join(P.OUT, 'storms.txt'), 'w') as fh:
+    for lo, la, r, s in STORMS:
+        fh.write('%.5f %.5f %.5f\n' % (lo, la, r))
+
+# ---- the Benthane squalls: "plumes of concentrated Benthane gas from the deeper layers ... would jettison themselves high into
+# the sky as a result of enormous shifts in atmospheric pressure caused by the immense superstorms stirring beneath them" (p5).
+# Drawn the way outbreaks on a giant planet look: fresh bright cloud welling up out of the storm and spreading downwind as a
+# plume of the same cloud material as the bands, in the flow's coordinates, sheared by it. One map holds a plume beside each of
+# four storms; the build reveals each with a growing mask, so the cloud spreads rather than a picture swelling.
+pl = np.zeros((H, W, 4))
+pa = np.zeros_like(LAT)
+for i in range(4):
+    lo, la, r, s = STORMS[i]
+    dlo = np.angle(np.exp(1j * (LON - lo)))
+    t = np.clip(dlo / (r * 7), 0, 1)  # 0 at the storm, 1 at the tail's end, downwind (east)
+    # a tracer on the storm's own streamline: the swirled latitude wraps it into the storm's spiral at the head and draws it out
+    # along the band downwind, widening and thinning as it goes
+    across = (LATW - la) / (r * (.45 + .8 * t ** .7))
+    tr = np.exp(-across ** 2) * smooth(-1.4 * r, .1 * r, dlo) * (1 - t) ** 1.3
+    core = np.exp(-((dlo * math.cos(la)) ** 2 + (LAT - la) ** 2) / (r * .45) ** 2)  # where it wells up, in the storm's eye
+    pa = np.maximum(pa, np.maximum(tr, core * .9))
+wisp = fbm(X * 5 + 9, Y * 5, Z * 22, octaves=5) * .5 + .5  # streaks drawn out along the flow, like the bands' own
+pa = pa * smooth(.2, .6, wisp + (pa - .4) * 1.0)  # fuller where it is thick, streaky at its edges
+ph = fblur(pa * (.6 + .4 * wisp), 1.0 * K)
+pl[..., :3] = lerpc(hexc('#e4dad8'), hexc('#fdf8f0'), np.clip((relief(ph, 14) - .85) / .3, 0, 1) * .6 + wisp * .4)
+pl[..., 3] = np.clip(pa * .95, 0, .85) * 255
+save('plumes.png', pl, 'RGBA')
 
 lens()
 # a gas giant's deep, scattering atmosphere: a wide soft terminator

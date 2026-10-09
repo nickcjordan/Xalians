@@ -51,12 +51,11 @@ section { margin-top: 56px; }
 <div class="wrap">
   <p class="kicker">Living planet &middot; third world</p>
   <h1>Saiphus</h1>
-  <p class="lede">The gas giant, drawn as an animated SVG from its history: pale zones and rose belts turning, a dark superstorm with lightning in it, sulfur haze blowing faster than the bands, the life band's floating islands under fog, glowing algae on the night side, and now and then a Benthane squall bursting up out of a storm.</p>
+  <p class="lede">The gas giant, drawn as an animated SVG from its history: pale zones and rose belts turning, a dark superstorm with lightning in it, sulfur haze blowing faster than the bands, the life band with its floating islands, glowing algae on the night side, and now and then a Benthane squall bursting up out of a storm.</p>
   <div class="stage">
     %(BIG)s
     <p class="motion-note">Your system asks for reduced motion, so it starts paused. Press Play to watch it turn.</p>
     <div class="controls" role="group" aria-label="Layers and playback">
-      <label><input type="checkbox" id="l-islands" data-l="islands" checked>Floating islands</label>
       <label><input type="checkbox" id="l-haze" data-l="haze" checked>Sulfur haze</label>
       <label><input type="checkbox" id="l-lightning" data-l="lightning" checked>Lightning</label>
       <label><input type="checkbox" id="l-squall" data-l="squall" checked>Benthane squalls</label>
@@ -84,9 +83,9 @@ section { margin-top: 56px; }
       <div><b>A gas giant</b><p>From the history: <q>a hydrogen-helium gas giant</q>. No ground, only cloud: pale peach zones and dusty rose belts with sheared, curling edges, plum in the deepest belts, lavender-grey poles.</p></div>
       <div><b>Storms</b><p><q>Violent and relentless storms</q> and <q>the immense superstorms stirring beneath</q>. Storm ovals between the bands, one great dark superstorm, lightning flickering in them.</p></div>
       <div><b>Sulfur haze</b><p><q>Sulfuric acid clouds sweep haphazardly across the sky.</q> Thin yellow streaks blowing faster than the bands.</p></div>
-      <div><b>The life band</b><p><q>Islands of floating landmass ... separated by a sea of clouds and dense fog</q>, from <q>flying boulders</q> to <q>hundreds of miles across</q>. A band of heaped white cloud; on it, green islands with rock hanging beneath them and their shadows cast on the cloud a little away from them, under drifting fog.</p></div>
-      <div><b>Algae and cities by night, dawn by day</b><p><q>Floating colonies of bright, colorful airborne algae and bioluminescent zooplankton</q> glow teal, blue, violet and pink on the night side, brightening and dimming in turn, beside the warm lights of <q>glimmering cities suspended in an infinite sky</q> on the larger islands; the day side warms toward the terminator, for <q>sunrises that light the entire world and all its clouds beautiful shades of orange and pink</q>.</p></div>
-      <div><b>Benthane squalls</b><p><q>Plumes of concentrated Benthane gas from the deeper layers ... would jettison themselves high into the sky</q>, driven by the superstorms. Four storms each throw one up once a turn, as they face you: a flash, a hot core, then a towering cloud punches up with its long shadow beside it and the wind shears its top into a fan.</p></div>
+      <div><b>The life band</b><p><q>Islands of floating landmass ... separated by a sea of clouds and dense fog</q>, from <q>flying boulders</q> to <q>hundreds of miles across</q>. One of the bright zones, whiter and broken into small cells, with archipelagos of green land seen through its haze, strung out along the flow, part hidden under its cloud, each with a faint shadow.</p></div>
+      <div><b>Algae and cities by night, dawn by day</b><p><q>Floating colonies of bright, colorful airborne algae and bioluminescent zooplankton</q> lie as a faint sea-green and violet glow in the life band's cloud on the night side, beside small clusters of warm light on the larger islands, the <q>glimmering cities suspended in an infinite sky</q>; the day side warms toward the terminator, for <q>sunrises that light the entire world and all its clouds beautiful shades of orange and pink</q>.</p></div>
+      <div><b>Benthane squalls</b><p><q>Plumes of concentrated Benthane gas from the deeper layers ... would jettison themselves high into the sky</q>, driven by the superstorms. Four storms each throw one up once a turn, as they face you: lightning in the storm, then fresh bright cloud wells up in its eye, spirals out along its arms and is carried off downwind before it fades back into the bands.</p></div>
     </div>
   </section>
 
