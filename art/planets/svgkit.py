@@ -136,7 +136,9 @@ class Kit:
         return '<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-air)" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R * 1.075), p, p)
 
     def haze(self, p):
-        return '<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-haze)"/></g>' % (f(C), f(C), f(R), p)
+        # masked to the sun side: the night image covers the disc but not the haze's antialiased edge, which showed as a dotted
+        # line round the night limb
+        return '<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-haze)" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R), p, p)
 
     def night(self, p):
         return '<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></g>' % (self.uri('night.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R))
