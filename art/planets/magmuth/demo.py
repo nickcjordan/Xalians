@@ -84,7 +84,7 @@ section { margin-top: 56px; }
       <div><b>Islands of basalt and ash</b><p><q>Desolate expanses of obsidian and basalt filled with fields of ash</q>, and <q>almost everything on Magmuth is covered in a thick layer of ash.</q> Near-black rock under grey ash, glass glinting on the spires.</p></div>
       <div><b>Fissures and rivers of fire</b><p><q>The cracks in the earth glow an eerie red from the magma that seeps up</q>, and <q>rivers of fire flash across the wastes with little to no warning.</q> Surges of brighter fire run along the cracks.</p></div>
       <div><b>A red dwarf, smoke and ash</b><p><q>Magmuth orbits a red dwarf star</q>, and <q>the acrid air is thick with volcanic smoke, staining the sky crimson.</q> Dim red daylight, a crimson rim of air, dark smoke and ash blowing faster than the ground turns.</p></div>
-      <div><b>Eruptions</b><p><q>Erratic volcanic eruptions</q> and geysers that <q>rain bouts of flame and molten rock.</q> About every nine seconds a vent bursts somewhere in view, lights the ground, throws embers and sends up a plume of ash that spreads on the wind.</p></div>
+      <div><b>Eruptions</b><p><q>Erratic volcanic eruptions</q> and geysers that <q>rain bouts of flame and molten rock.</q> About every nine seconds a vent bursts somewhere in view: the crater and its flanks light up with thrown lava, and fresh pale ash wells up over it and is carried east on the wind, then thins. Both are part of the planet's own maps, opened up for a few seconds, not pictures laid on top.</p></div>
     </div>
   </section>
 

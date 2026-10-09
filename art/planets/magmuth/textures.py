@@ -222,6 +222,35 @@ vsh = np.clip(relief(wblur(vs, 2 * K), 60), .7, 1.4)  # the column lit on its su
 vp[..., :3] = lerpc(hexc('#5a4c45'), hexc('#8e7e72'), smooth(.3, .8, streak)) * vsh[..., None]  # pale ash, so it shows over the dark rock
 vp[..., 3] = np.clip(vs * 1.3, 0, .85) * 255
 save('ventsmoke.png', vp, 'RGBA')
+# the eruptions' material, at every volcano (the build opens a window onto four of them in turn, so the ash spreads and the
+# ground lights up instead of pictures swelling): a heavy plume of ash in the smoke's own streaks, rising over the crater and
+# carried east, and the fire of the eruption as light on the ground, lava thrown out along the flanks
+ep = np.zeros_like(land_h)
+eg = np.zeros_like(land_h)
+for v, r_ in VOLC:
+    lo0, la0 = math.atan2(v[1], v[0]) % (2 * math.pi), math.asin(v[2])
+    dlo = np.angle(np.exp(1j * (LON - lo0))) * math.cos(la0)
+    dla = LAT - la0
+    d = np.arccos(np.clip(CX * v[0] + CY * v[1] + CZ * v[2], -1, 1))
+    along = np.clip(dlo, 0, None)
+    width = .05 + along * .45
+    tail = np.exp(-(dla - along * .1) ** 2 / (2 * width ** 2)) * smooth(-.03, .03, dlo) * np.exp(-along / .45)
+    head = np.exp(-(d / .075) ** 2)
+    ep = np.maximum(ep, np.maximum(head, tail))
+    ang = np.arctan2(dla, dlo)
+    flows = smooth(.55, .85, fbm(np.cos(ang) * 4 + lo0, np.sin(ang) * 4, d * 30, octaves=3) * .5 + .5)  # tongues down the flanks
+    eg = np.maximum(eg, np.exp(-(d / .012) ** 2) + np.exp(-(d / .06) ** 2) * flows * .9 + np.exp(-(d / .11) ** 2) * .3)
+ep = ep * smooth(.25, .65, streak + (ep - .5) * .8)  # broken into the smoke's own billows and streaks
+eh = wblur(np.clip(ep, 0, 1), 1.5 * K)
+esh = np.clip(relief(eh, 30), .75, 1.25)
+epm = np.zeros((H, W, 4))
+epm[..., :3] = lerpc(hexc('#6a5a50'), hexc('#b8a898'), smooth(.3, .8, streak)) * esh[..., None]  # fresh ash, paler than the old ash on the ground
+epm[..., 3] = np.clip(ep * 1.2, 0, .92) * 255
+save('eruptash.png', epm, 'RGBA')
+egm = np.zeros((H, W, 4))
+egm[..., :3] = lerpc(hexc('#ff4a10'), hexc('#ffe0a0'), smooth(.3, 1, eg))
+egm[..., 3] = np.clip(eg, 0, 1) * 255
+save('eruptfire.png', egm, 'RGBA')
 lm = (shore * 255).astype(np.uint8)
 from PIL import Image as _I
 _I.fromarray(lm, 'L').resize((512, 256), _I.BILINEAR).save(os.path.join(P.OUT, 'landmask.png'))

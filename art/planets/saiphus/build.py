@@ -52,7 +52,7 @@ def planet(p, width=None):
     d.append('<radialGradient id="%s-sqg"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
     d.append(KIT.map_mask(p, 'sm', 'stormmask.png', small=True))
     d.append('<radialGradient id="%s-limbdark" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#fff"/><stop offset=".9" stop-color="#d8c8d0"/><stop offset="1" stop-color="#a890a8"/></radialGradient>' % (p, f(C), f(C), f(R)))
-    d.append('<radialGradient id="%s-flash"><stop offset="0" stop-color="#d8e0ff" stop-opacity=".5"/><stop offset=".4" stop-color="#b0beff" stop-opacity=".22"/><stop offset="1" stop-color="#8090ff" stop-opacity="0"/></radialGradient>' % p)
+    d.append('<radialGradient id="%s-flash"><stop offset="0" stop-color="#c8d4ff" stop-opacity=".32"/><stop offset=".5" stop-color="#a8b4f0" stop-opacity=".12"/><stop offset="1" stop-color="#8090e0" stop-opacity="0"/></radialGradient>' % p)  # lightning lights the cloud from inside: a faint glow, not a white bead
 
     # lightning in the storms: bursts of two flashes, some showing a channel, on out-of-step clocks
     fl = []
@@ -91,9 +91,9 @@ def planet(p, width=None):
                 f(cx), f(TILE_Y + sy), f(sr * 1.1), f(sr * .9), p, anim('opacity', [(0, '0'), (.12, '1'), (.3, '.1'), (.45, '.9'), (.9, '0')])))
             win.append('<ellipse cy="%s" fill="url(#%s-sqg)" cx="%s" rx="0" ry="0" opacity="0">%s%s%s%s</ellipse>' % (
                 f(TILE_Y + sy), p, f(cx),
-                anim('opacity', [(.3, '0'), (1.2, '1'), (13, '1'), (22, '0')]),
-                anim('rx', [(.3, '0'), (2.5, f(sr * 1.3)), (8, f(sr * 3.2)), (16, f(sr * 5)), (22, f(sr * 5.6))]),
-                anim('ry', [(.3, '0'), (2.5, f(sr * 1.1)), (8, f(sr * 1.6)), (16, f(sr * 2.2)), (22, f(sr * 2.4))]),
+                anim('opacity', [(.3, '0'), (2.2, '1'), (13, '1'), (22, '0')]),
+                anim('rx', [(.3, f(sr * .7)), (2.5, f(sr * 1.3)), (8, f(sr * 3.2)), (16, f(sr * 5)), (22, f(sr * 5.6))]),
+                anim('ry', [(.3, f(sr * .6)), (2.5, f(sr * 1.1)), (8, f(sr * 1.6)), (16, f(sr * 2.2)), (22, f(sr * 2.4))]),
                 anim('cx', [(.3, f(cx)), (2.5, f(cx + sr * .3)), (8, f(cx + sr * 2.2)), (16, f(cx + sr * 3.9)), (22, f(cx + sr * 4.4))])))
     d.append('<mask id="%s-sqm" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(win)))
 

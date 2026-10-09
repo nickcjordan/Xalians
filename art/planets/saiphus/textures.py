@@ -135,7 +135,7 @@ g = fblur(g, 1.2 * K) * .9 + fblur(g, 6 * K) * .5
 hue = smooth(.1, .6, fbm(X * 2 + 3, Y * 2, Z * 4, octaves=2))
 b = np.zeros((H, W, 4))
 b[..., :3] = lerpc(hexc('#58d8b0'), hexc('#9a86e0'), hue * .7)
-b[..., 3] = np.clip(g * 1.1, 0, .75) * 255
+b[..., 3] = np.clip(g * 1.7, 0, .85) * 255
 cg = np.random.default_rng(77)
 pts = np.zeros_like(LAT)
 for (lo, la, big) in CITIES:
@@ -178,8 +178,8 @@ for i in range(4):
     # along the band downwind, widening and thinning as it goes
     across = (LATW - la) / (r * (.45 + .8 * t ** .7))
     tr = np.exp(-across ** 2) * smooth(-1.4 * r, .1 * r, dlo) * (1 - t) ** 1.3
-    core = np.exp(-((dlo * math.cos(la)) ** 2 + (LAT - la) ** 2) / (r * .45) ** 2)  # where it wells up, in the storm's eye
-    pa = np.maximum(pa, np.maximum(tr, core * .9))
+    core = np.exp(-((dlo * math.cos(la)) ** 2 + (LAT - la) ** 2) / (r * .7) ** 2)  # where it wells up, in the storm's eye: broad, not a dot
+    pa = np.maximum(pa, np.maximum(tr, core * .6))
 wisp = fbm(X * 5 + 9, Y * 5, Z * 22, octaves=5) * .5 + .5  # streaks drawn out along the flow, like the bands' own
 pa = pa * smooth(.2, .6, wisp + (pa - .4) * 1.0)  # fuller where it is thick, streaky at its edges
 ph = fblur(pa * (.6 + .4 * wisp), 1.0 * K)
@@ -189,14 +189,14 @@ save('plumes.png', pl, 'RGBA')
 
 lens()
 # a gas giant's deep, scattering atmosphere: a wide soft terminator
-sun(direction=(-.86, -.32, .36), soft=(.16, .8), night_color='#0a0610', night_alpha=.93, eased=True)
+sun(direction=(-.72, -.28, .64), soft=(.16, .8), night_color='#0a0610', night_alpha=.93, eased=True)
 # dawn: "sunrises that light the entire world and all its clouds beautiful shades of orange and pink" - a warm band along the
 # terminator, on the disc
 N = 512
 yy, xx = np.mgrid[0:N, 0:N]
 xn, yn = (xx + .5) / N * 2 - 1, (yy + .5) / N * 2 - 1
 r2 = xn * xn + yn * yn
-sun_ = np.array([-.86, -.32, .36])
+sun_ = np.array([-.72, -.28, .64])
 sun_ /= np.linalg.norm(sun_)
 lam = xn * sun_[0] + yn * sun_[1] + np.sqrt(np.clip(1 - r2, 0, 1)) * sun_[2]
 dawn = np.exp(-((lam - .06) / .2) ** 2) * (r2 < 1)
@@ -212,6 +212,6 @@ dm = dm + (lerpc(hexc('#ffc4a0'), hexc('#ffbcd0'), np.clip((yn + 1) / 2, 0, 1)) 
 save('dawnmul.png', dm, 'RGB')
 dn = np.zeros((N, N, 4))
 dn[..., :3] = 255
-dn[..., 3] = np.clip((-.08 - lam) / .2, 0, 1) * (r2 < 1) * 255  # deep night only: the glowing algae never show in daylight
+dn[..., 3] = np.clip((-.03 - lam) / .12, 0, 1) * (r2 < 1) * 255  # deep night only: the glowing algae never show in daylight
 save('deepnight.png', dn, 'RGBA')
 print('ok')
