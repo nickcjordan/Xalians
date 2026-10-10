@@ -153,14 +153,14 @@ if 'sea' in ONLY:
         bd = smooth(.45, .8, fbm(XC[near] * 3 + 7 + o, YC[near] * 3, zs(ZC, 3, 5)[near], octaves=5) * .5 + .5)
         v = np.zeros_like(LAT)
         strength = smooth(.2, .8, fbm(XC[near] * 2.5 + o, YC[near] * 2.5, ZC[near] * 2.5, octaves=3) * .5 + .5)  # colour strength varies along it
-        v[near] = env[near] * np.clip(bd * .22 * strength + f2 * (.35 + .65 * strength) + f3 * .2 * strength, 0, 1)
+        v[near] = env[near] * np.clip(bd * .08 * strength + f2 * f2 * (.3 + .55 * strength) + f3 * .3 * strength, 0, 1)  # carried by its filaments: a solid core read as a flat leaf
         ba = np.maximum(ba, v)
     ba = ba * (1 - land)
-    ba = np.clip(fblur(ba, 1.2 * K), 0, 1)  # soft filament edges: colour in the water, not paint on it
+    ba = np.clip(fblur(ba, 1.2 * K) * .6 + fblur(ba, 3.5 * K) * .45, 0, 1)  # soft filaments inside a softer haze of colour  # soft filament edges: colour in the water, not paint on it
     b = np.zeros((H, W, 4))
-    dense = smooth(.15, .9, ba)
+    dense = smooth(.35, 1.0, ba)
     b[..., :3] = lerpc(hexc('#2a7476'), hexc('#7a9878'), dense)  # a sickly algal green-teal, dull olive where thickest
-    b[..., 3] = np.clip(ba * .85, 0, .6) * 255  # under the cap almost everywhere, so its streaks stay in the alpha
+    b[..., 3] = np.clip(ba * .75, 0, .5) * 255  # under the cap almost everywhere, so its streaks stay in the alpha
     save('bloom.png', b, 'RGBA')
     # where the sun's glint may show: open water, roughened by slicks and wind lanes that follow the currents, dimmer over the
     # reefs, nothing on the islands (a luminance mask, so opaque grey); and the blooms as a dark layer that dims it further while
@@ -207,7 +207,7 @@ if 'clouds' in ONLY or 'night' in ONLY:
     # rest of the cloud, multiplied in: it is never wound, so it stays billowy and the spiral is carried only by where it lies.
     cu = fbm(CX * 30 + 3, CY * 30, CZ * 30, octaves=5) * .5 + .5
     cu2 = fbm(CX * 70 + 7, CY * 70, CZ * 70, octaves=3) * .5 + .5
-    lumps = smooth(.3, .78, cu * .7 + cu2 * .3)
+    lumps = smooth(.3, .78, fblur((cu * .75 + cu2 * .25).astype(np.float32), 1.3 * K))  # blurred in float: value noise thresholded raw read as faceted, low-poly cells
     stormA = np.zeros_like(LAT)
     for lo, la, t, r, eyew, wind, cdow, side in CYC:
         a3 = np.array(axis(lo, la))

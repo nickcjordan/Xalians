@@ -69,3 +69,7 @@ Still weak:
 Checked: check.py r9 passes at 132 KB. I looked at the sheet, full-size crops of the mature storm (t32) and the forming storm (t64), the night side at 42.6, 106.6 and 0 s, and 4x crops of the limb at four points.
 
 Still weak: the mature storm's bands still show a brushed, streaky texture at 1000 px. That comes from the swirl winding the noise; it now reads as wind-drawn cloud rather than a blur filter.
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit. The hurricane lumps were value noise thresholded raw, which read as faceted low-poly cells at 1000 px; they are now blurred in float before the threshold, so the polar-envelope storms read as billowy cloud. Blooms are now carried by their filaments (a solid core read as a flat leaf shape), lower in opacity, with a soft haze of colour round the streaks. Passed validation.
