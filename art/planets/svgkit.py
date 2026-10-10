@@ -135,7 +135,15 @@ class Kit:
         d.append('<radialGradient id="%s-air" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".9" stop-color="%s" stop-opacity="0"/>'
                  '<stop offset=".935" stop-color="%s" stop-opacity=".55"/><stop offset=".965" stop-color="%s" stop-opacity=".18"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (
                      p, f(C), f(C), f(R * 1.075), air[0], air[1], air[2], air[2]))
-        d.append('<linearGradient id="%s-sunside" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % p)
+        sunf = os.path.join(self.out, 'sun.txt')
+        if os.path.exists(sunf):  # along the world's own sun axis (a fixed diagonal left a bright arc on worlds lit from elsewhere)
+            sx, sy, _ = (float(v) for v in open(sunf).read().split())
+            n = math.hypot(sx, sy) or 1
+            ux, uy = sx / n, sy / n
+            d.append('<linearGradient id="%s-sunside" gradientUnits="userSpaceOnUse" x1="%s" y1="%s" x2="%s" y2="%s"><stop offset=".1" stop-color="#fff"/><stop offset=".62" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % (
+                p, f(C + ux * R), f(C + uy * R), f(C - ux * R), f(C - uy * R)))
+        else:
+            d.append('<linearGradient id="%s-sunside" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % p)
         d.append('<mask id="%s-airm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><rect width="600" height="600" fill="url(#%s-sunside)"/></mask>' % (p, p))
         d.append('<filter id="%s-soft" x="-50%%" y="-50%%" width="200%%" height="200%%"><feGaussianBlur stdDeviation="1.6"/></filter>' % p)
         return d

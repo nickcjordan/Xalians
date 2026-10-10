@@ -198,6 +198,8 @@ def sun(direction=(-.86, -.32, .36), soft=(.05, .45), night_color='#03040e', nig
     # ---- the sun on the disc: Lambert light from the upper left, a soft terminator, and its complement for the night layer
     sun = np.array(direction, float)
     sun /= np.linalg.norm(sun)
+    with open(os.path.join(OUT, 'sun.txt'), 'w') as fh:  # the kit fades the lit limb's air along this axis
+        fh.write('%.6f %.6f %.6f' % tuple(sun))
     zn = np.sqrt(np.clip(1 - r2, 0, 1))
     lam = xn * sun[0] + yn * sun[1] + zn * sun[2]
     day = np.clip((lam + soft[0]) / soft[1], 0, 1) ** 1.2
