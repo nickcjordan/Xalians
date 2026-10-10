@@ -50,3 +50,7 @@ Still weak after round 2: the basin floor is a plain pale disc that could carry 
 4. **Kit changes.** Rebuilt. At 4x: night limb clean; the sun-side limb showed a grey hairline in the 1.5-unit gap between the clipped lensed layers and the air glow, filled with a disc of the ice's own tone masked to the sun side (unmasked it lit the night limb).
 
 Still weak: the central massif is a soft lump rather than a peak ring; the blizzard is now quiet and easy to miss over white snow; the floor's inner edge is still fairly round in places.
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit. The softened land (lower relief, albedo-led), the drowned rim and the gentler blizzard from round 4 were already in the source when the limit stopped the builder; at 1000 px the ring reads as low broken ranges round a refrozen floor and nothing reads as foam or a bevel. Passed validation.
