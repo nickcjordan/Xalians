@@ -11,7 +11,7 @@ Nick's verdict on an earlier Saiphus: "It looks like you just slapped some clip 
 - **Scale is real.** Land "hundreds of miles across" on a giant is a fleck. Small things read as texture inside a larger feature, not as icons.
 - **Belonging before legibility.** Ask "does this belong to the planet?" before "does it read as X?". A feature that reads instantly but looks pasted on fails.
 
-What failed and must not come back: sprite clouds and domes, rock cones under islands, neon blob swarms, white-bead lightning, a starburst flash, a spray of ember dots, a grey disc for a plume, a hard outline around the disc.
+What failed and must not come back: sprite clouds and domes, rock cones under islands, neon blob swarms, white-bead lightning, a starburst flash, a spray of ember dots, a grey disc for a plume, a hard outline around the disc. Also flagged by reviewers in the fan-out: small land as flat cream cut-outs on a halo ring; a glint as a crescent or bead (it must be a broad soft lobe broken by the water's surface); vortices as neat evenly wound spirals; storms whose arms are radial-blur strokes that also drag the sea; a world of two flat felt-like tones with no large-scale terrain; a sea with broad glossy plastic sheen; pale land cut out against dark sea; haze as flat smudges with no inner structure; a light that is one soft disc instead of scattered points. Judge every feature in full-size crops, never only on the sheet.
 
 ## What you are given
 
