@@ -121,8 +121,8 @@ class Kit:
             p, self.uri('nightmask.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
         d.append('<radialGradient id="%s-haze" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".78" stop-color="%s" stop-opacity="0"/>'
                  '<stop offset=".97" stop-color="%s" stop-opacity=".26"/><stop offset="1" stop-color="%s" stop-opacity=".42"/></radialGradient>' % (p, f(C), f(C), f(R), haze[0], haze[1], haze[2]))
-        d.append('<radialGradient id="%s-air" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".9" stop-color="%s" stop-opacity="0"/>'
-                 '<stop offset=".935" stop-color="%s" stop-opacity=".55"/><stop offset=".965" stop-color="%s" stop-opacity=".18"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (
+        d.append('<radialGradient id="%s-air" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".88" stop-color="%s" stop-opacity="0"/>'
+                 '<stop offset=".925" stop-color="%s" stop-opacity=".55"/><stop offset=".965" stop-color="%s" stop-opacity=".18"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (
                      p, f(C), f(C), f(R * 1.075), air[0], air[1], air[2], air[2]))
         d.append('<linearGradient id="%s-sunside" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % p)
         d.append('<mask id="%s-airm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><rect width="600" height="600" fill="url(#%s-sunside)"/></mask>' % (p, p))
@@ -145,8 +145,9 @@ class Kit:
         return '<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></g>' % (self.uri('night.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R))
 
     def limb(self, p, rim='#9ab4ff'):
-        return ('<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#05060d" stroke-width="2.2" mask="url(#%s-nightm)"/>' % (f(C), f(C), f(R - .6), p)
-                + '<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="none" stroke="%s" stroke-width="1.6" opacity=".55" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R - .2), rim, p))
+        """The lit limb's thin rim of air. (There is no dark night-side stroke any more: the night overlay itself reaches a hair
+        past the disc, which hides the lit fringe without drawing a ring.)"""
+        return '<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="none" stroke="%s" stroke-width="1.6" opacity=".55" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R - .2), rim, p)
 
 
 def lens_filter(p, coarse, fine, scale):

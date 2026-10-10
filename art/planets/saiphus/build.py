@@ -117,9 +117,8 @@ def planet(p, width=None):
     o.append('<g class="lyr-bio" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (p, p, KIT.lensed(p, spin(tiles(p, 'bio'), BANDS))))  # faded before the limb
     # lightning above the night (it makes its own light), masked to the storms
     o.append(KIT.lensed(p, spin('<g mask="url(#%s-sm)">%s</g>' % (p, ''.join(fl)), BANDS), 'lyr-lightning', ' style="mix-blend-mode:screen"'))
-    # the limb: only a dark night-side stroke; a crisp bright hairline read as a sticker's edge on a world this hazy, and the
-    # air glow outside the disc already gives the edge
-    o.append('<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#05060d" stroke-width="3.6" mask="url(#%s-nightm)"/>' % (f(C), f(C), f(R - .3), p))  # wider than the kit's: it must cover the lit fringe the night image leaves
+    # the limb: no bright hairline (it read as a sticker's edge on a world this hazy) and no dark stroke (the night overlay now
+    # reaches past the disc); the air glow outside the disc gives the edge
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 
 

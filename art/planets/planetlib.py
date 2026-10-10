@@ -205,7 +205,10 @@ def sun(direction=(-.86, -.32, .36), soft=(.05, .45), night_color='#03040e', nig
         day = smooth(-soft[0], soft[1] - soft[0], lam)
     dark = np.zeros((N, N, 4))
     dark[..., :3] = hexc(night_color)
-    dark[..., 3] = np.where(inside, (1 - day) * night_alpha * 255, 0)
+    # the night stops at the disc's edge (past it, it darkened the air glow into a dark line round the lit limb); the lensed layers
+    # are clipped 1.5 units inside it, so the night covers them to their very edge without a dark stroke
+    dark[..., 3] = (1 - day) * night_alpha * smooth(1.0 + 1 / 256, .9938, np.sqrt(r2)) * 255  # full over the lensed layers (clipped at
+    # .99375 R), fading out across the last pixel or two: a hard cut at 512 px stair-stepped against the air glow
     save('night.png', dark, 'RGBA')
     nm = np.zeros((N, N, 4))
     nm[..., :3] = 255
