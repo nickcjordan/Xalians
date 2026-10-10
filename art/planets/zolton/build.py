@@ -23,6 +23,9 @@ import random
 
 from PIL import Image, ImageEnhance
 import numpy as np
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from svgkit import lens_filter  # noqa: E402  the shared two-pass lens
 
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, 'out')
@@ -78,6 +81,7 @@ def images(width):
         'cloudmask': uri('cloudmask.png', 'webp', 70, None, True),
         'bloodmask': uri('bloodmask.png', 'webp', 75, None, True),
         'lens': uri('lens.png', 'png'),  # lossless: every step of it is a pixel of displacement
+        'lensfine': uri('lensfine.png', 'png'),  # what the 8-bit rounding of the lens lost
         'night': uri('night.png', 'png'),
         'nightmask': uri('nightmask.png', 'png'),
     }
@@ -119,10 +123,7 @@ def planet(p, width=None):
     IMG = IMG_CACHE[width]
     rnd = random.Random(26)
     d = []
-    d.append('<filter id="%s-lens" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s" color-interpolation-filters="sRGB">'
-             '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="raw"/><feGaussianBlur in="raw" stdDeviation="2.5" result="map"/>'
-             '<feDisplacementMap in="SourceGraphic" in2="map" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % (
-                 p, f(C - 1.7 * R), f(C - 1.7 * R), f(3.4 * R), f(3.4 * R), IMG['lens'], f(C - R), f(C - R), f(2 * R), f(2 * R), f(SCALE)))
+    d.append(lens_filter(p, IMG['lens'], IMG.get('lensfine'), SCALE))
     def full_at(name, x=0.0):
         w_ = {'cloudshade': 512, 'cloudmask': 512}.get(name, width or MAPW)
         e = WT * PAD / w_

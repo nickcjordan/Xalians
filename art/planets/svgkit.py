@@ -89,15 +89,19 @@ class Kit:
         self.cache[key] = 'data:%s;base64,%s' % (mime, base64.b64encode(b.getvalue()).decode())
         return self.cache[key]
 
-    def map_image(self, p, sym, name, q=84, width=None, punch=1.0, small=False):
+    def map_image(self, p, sym, name, q=84, width=None, punch=1.0, small=False, translucent=None):
         """A full map as a symbol (drawn once, used twice): `small` maps are 512 wide whatever the planet's size."""
         assert sym not in RESERVED, 'map symbol %r collides with a kit id' % sym  # Saiphus's haze vanished behind the kit's gradient
         w_ = 512 if small else (width or MAPW)
         e = WT * PAD / w_
         href = self.uri(name, 'webp', q, 512 if small else width, True, punch)
-        # the wrapped columns keep the image's edges from smoothing to transparent, but the two copies must not overlap (a
-        # translucent glow drawn twice there shows as a bright stripe), so each copy is clipped to its own map width
-        return ('<clipPath id="%s-%s-clip"><rect x="-.4" y="-1" width="%s" height="%s"/></clipPath>' % (p, sym, f(WT + .8), f(HT + 2))  # a hair of overlap, so antialiasing at the cut leaves no seam
+        if translucent is None:  # a map with an alpha channel is a veil over something else
+            translucent = Image.open(os.path.join(self.out, name)).mode in ('RGBA', 'LA', 'PA')
+        # the wrapped columns keep the image's edges from smoothing to transparent, but the two copies must not overlap: a
+        # translucent map drawn twice there shows as a bright meridian (Phantiri's fog), so a veil is clipped to exactly one map
+        # width; an opaque map keeps a hair of overlap, so antialiasing at the cut leaves no seam
+        x0, wd = (0, WT) if translucent else (-.4, WT + .8)
+        return ('<clipPath id="%s-%s-clip"><rect x="%s" y="-1" width="%s" height="%s"/></clipPath>' % (p, sym, f(x0), f(wd), f(HT + 2))
                 + '<g id="%s-%s" clip-path="url(#%s-%s-clip)"><image href="%s" x="%s" y="0" width="%s" height="%s" preserveAspectRatio="none"/></g>' % (
                     p, sym, p, sym, href, f(-e), f(WT + 2 * e), f(HT)))
 
@@ -111,10 +115,7 @@ class Kit:
 
     def base_defs(self, p, air=('#7d9cff', '#8fb0ff', '#6a7cff'), haze=('#9fb8ff', '#a9c0ff', '#c8d8ff')):
         d = []
-        d.append('<filter id="%s-lens" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s" color-interpolation-filters="sRGB">'
-                 '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="raw"/><feGaussianBlur in="raw" stdDeviation="2.5" result="map"/>'
-                 '<feDisplacementMap in="SourceGraphic" in2="map" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % (
-                     p, f(C - 1.7 * R), f(C - 1.7 * R), f(3.4 * R), f(3.4 * R), self.uri('lens.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), f(self.scale)))
+        d.append(lens_filter(p, self.uri('lens.png', 'png'), self.uri('lensfine.png', 'png') if os.path.exists(os.path.join(self.out, 'lensfine.png')) else None, self.scale))
         d.append('<clipPath id="%s-disc"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R - 1.5)))
         d.append('<mask id="%s-nightm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
             p, self.uri('nightmask.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
@@ -146,6 +147,23 @@ class Kit:
     def limb(self, p, rim='#9ab4ff'):
         return ('<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#05060d" stroke-width="2.2" mask="url(#%s-nightm)"/>' % (f(C), f(C), f(R - .6), p)
                 + '<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="none" stroke="%s" stroke-width="1.6" opacity=".55" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R - .2), rim, p))
+
+
+def lens_filter(p, coarse, fine, scale):
+    """The orthographic lens. With a fine map: first a tiny displacement of the flat map by lensfine.png (laid out in map space),
+    then the coarse displacement by lens.png; the fine one puts back what 8-bit rounding lost, so fine streaks do not tear into
+    steps. The fine pass is marked so package.py can drop it for map-size planets, where a step is under a pixel."""
+    head = ('<filter id="%s-lens" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s" color-interpolation-filters="sRGB">'
+            % (p, f(C - 1.7 * R), f(C - 1.7 * R), f(3.4 * R), f(3.4 * R)))
+    img = '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="%s"/>'
+    if fine is None:
+        return (head + img % (coarse, f(C - R), f(C - R), f(2 * R), f(2 * R), 'raw') + '<feGaussianBlur in="raw" stdDeviation="2.5" result="map"/>'
+                + '<feDisplacementMap in="SourceGraphic" in2="map" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % f(scale))
+    h = R * math.pi / 2  # lensfine.png covers the flat map's square of half-side pi/2 radii round the centre
+    return (head + '<!--fine-->' + img % (fine, f(C - h), f(C - h), f(2 * h), f(2 * h), 'fine')
+            + '<feDisplacementMap in="SourceGraphic" in2="fine" scale="%s" xChannelSelector="R" yChannelSelector="G" result="lensA"/><!--/fine-->' % f(scale / 255)
+            + img % (coarse, f(C - R), f(C - R), f(2 * R), f(2 * R), 'raw')
+            + '<feDisplacementMap in="lensA" in2="raw" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % f(scale))
 
 
 def tiles(p, sym):

@@ -167,12 +167,25 @@ def lens():
     d[..., 0] = (dx / (2 * MAXD) + .5) * 255
     d[..., 1] = (dy / (2 * MAXD) + .5) * 255
     d[..., 2] = 128
-    # dithered before rounding: the 8-bit steps become a fine grain instead of stair-steps and sheared rows, and the browser's
-    # smoothing of the map averages the grain back toward the true value
-    dith = np.random.default_rng(7).uniform(-.5, .5, (N, N, 1))
-    q = np.clip(np.round(d + np.where(inside[..., None], dith, 0)), 0, 255)
+    # two maps, because 8 bits are too coarse for a 137-unit reach: an 8-bit step is a whole unit of displacement, which tears fine
+    # streaks into steps (dither plus blur only turned it into grain and tears). lens.png holds the rounded displacement; lensfine.png
+    # what the rounding lost, in [-.5, .5] of a step, laid out in MAP space (the flat map's own coordinates, a square of half-side
+    # pi/2 radii round the centre). The kit applies the fine map first, to the flat map where it lies, then the coarse map: so each
+    # is read at the point it was made for, and the sum is the true lens.
+    q = np.clip(np.round(d), 0, 255)
     q[..., 2] = 128
     save('lens.png', q, 'RGB')
+    NF = 1024
+    g = ((np.arange(NF) + .5) / NF * 2 - 1) * (math.pi / 2)
+    LOm, LAm = np.meshgrid(g, g)  # map-space point, in radii from the centre
+    xs, ys = np.sin(LOm) * np.cos(LAm), np.sin(LAm)  # the screen point that looks at it
+    ok = xs * xs + ys * ys < 1
+    tdx = np.where(ok, LOm - xs, 0) / (2 * MAXD) * 255 + 127.5
+    tdy = np.where(ok, LAm - ys, 0) / (2 * MAXD) * 255 + 127.5
+    fine = np.full((NF, NF, 3), 128.0)
+    fine[..., 0] = np.where(ok, np.clip(np.round((tdx - np.round(tdx) + .5) * 255), 0, 255), 128)
+    fine[..., 1] = np.where(ok, np.clip(np.round((tdy - np.round(tdy) + .5) * 255), 0, 255), 128)
+    save('lensfine.png', fine, 'RGB')
 
     with open(os.path.join(OUT, 'lens.txt'), 'w') as fh:
         fh.write('%.6f' % (2 * MAXD))  # the displacement scale, in radii
@@ -196,5 +209,5 @@ def sun(direction=(-.86, -.32, .36), soft=(.05, .45), night_color='#03040e', nig
     save('night.png', dark, 'RGBA')
     nm = np.zeros((N, N, 4))
     nm[..., :3] = 255
-    nm[..., 3] = np.where(inside, np.clip(1 - day * 1.3, 0, 1) * 255, 0)
+    nm[..., 3] = np.clip(1 - day * 1.3, 0, 1) * 255  # not cut at the disc: a mask cut at 512 px stair-stepped the night-side limb stroke
     save('nightmask.png', nm, 'RGBA')
