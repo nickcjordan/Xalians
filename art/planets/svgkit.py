@@ -140,7 +140,7 @@ class Kit:
             sx, sy, _ = (float(v) for v in open(sunf).read().split())
             n = math.hypot(sx, sy) or 1
             ux, uy = sx / n, sy / n
-            d.append('<linearGradient id="%s-sunside" gradientUnits="userSpaceOnUse" x1="%s" y1="%s" x2="%s" y2="%s"><stop offset=".1" stop-color="#fff"/><stop offset=".62" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % (
+            d.append('<linearGradient id="%s-sunside" gradientUnits="userSpaceOnUse" x1="%s" y1="%s" x2="%s" y2="%s"><stop offset=".1" stop-color="#fff"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/></linearGradient>' % (
                 p, f(C + ux * R), f(C + uy * R), f(C - ux * R), f(C - uy * R)))
         else:
             d.append('<linearGradient id="%s-sunside" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % p)
