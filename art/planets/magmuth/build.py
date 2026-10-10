@@ -110,7 +110,7 @@ def planet(p, width=None):
                         + '<g class="lyr-smoke">%s</g>' % spin(tiles(p, 'ventsmoke'), SPIN)
                         + '<g class="lyr-erupt">%s</g>' % spin('<g mask="url(#%s-ashw)">%s</g>' % (p, tiles(p, 'eruptash')), SPIN)
                         + '<g class="lyr-smoke">%s</g>' % spin(tiles(p, 'smoke'), SMOKE_SPIN)))
-    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append(KIT.haze(p))
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-crimson)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R), p))
     o.append(KIT.night(p))

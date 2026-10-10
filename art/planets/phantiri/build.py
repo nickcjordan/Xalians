@@ -161,7 +161,7 @@ def planet(p, width=None):
     # the tar's oily sheen where the sun glints on it, hidden under the fog
     o.append('<g class="lyr-sheen" style="mix-blend-mode:screen" mask="url(#%s-glm)" opacity=".55">%s</g>' % (
         p, KIT.lensed(p, spin(tiles(p, 'oil'), SPIN) + spin(tiles(p, 'fogshade'), FOG))))
-    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-veil)" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R), p, p))
     o.append(KIT.haze(p))
     o.append(KIT.night(p))

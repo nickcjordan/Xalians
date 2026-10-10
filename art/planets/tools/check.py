@@ -94,6 +94,26 @@ if ims:
         x += px * 3 + 10
     ms.save(prefix + '-mapsizes.png')
 
+# ---- on the map's own background: a blend that reaches past the disc (screen lightens, multiply darkens) is invisible on black
+# and draws a ring on the map. The packaged planet, at 150 px, over the map's colors.
+with tempfile.TemporaryDirectory() as td:
+    env = dict(os.environ, PLANET_WORLDS=a.world, PLANET_DIST=td)
+    subprocess.run([sys.executable, os.path.join(PLANETS, 'package.py')], capture_output=True, text=True, cwd=ROOT, env=env)
+    frag = open(os.path.join(td, a.world + '.svg'), encoding='utf-8').read().replace('<svg ', '<svg width="300" height="300" ', 1)
+    open(os.path.join(td, 'm.html'), 'w', encoding='utf-8').write(
+        '<body style="margin:0;background:radial-gradient(circle at 50% 50%, #2a2244 0, #1d1830 60%, #0b0a12 100%)"><div style="width:300px;height:300px">' + frag + '</div>')
+    r = subprocess.run(['node', os.path.join(HERE, 'snap.cjs'), os.path.join(td, 'm.html'), prefix + '-onmap', '300', '0'], capture_output=True, text=True, cwd=ROOT)
+    if os.path.exists(prefix + '-onmap-t0.png'):
+        om = Image.open(prefix + '-onmap-t0.png').convert('RGB')
+        import numpy as _np
+        px = _np.asarray(om, dtype=float)
+        yy, xx = _np.mgrid[0:300, 0:300]
+        rr = _np.hypot(xx + .5 - 150, yy + .5 - 150) / 120  # the disc is 240 of 300 (viewBox 600, R 240)
+        ring = px[(rr > 1.0) & (rr < 1.04)].mean(0)
+        out = px[(rr > 1.12) & (rr < 1.2)].mean(0)
+        notes.append('on the map at 300 px: ring just outside the disc %s vs background %s' % (ring.round(0).tolist(), out.round(0).tolist()))
+        om.resize((600, 600), Image.NEAREST).save(prefix + '-onmap.png')
+
 # ---- packaged size, this world alone
 with tempfile.TemporaryDirectory() as td:
     env = dict(os.environ, PLANET_WORLDS=a.world, PLANET_DIST=td)
@@ -129,5 +149,5 @@ for n in notes:
     print('  note: ' + n)
 for f in fails:
     print('  FAIL: ' + f)
-print('  look at: %s-sheet.png, %s-mapsizes.png, %s-page-wide.png, %s-page-phone.png' % ((os.path.relpath(prefix, ROOT),) * 4))
+print('  look at: %s-sheet.png, %s-mapsizes.png, %s-onmap.png, %s-page-wide.png, %s-page-phone.png' % ((os.path.relpath(prefix, ROOT),) * 5))
 sys.exit(1 if fails else 0)

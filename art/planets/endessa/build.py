@@ -91,7 +91,7 @@ def planet(p, width=None):
                         + '<g class="lyr-front">%s</g>' % spin('<g mask="url(#%s-fwm)">%s</g>' % (p, tiles(p, 'front')), DUST)))
     # the glass's sheen where the sun's reflection crosses it (blend on the element, outside any clip)
     o.append('<g class="lyr-glass" mask="url(#%s-spec)" style="mix-blend-mode:screen" opacity=".55">%s</g>' % (p, KIT.lensed(p, spin(tiles(p, 'sheen'), SPIN))))
-    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunlight)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunlight)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
     o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow

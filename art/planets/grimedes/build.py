@@ -102,7 +102,7 @@ def planet(p, width=None):
     # the red light reaches a little past the disc and is clipped to the air's outer edge, not the disc's: clipped at the disc, its
     # antialiased edge multiplied the bright air rim and drew a dotted dark seam round the lit limb
     d.append('<clipPath id="%s-wide"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R * 1.1)))
-    box = 'x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" clip-path="url(#%s-wide)" style="mix-blend-mode:multiply"' % (f(C - 1.12 * R), f(C - 1.12 * R), f(2.24 * R), f(2.24 * R), p)  # clip and blend on the image itself, so the blend is not isolated
+    box = 'x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" clip-path="url(#%s-disc)" style="mix-blend-mode:multiply"' % (f(C - 1.12 * R), f(C - 1.12 * R), f(2.24 * R), f(2.24 * R), p)  # clip and blend on the image itself, so the blend is not isolated
     # the dwarf's red light, and the season's deeper red fading in and out over it (blends on the images themselves)
     season = ('<animate attributeName="opacity" values=".35;.9;.9;.35;.35" keyTimes="0;.3;.5;.8;1" dur="%ss" begin="-%ss" repeatCount="indefinite"'
               ' calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/>' % (SEASON, f(SEASON * .2)))
@@ -112,7 +112,7 @@ def planet(p, width=None):
     o.append(KIT.night(p))
     o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the dusk: a deeper red glow along the terminator, where the dwarf's last light scatters through the haze
-    o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" style="mix-blend-mode:screen"/></g>' % (KIT.uri('dusk.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
+    o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" clip-path="url(#%s-disc)" style="mix-blend-mode:screen"/></g>' % (KIT.uri('dusk.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), p))  # clipped: over the map's lit background it drew a bright ring
     # the limb: the kit's night overlay reaches a hair past the disc, so no stroke is drawn; the red air outside the disc gives the lit edge
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 
