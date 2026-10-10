@@ -17,6 +17,7 @@ TILE_X = [C - 1.25 * WT + i * WT for i in range(2)]  # the two copies of every m
 TILE_Y = C - HT / 2
 PAD = 2  # wrapped columns on each side of a map
 DISCRETE = ' calcMode="discrete"'
+TRANSLUCENT = set()  # (prefix, symbol) of maps drawn as veils; filled by Kit.map_image, read by tiles()
 RESERVED = {'lens', 'disc', 'nightm', 'haze', 'air', 'sunside', 'airm', 'soft', 'band', 'surge'}  # ids the kit defines
 
 
@@ -97,13 +98,23 @@ class Kit:
         href = self.uri(name, 'webp', q, 512 if small else width, True, punch)
         if translucent is None:  # a map with an alpha channel is a veil over something else
             translucent = Image.open(os.path.join(self.out, name)).mode in ('RGBA', 'LA', 'PA')
-        # the wrapped columns keep the image's edges from smoothing to transparent, but the two copies must not overlap: a
-        # translucent map drawn twice there shows as a bright meridian (Phantiri's fog), so a veil is clipped to exactly one map
-        # width; an opaque map keeps a hair of overlap, so antialiasing at the cut leaves no seam
-        x0, wd = (0, WT) if translucent else (-.4, WT + .8)
-        return ('<clipPath id="%s-%s-clip"><rect x="%s" y="-1" width="%s" height="%s"/></clipPath>' % (p, sym, f(x0), f(wd), f(HT + 2))
-                + '<g id="%s-%s" clip-path="url(#%s-%s-clip)"><image href="%s" x="%s" y="0" width="%s" height="%s" preserveAspectRatio="none"/></g>' % (
-                    p, sym, p, sym, href, f(-e), f(WT + 2 * e), f(HT)))
+        img = '<image href="%s" x="%s" y="0" width="%s" height="%s" preserveAspectRatio="none"/>' % (href, f(-e), f(WT + 2 * e), f(HT))
+        if not translucent:
+            # an opaque map: each copy clipped to its map width plus a hair, so antialiasing at the cut leaves no seam
+            return ('<clipPath id="%s-%s-clip"><rect x="-.4" y="-1" width="%s" height="%s"/></clipPath>' % (p, sym, f(WT + .8), f(HT + 2))
+                    + '<g id="%s-%s" clip-path="url(#%s-%s-clip)">%s</g>' % (p, sym, p, sym, img))
+        # a veil: two copies that abut leave a dark line wherever the cut falls between pixels, and two that overlap leave a
+        # bright one (Phantiri's fog, Floria's cloud, Telypso's glint). So each copy fades out over a short ramp at both ends,
+        # the ramps of the two copies coincide, and tiles() draws the second copy with additive compositing in an isolated group:
+        # in the overlap the two ramps add up to exactly the map's own alpha
+        TRANSLUCENT.add((p, sym))
+        r = .6
+        return ('<linearGradient id="%s-%s-rg" gradientUnits="userSpaceOnUse" x1="%s" x2="%s" y1="0" y2="0"><stop offset="0" stop-color="#000"/>'
+                '<stop offset="%.6f" stop-color="#fff"/><stop offset="%.6f" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
+                % (p, sym, f(-r / 2), f(WT + r / 2), r / (WT + r), 1 - r / (WT + r))
+                + '<mask id="%s-%s-rm" maskUnits="userSpaceOnUse" x="%s" y="-2" width="%s" height="%s"><rect x="%s" y="-2" width="%s" height="%s" fill="url(#%s-%s-rg)"/></mask>'
+                % (p, sym, f(-r), f(WT + 2 * r), f(HT + 4), f(-r), f(WT + 2 * r), f(HT + 4), p, sym)
+                + '<g id="%s-%s" mask="url(#%s-%s-rm)">%s</g>' % (p, sym, p, sym, img))
 
     def map_mask(self, p, mid, name, width=None, small=False):
         """A map as a mask in map units, both copies."""
@@ -121,8 +132,8 @@ class Kit:
             p, self.uri('nightmask.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
         d.append('<radialGradient id="%s-haze" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".78" stop-color="%s" stop-opacity="0"/>'
                  '<stop offset=".97" stop-color="%s" stop-opacity=".26"/><stop offset="1" stop-color="%s" stop-opacity=".42"/></radialGradient>' % (p, f(C), f(C), f(R), haze[0], haze[1], haze[2]))
-        d.append('<radialGradient id="%s-air" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".88" stop-color="%s" stop-opacity="0"/>'
-                 '<stop offset=".925" stop-color="%s" stop-opacity=".55"/><stop offset=".965" stop-color="%s" stop-opacity=".18"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (
+        d.append('<radialGradient id="%s-air" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".9" stop-color="%s" stop-opacity="0"/>'
+                 '<stop offset=".935" stop-color="%s" stop-opacity=".55"/><stop offset=".965" stop-color="%s" stop-opacity=".18"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (
                      p, f(C), f(C), f(R * 1.075), air[0], air[1], air[2], air[2]))
         d.append('<linearGradient id="%s-sunside" x1="0" y1="0" x2="1" y2="1"><stop offset=".2" stop-color="#fff"/><stop offset=".75" stop-color="#fff" stop-opacity=".03"/></linearGradient>' % p)
         d.append('<mask id="%s-airm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><rect width="600" height="600" fill="url(#%s-sunside)"/></mask>' % (p, p))
@@ -168,6 +179,9 @@ def lens_filter(p, coarse, fine, scale):
 
 
 def tiles(p, sym):
+    if (p, sym) in TRANSLUCENT:  # see map_image: the second copy adds, so the two copies' end ramps sum to the map's alpha
+        return '<g style="isolation:isolate"><use href="#%s-%s" x="%s" y="%s"/><use href="#%s-%s" x="%s" y="%s" style="mix-blend-mode:plus-lighter"/></g>' % (
+            p, sym, f(TILE_X[0]), f(TILE_Y), p, sym, f(TILE_X[1]), f(TILE_Y))
     return ''.join('<use href="#%s-%s" x="%s" y="%s"/>' % (p, sym, f(x), f(TILE_Y)) for x in TILE_X)
 
 
