@@ -59,9 +59,9 @@ X, Y, Z = S(7.0)
 mire = fbm(X + warp * .8, Y - warp * .6, Z + warp, octaves=5)
 pits = fbm(*S(18.0), octaves=3)
 low = smooth(.62, .22, base)
-field = fblur(mire * .55 + pits * .2 - (1 - low) * .7 + smooth(.25, .05, base) * .6, 2.0 * K)
+field = fblur(mire * .55 + pits * .2 - (1 - low) * .7 + smooth(.25, .05, base) * .6, 2.0 * K) + fbm(*S(26.0), octaves=3) * .06  # a fine fray, so no shore is a smooth blob edge
 thr = np.percentile(field, 74)
-wet = smooth(thr - .05, thr + .05, field)  # 1 in the swamp; the shore blends over several pixels, never a cut
+wet = smooth(thr - .07, thr + .09, field)  # 1 in the swamp; the shore blends over several pixels, never a cut
 mud = smooth(thr - .17, thr - .01, field) * (1 - wet)  # the wet flats round every swamp, between ground and water
 print('swamp fraction %.2f' % wet.mean())
 
@@ -122,11 +122,12 @@ h_ = fblur(base * .6 + grit * .03, 1.5 * K)
 col = col * np.clip(relief(h_, 6), .9, 1.1)[..., None]  # a whisper of relief
 # the mud flats and the swamps: values close to the ground's at the shore, darkening into the water
 mud_c = lerpc(hexc('#30291f'), hexc('#211d16'), smooth(.0, 1, mud))
-col = col + (mud_c - col) * (mud * .8)[..., None]
+col = col + (mud_c - col) * (fblur(mud, 2 * K) * .35)[..., None]  # a soft wet margin, not a dark ring round every swamp
 murk = fbm(*S(4.0), octaves=5) * .5 + .5
-sw = lerpc(hexc('#1c1a14'), hexc('#10110d'), smooth(.0, .8, fblur(wet, 4 * K)))  # near-black oily water
-sw = sw * (.9 + .2 * murk)[..., None]
-surface = col * (1 - wet[..., None]) + sw * wet[..., None]
+sw = lerpc(hexc('#2c281e'), hexc('#16160f'), smooth(.0, .9, fblur(wet, 5 * K)))  # dark, but near the ground's value at the shore: black swamps read as cut-outs  # near-black oily water
+sw = sw * (.8 + .4 * murk)[..., None]  # murky, mottled water
+wb = fblur(wet, 1.2 * K)
+surface = col * (1 - wb[..., None]) + sw * wb[..., None]
 save('surface.png', surface, 'RGB')  # no pixel grain: it cost size and read as noise
 small_mask('wetmask.png', fblur(wet, 1.0 * K))
 
@@ -199,7 +200,7 @@ def points(plist, core, bloom, bloom_w):
     return out
 
 
-lp = points(pts, 1.1 * K, 3.5 * K, .18)
+lp = points(pts, .8 * K, 4 * K, .3) * .55  # faint: bright cores read as beads
 lc = lerpc(hexc('#d08a40'), hexc('#ffe0a0'), smooth(.4, 1, lp))
 save('lights.png', rgba(lc, np.clip(lp, 0, 1) * POLE), 'RGBA')
 lh = np.zeros_like(base)
@@ -226,7 +227,7 @@ for j, lo0 in enumerate((.6, 2.75, 4.85)):
     ang = (.5, -.35, .2)[j]
     SITES.append([(lo + math.cos(ang) * t / max(math.cos(la), .3), la + math.sin(ang) * t) for t in np.linspace(-.16, .16, 10)])
 firepts = [(lo % (2 * math.pi), la, 1.0) for pts_ in SITES for lo, la in pts_]
-fire = points(firepts, 1.4 * K, 4 * K, .25)
+fire = points(firepts[::2], 1.0 * K, 5 * K, .3) * .7  # fewer, fainter: a row of bright points read as a bead chain
 fh = np.zeros_like(base)
 for pts_ in SITES:
     for a, b in zip(pts_[:-1], pts_[1:]):
@@ -234,7 +235,6 @@ for pts_ in SITES:
             lo, la = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
             dlo = np.angle(np.exp(1j * (LON - lo))) * math.cos(la)
             d2 = dlo ** 2 + (LAT - la) ** 2
-            fire = np.maximum(fire, np.exp(-d2 / (.8 * K / 326) ** 2) * .45)  # the line itself, a pixel wide
             fh = np.maximum(fh, np.exp(-d2 / .045 ** 2))
 fire = fire * (.7 + .3 * grit)
 save('relfire.png', rgba(lerpc(hexc('#e0902c'), hexc('#fff0c0'), smooth(.4, 1, fire)), np.clip(fire, 0, 1)), 'RGBA')
@@ -254,14 +254,14 @@ for pts_ in SITES:
     across = (SLAT - sla) / (.07 + .2 * t ** .8)
     tail = np.exp(-across ** 2) * smooth(-.08, .02, dlo) * (1 - t) ** 1.1
     d2 = (np.angle(np.exp(1j * (LON - lc0))) * math.cos(lac)) ** 2 + (LAT - lac) ** 2
-    head = np.exp(-d2 / .1 ** 2)
+    head = np.exp(-d2 / .07 ** 2) * .6  # the source: a denser start, not a glowing oval
     g = np.maximum(tail, head)
     fray = smooth(.25 + .4 * t, .5 + .35 * t, gb + (g - .5) * .3)  # thick near the source, fraying toward its east edge
     gas = np.maximum(gas, g * fray)
 gh = fblur(np.clip(gas, 0, 1), 1.2 * K)
 gsh = np.clip(relief(gh, 18), .82, 1.18)
-gcol = lerpc(hexc('#a8b034'), hexc('#d4da74'), smooth(.25, .85, gb * .6 + gas * .4)) * gsh[..., None]  # chlorine: yellow-green
-save('relgas.png', rgba(gcol, np.clip(gas * 1.2, 0, .9)), 'RGBA')
+gcol = lerpc(hexc('#9a9c3c'), hexc('#c4c674'), smooth(.25, .85, gb * .6 + gas * .4)) * gsh[..., None]  # chlorine: yellow-green
+save('relgas.png', rgba(gcol, np.clip(fblur(gas, 1.5 * K) * 1.0, 0, .7)), 'RGBA')
 with open(os.path.join(P.OUT, 'sites.txt'), 'w') as fh_:
     for pts_ in SITES:
         fh_.write(' '.join('%.5f,%.5f' % (lo % (2 * math.pi), la) for lo, la in pts_) + '\n')

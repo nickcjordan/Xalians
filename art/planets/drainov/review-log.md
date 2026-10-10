@@ -40,3 +40,7 @@
 - The overall look is murky and low-contrast by design (a smog world). At 48 px it is an olive-khaki disc with rust patches, recognizable but not striking.
 - A few tiny shallow pools show as small olive flecks on the ground map.
 - The grid of the factoryscape is very faint, close to invisible at 1000 px.
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit, then: swamp shores frayed by a fine noise and blended over a wider margin, the swamp water raised to near the ground value at the shore and mottled, and the dark mud ring round every swamp replaced by a soft wet margin (together they read as camouflage cut-outs); night lights and the release fire chain made fewer and fainter (bead chains); the release head no longer a glowing oval, its gas softer and less saturated. Passed validation.
