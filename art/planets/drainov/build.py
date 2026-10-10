@@ -1,0 +1,163 @@
+"""Drainov as a living SVG planet, on the shared kit (art/planets/svgkit.py). Writes planet.svg and, through demo.py, demo.html.
+
+What is drawn, from the history (packages/content/json/planets.json, Drainov; data: Chemical, "Acid Swamps, Gaseous Smog,
+Toxic Atmosphere", 0.49 x Earth):
+- the waste: "a massive, sprawling factoryscape mired by smog and other industrial pollutants" (p2), now "a desolated
+  hellscape of urban decay melting into acid swamps" (p4): one continuous ground carried by its tones (umber and dust, rust
+  and ochre stains, wind-streaked fields, dark drainage seams, burnt ground, pale crust on the flats); the old industry's
+  street grid only as faint seams in a few great districts, showing where the smog thins.
+- the acid swamps: "the acidic swamps that mire the surface" (p5), "bubbling acid swamps" (p6), "chemicals seeped into the
+  waterways" (p2): near-black oily water behind soft mud-flat shores, with a faint thin-film sheen (blue, violet, gold, teal)
+  brightest toward the sun's reflection, drifting slowly over the water.
+- the smog: "blanketed in a miasma of toxic smog" (p4), "toxic plumes of thick green smoke" (p4), "slow-drifting clouds of
+  neurotoxic gases" (p6): olive-mustard banks and greyer veils over about a third of the world, rolled by slow eddies, on their
+  own spin, faster than the ground.
+- the plants that still run: "abandoned processing facilities and chemical plants continued to chug along on automated
+  systems" (p4): by night, small hard points of light in the old districts, and their warm glow on the smog above them.
+- the toxic releases: "a catastrophic electric fire culminating in a plant-wide meltdown ... set off a chain reaction along
+  the entire feedstock system that vented hazardous chemicals across the grid" (p3), and still "annual meltdowns, explosions,
+  and leaks" (p4): three times a turn, as a district faces the viewer, the plants along a feedstock line catch one after
+  another (small fires, lighting the smog over them), and a chlorine plume, yellow-green, wells up over the line and is carried
+  off east along the smog's own flow, fraying as it goes (windows onto relfire.png and relgas.png).
+
+Run from the repo root after textures.py: python art/planets/drainov/build.py
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+from svgkit import (C, HT, R, TILE_X, TILE_Y, WT, Kit, f, spin, stars, tiles)  # noqa: E402
+
+KIT = Kit(HERE)
+GROUND, SMOG = 112.9, 83.3  # seconds per turn: the ground (and everything fixed to it), the smog blowing over it
+SHEEN = 173.3  # the oil film's slow drift over the water, back and forth
+SITES = [[tuple(float(v) for v in pt.split(',')) for pt in ln.split()] for ln in open(os.path.join(KIT.out, 'sites.txt')) if ln.strip()]
+SITE_XY = [[(lo / (2 * math.pi) * WT, (la / math.pi + .5) * HT) for lo, la in pts] for pts in SITES]
+SUN = tuple(float(v) for v in open(os.path.join(KIT.out, 'sun.txt')).read().split())
+
+
+def t_face(x):
+    """When, in the ground's turn, map x faces the viewer (a little toward the sun)."""
+    return ((1.25 - (x + .25 * R) / WT) % 1.0) * GROUND
+
+
+def release(p, pts, x0):
+    """One toxic release at a feedstock line, as windows in map units: the plants catch one after another along the line and
+    burn down; the plume wells up over the line and runs east along the flow, holds, then thins. Each clock starts at its
+    burst. Returns (fire windows, gas window)."""
+    xs = [x for x, _ in pts]
+    xm, ym = sum(xs) / len(xs), sum(y for _, y in pts) / len(pts)
+    start = (t_face(xm) - 9) % GROUND  # a few seconds before the site faces the viewer, so it builds as it comes round
+    beg = 'begin="-%.3fs"' % (GROUND - start)
+
+    def anim(attr, pts_):
+        ts, vs = zip(*pts_)
+        kt = ';'.join(['0'] + ['%.5f' % (t / GROUND) for t in ts] + ['1'])
+        return '<animate attributeName="%s" values="%s" keyTimes="%s" dur="%ss" %s repeatCount="indefinite" calcMode="spline" keySplines="%s"/>' % (
+            attr, ';'.join([vs[0]] + list(vs) + [vs[-1]]), kt, GROUND, beg, ';'.join(['.4 0 .6 1'] * (len(ts) + 1)))
+    fire = []
+    for i, (x, y) in enumerate(pts):
+        t0 = .2 + i * .42  # the chain reaction runs down the line
+        fire.append('<ellipse cx="%s" cy="%s" rx="14" ry="12" fill="url(#%s-win)" opacity="0">%s</ellipse>' % (
+            f(x0 + x), f(TILE_Y + y), p, anim('opacity', [(t0, '0'), (t0 + .4, '1'), (t0 + 4, '.75'), (t0 + 13, '0')])))
+    gas = '<ellipse cy="%s" fill="url(#%s-gwin)" cx="%s" rx="0" ry="0" opacity="0">%s%s%s%s</ellipse>' % (
+        f(TILE_Y + ym), p, f(x0 + xm),
+        anim('opacity', [(1.5, '0'), (4, '1'), (22, '.95'), (33, '0')]),
+        anim('rx', [(1.5, '20'), (5, '50'), (12, '110'), (22, '170'), (33, '190')]),
+        anim('ry', [(1.5, '18'), (5, '40'), (12, '70'), (22, '90'), (33, '96')]),
+        anim('cx', [(1.5, f(x0 + xm)), (5, f(x0 + xm + 25)), (12, f(x0 + xm + 75)), (22, f(x0 + xm + 125)), (33, f(x0 + xm + 140))]))
+    return fire, gas
+
+
+def ground_mask(p, mid, name, inner=''):
+    """A soft 512-wide map as a mask turning with the ground, for layers drawn outside the ground's own spin (the smog's glow);
+    `inner` wraps its images (for example in the fire windows)."""
+    href = KIT.uri(name, 'webp', 75, 512, True)
+    e = WT * 2 / 512
+    imgs = ''.join('<image href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"/>' % (href, f(x - e), f(TILE_Y), f(WT + 2 * e), f(HT)) for x in TILE_X)
+    body = inner % imgs if inner else imgs
+    return '<mask id="%s-%s" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, mid, spin(body, GROUND))
+
+
+def planet(p, width=None):
+    small = width is not None
+    d = KIT.base_defs(p, air=('#d8d090', '#c8c07a', '#6a6a3a'), haze=('#f0e8b8', '#e8e0a8', '#f4ecc0'))
+    d.append(KIT.map_image(p, 'surface', 'surface.png', 84, width, 1.2 if small else 1.0))
+    d.append(KIT.map_image(p, 'smog', 'smog.png', 80, width))
+    d.append(KIT.map_image(p, 'relgas', 'relgas.png', 80, width))
+    d.append(KIT.map_image(p, 'relfire', 'relfire.png', 84, width))
+    d.append(KIT.map_image(p, 'lights', 'lights.png', 84, width))
+    d.append(KIT.map_image(p, 'smoglit', 'smoglit.png', 70, small=True))
+    d.append(KIT.map_image(p, 'film', 'film.png', 75, small=True))
+    d.append(KIT.map_mask(p, 'wetm', 'wetmask.png', small=True))
+    d.append('<radialGradient id="%s-win"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
+    # the gas window is all soft edge: it only lets the plume spread; the plume's own shape comes from the map
+    d.append('<radialGradient id="%s-gwin"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#888"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
+    fire, gas = [], []
+    for pts in SITE_XY:
+        for x0 in TILE_X:
+            a_, b_ = release(p, pts, x0)
+            fire += a_
+            gas.append(b_)
+    d.append('<mask id="%s-firew" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(fire)))
+    d.append('<mask id="%s-gasw" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(gas)))
+    d.append(ground_mask(p, 'lhalo', 'lighthalo.png'))
+    d.append(ground_mask(p, 'fhalo', 'firehalo.png', '<g mask="url(#%s-firew)">%%s</g>' % p))
+    d.append('<radialGradient id="%s-limbfade" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".84" stop-color="#fff"/><stop offset=".95" stop-color="#000"/></radialGradient>' % (p, f(C), f(C), f(R)))
+    d.append('<mask id="%s-lf" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbfade)"/></mask>' % (p, f(C), f(C), f(R), p))
+    # the sun's light filtered through the smog: warm and yellowed, falling off toward the dusk
+    sx, sy = C + SUN[0] * R * .7, C + SUN[1] * R * .7
+    d.append('<radialGradient id="%s-sun" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffcf0"/><stop offset=".6" stop-color="#f0e6c4"/><stop offset="1" stop-color="#b8ac84"/></radialGradient>' % (
+        p, f(sx), f(sy), f(1.7 * R)))
+    d.append('<radialGradient id="%s-sunhaze" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff4c8" stop-opacity=".3"/><stop offset=".55" stop-color="#f0e4a8" stop-opacity=".1"/><stop offset="1" stop-color="#f0e4a8" stop-opacity="0"/></radialGradient>' % (
+        p, f(C + SUN[0] * R * .95), f(C + SUN[1] * R * .95), f(1.25 * R)))
+    for mid, img in (('deep', 'deepnight.png'),):
+        d.append('<mask id="%s-%s" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
+            p, mid, KIT.uri(img, 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
+    # where the sun's reflection falls on the water: round the half vector between the sun and the viewer, a soft spot over a faint floor
+    hx, hy, hz = SUN[0], SUN[1], SUN[2] + 1
+    hn = math.sqrt(hx * hx + hy * hy + hz * hz)
+    d.append('<radialGradient id="%s-glintg" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#9a9a9a"/><stop offset="1" stop-color="#262626"/></radialGradient>' % (
+        p, f(C + hx / hn * R), f(C + hy / hn * R), f(1.3 * R)))
+    d.append('<mask id="%s-glint" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-glintg)"/></mask>' % (p, f(C), f(C), f(R), p))
+    drift = '<animateTransform attributeName="transform" type="translate" values="0 0;-36 10;0 0" dur="%ss" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>' % SHEEN
+
+    o = []
+    o.append(KIT.air_rim(p))
+    # the lit world: the ground, the smog over it, the releases' plume carried along the smog's flow
+    o.append(KIT.lensed(p, spin(tiles(p, 'surface'), GROUND)
+                        + '<g class="lyr-smog">%s</g>' % spin(tiles(p, 'smog'), SMOG)
+                        + '<g class="lyr-release">%s</g>' % spin('<g mask="url(#%s-gasw)">%s</g>' % (p, tiles(p, 'relgas')), GROUND)))
+    # the oil's sheen on the water, brightest toward the sun's reflection, the film drifting slowly over the swamps
+    o.append(KIT.lensed(p, spin('<g mask="url(#%s-wetm)"><g>%s%s</g></g>' % (p, drift, tiles(p, 'film')), GROUND),
+                        'lyr-sheen', ' style="mix-blend-mode:screen" opacity=".5" mask="url(#%s-glint)"' % p))
+    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - 1.5), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunhaze)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R - 1.5), p))
+    o.append(KIT.haze(p))
+    o.append(KIT.night(p))
+    # the plants by deep night: small points on the ground, and the smog over them lit warm through a soft halo
+    o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
+        p, p, KIT.lensed(p, spin(tiles(p, 'lights'), GROUND)
+                         + '<g mask="url(#%s-lhalo)" opacity=".45">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
+    # the releases' fires, above the night (they make their own light), and their glow on the smog
+    o.append('<g class="lyr-release" style="mix-blend-mode:screen"><g mask="url(#%s-lf)">%s</g></g>' % (
+        p, KIT.lensed(p, spin('<g mask="url(#%s-firew)">%s</g>' % (p, tiles(p, 'relfire')), GROUND)
+                      + '<g mask="url(#%s-fhalo)" opacity=".55">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
+    return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
+
+
+def svg(p, cls, label, with_stars=True, width=None):
+    return '<svg class="%s" viewBox="0 0 600 600" role="img" aria-label="%s">%s%s</svg>' % (cls, label, stars(90, 3) if with_stars else '', planet(p, width))
+
+
+def event_times():
+    """The seconds (on the planet's clock) at which each release is at its fullest, for the check's frames."""
+    return [round((t_face(sum(x for x, _ in pts) / len(pts)) - 9 + 14) % GROUND, 1) for pts in SITE_XY]
+
+
+if __name__ == '__main__':
+    open(os.path.join(HERE, 'planet.svg'), 'w', encoding='utf-8').write(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600"><rect width="600" height="600" fill="#05060c"/>%s%s</svg>' % (stars(90, 3), planet('d')))
+    print('ok', os.path.getsize(os.path.join(HERE, 'planet.svg')) // 1024, 'KB', 'events', event_times())
