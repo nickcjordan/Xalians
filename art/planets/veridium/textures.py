@@ -276,9 +276,10 @@ chrome = lerpc(hexc('#7a8592'), hexc('#9ea8b3'), smooth(.2, .8, fbm(*S(20), octa
 chrome = chrome * np.clip(1 + (shade - 1) * .5, .8, 1.15)[..., None]
 # a pool is a dark mirror of the sky, lighter at its rim where it meets the bank at a glancing angle
 deep_ = smooth(.35, .9, fblur(lake, 1.2 * K)) * lake
-pool_c = lerpc(hexc('#4c5866'), hexc('#6a7686'), smooth(.2, .8, fbm(*S(12), octaves=3) * .5 + .5))
+pool_c = lerpc(hexc('#2c3239'), hexc('#454d57'),  # dark: pale blue pools read as cut-out lozenges
+                  smooth(.2, .8, fbm(*S(12), octaves=3) * .5 + .5))
 chrome = chrome + (pool_c - chrome) * deep_[..., None]
-col = col + (chrome - col) * metal[..., None]
+col = col + (chrome - col) * np.maximum(metal * (1 - lake), fblur(metal * lake, .8 * K))[..., None]  # pool shores soft
 save('surface.png', col, 'RGB')
 
 # ---- the sheen: how much each part of the ground mirrors the sun (rivers most, then plating, then the canopy); the build shows it
@@ -288,7 +289,7 @@ gyh, gxh = np.gradient(fblur(h2, 1.6 * K))
 facing = np.clip((gxh * .55 + gyh * .45) * 22 * K + .55, 0, 1)  # the facets turned toward the sun; not the finest relief, which read as fur
 polish = smooth(.2, .8, fbm(*S(2.6), octaves=3) * .5 + .5)  # some plating is brighter, some duller
 glint = .6 + .4 * cell  # each small facet of the plating catches the sun its own way: a granular sheen, not a smooth wash
-gloss = np.clip(metal * (1 - deep_ * .4) + plate * (.25 + .75 * facing) * (.75 + .25 * polish) * glint * (1 - metal) + vegm * .2 * (1 - metal), 0, 1)
+gloss = np.clip(metal * (1 - deep_ * .7) + plate * (.25 + .75 * facing) * (.75 + .25 * polish) * glint * (1 - metal) + vegm * .2 * (1 - metal), 0, 1)
 sh_ = np.zeros((H, W, 4))
 sh_[..., :3] = hexc('#fff6e8')
 sh_[..., 3] = gloss * 255
