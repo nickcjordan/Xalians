@@ -45,7 +45,7 @@ th { color: var(--ink3); font-weight: 600; }
 </style>
 <div class="wrap">
   <h1>Planets on the map</h1>
-  <p>The living planets built so far, as the home page would carry them: each a small file fetched only when the map comes near the screen, its pictures shared and cached, every planet stepped at twenty frames a second. Every world sits where the encyclopedia's map puts it, drawn at its size from the planet data; the grey discs are the twelve still to build.</p>
+  <p>All fourteen living planets, as the home page would carry them: each a small file fetched only when the map comes near the screen, its pictures shared and cached, every planet stepped at twenty frames a second. Every world sits where the encyclopedia's map puts it, drawn at its size from the planet data; </p>
   <div class="map" id="map">%(WORLDS)s%(DOTS)s</div>
   <h2>What it costs</h2>
   <table>
@@ -55,7 +55,7 @@ th { color: var(--ink3); font-weight: 600; }
     <tr><th>Total</th><th colspan="2">%(TOTAL)d KB, nothing until the map is near</th></tr>
   </table>
   <h2>What it costs to play</h2>
-  <p>Measured in Chrome with fourteen planets on the map at once (these two worlds, seven copies each): each planet steps ten times a second, alternating, so the page draws twenty times a second and the graphics thread is busy about a third of the time. Nothing is drawn while the map is off screen.</p>
+  <p>Measured in Chrome with fourteen planets on the map at once (the real fourteen): each planet steps ten times a second, alternating, so the page draws twenty times a second and the graphics thread is busy about a third of the time. Nothing is drawn while the map is off screen.</p>
   <p style="margin-top:14px">Sizes are measured from the packaged files, markup counted compressed as the site serves it. In this page: <span id="live">waiting for the map to load</span>.</p>
 </div>
 <script>
