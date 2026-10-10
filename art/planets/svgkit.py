@@ -127,7 +127,7 @@ class Kit:
     def base_defs(self, p, air=('#7d9cff', '#8fb0ff', '#6a7cff'), haze=('#9fb8ff', '#a9c0ff', '#c8d8ff')):
         d = []
         d.append(lens_filter(p, self.uri('lens.png', 'png'), self.uri('lensfine.png', 'png') if os.path.exists(os.path.join(self.out, 'lensfine.png')) else None, self.scale))
-        d.append('<clipPath id="%s-disc"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R - 1.5)))
+        d.append('<clipPath id="%s-disc"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R - .5)))  # .5 inside the edge: at 1.5 the band between the clip and the air glow showed as a hairline
         d.append('<mask id="%s-nightm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
             p, self.uri('nightmask.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
         d.append('<radialGradient id="%s-haze" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".78" stop-color="%s" stop-opacity="0"/>'

@@ -144,7 +144,7 @@ def planet(p, width=None):
     d.append('<mask id="%s-surge" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000"><g><animateTransform attributeName="transform" type="translate" values="0 0;520 0" dur="6.1s" repeatCount="indefinite"/>%s</g></mask>' % (
         p, ''.join('<rect x="%s" y="-1000" width="150" height="3000" fill="url(#%s-band)"/>' % (f(-4160 + 520 * k), p) for k in range(17))))
     d.append('<linearGradient id="%s-sprite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a90"/><stop offset=".5" stop-color="#e02a48" stop-opacity=".7"/><stop offset="1" stop-color="#a0102a" stop-opacity="0"/></linearGradient>' % p)
-    d.append('<clipPath id="%s-disc"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R - 1.5)))
+    d.append('<clipPath id="%s-disc"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R - .5)))  # .5 inside the edge: at 1.5 the band between the clip and the air glow showed as a hairline
     d.append('<mask id="%s-nightm" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
         p, IMG['nightmask'], f(C - R), f(C - R), f(2 * R), f(2 * R)))
     d.append('<radialGradient id="%s-haze" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".78" stop-color="#9fb8ff" stop-opacity="0"/>'
