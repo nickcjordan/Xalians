@@ -131,7 +131,7 @@ def planet(p, width=None):
     d.append('<radialGradient id="%s-glintg" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' % (
         p, f(GLINT[0]), f(GLINT[1]), f(R * .5)))
     # a mirror shows more of the sky toward the limb (glancing view), and the sun at its reflection point
-    d.append('<radialGradient id="%s-fresnel" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".6" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity=".75"/></radialGradient>' % (p, f(C), f(C), f(R)))
+    d.append('<radialGradient id="%s-fresnel" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".6" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity=".45"/></radialGradient>' % (p, f(C), f(C), f(R)))
     d.append('<mask id="%s-glint" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-fresnel)"/><circle cx="%s" cy="%s" r="%s" fill="url(#%s-glintg)"/></mask>' % (p, f(C), f(C), f(R), p, f(C), f(C), f(R), p))
 
     # the strikes

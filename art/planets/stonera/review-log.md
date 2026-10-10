@@ -55,3 +55,7 @@ Still weak after round 2:
 - The metal's shore is a little blob-edged at 1000 px, and the metal reads blue-grey more than steel.
 - Terraces at the wound's upper rim still show a couple of long parallel steps on one side.
 - Packaged size rose to 131 KB of 150 (cloud and flash maps).
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit (the builder had added the long canyon systems). The liquid metal is now found on a smoothed floor, so it is one coherent dark-steel body with a few islands instead of a speckle of blue-grey pools, with its own slow swell, and the mirror reflection is fainter and darker. The strike dust lost its strong rays (they drew a star) and its steep relief. Passed validation.

@@ -225,7 +225,8 @@ floor_h = -.3 + rubble * .2 + fbm(*S(6), octaves=4) * .18 + fbm(*S(20), octaves=
 fw = smooth(.3, .62, tW + qn * .15)
 h_w = np.minimum(wall_h, wall_h * (1 - fw) + floor_h * fw)
 METAL_L = np.percentile(h_w[tW > .45], 45)
-metal = smooth(METAL_L + .006, METAL_L - .004, h_w) * basin  # liquid metal fills the wound's low ground to a level
+h_lev = fblur(h_w, 3 * K)  # the level found on the smoothed floor: one coherent body with a few islands, not a speckle of pools
+metal = smooth(METAL_L + .012, METAL_L - .01, h_lev) * basin  # liquid metal fills the wound's low ground to a level
 h_w = np.maximum(h_w, METAL_L)
 rimh = .08 * np.exp(-((wd - 1.0) / .07) ** 2) * (.4 + .8 * smooth(-.2, .5, fbm(*S(5.5), octaves=3)))  # broken raised lip
 outside = smooth(.98, 1.05, wd)
@@ -295,7 +296,7 @@ col = col + (lake_c - col) * (lake * .85)[..., None]
 X, Y, Z = S(30)
 rip = fbm(X, Y * .5, Z * 1.6, octaves=4) * .5 + .5
 swell = fbm(*S(10), octaves=3) * .5 + .5
-metal_c = lerpc(hexc('#111315'), hexc('#1d2023'), swell)
+metal_c = lerpc(hexc('#141619'), hexc('#2a2d31'), smooth(.3, .8, rip * .6 + swell * .4))  # dark steel, its own slow swell
 foot = np.clip(fblur(metal, 3 * K) - metal, 0, 1)  # the rock just above the shore, under the walls
 col = col * (1 - (smooth(.02, .35, foot) * .35)[..., None])
 col = col * (1 - metal[..., None]) + metal_c * metal[..., None]
@@ -307,8 +308,8 @@ save('surface.png', col, 'RGB')
 _sx, _sy = _px * np.cos(.3) + _py * np.sin(.3), -_px * np.sin(.3) + _py * np.cos(.3)
 sheen = smooth(.55, .85, fbm(_sx * 3 + 1, _sy * 22, swell * .6, octaves=3) * .5 + .5)
 gl = np.zeros((H, W, 4))
-gl[..., :3] = hexc('#cccbc8')  # the grey sky
-gl[..., 3] = smooth(.3, .9, fblur(metal, .6 * K)) * np.clip(.45 + .55 * sheen, 0, 1) * 255
+gl[..., :3] = hexc('#a8a7a4')  # the grey sky, as a dark mirror shows it
+gl[..., 3] = smooth(.3, .9, fblur(metal, .6 * K)) * np.clip(.2 + .8 * sheen, 0, 1) * 255
 save('metalglint.png', gl, 'RGBA')
 
 # ---- the rubble over the Chasm: "nearly a quarter of Stonera's surface has been blasted into space, frozen in orbit like a great
@@ -395,7 +396,7 @@ for j, (lo, la) in enumerate(SITES):
     facing = np.clip((gx[ix] * dxp + gy[ix] * dyp) / nrm / GN, 0, 1)  # slopes rising away from the strike face it
     fl = np.exp(-(d / .15) ** 1.4) * facing ** .8 * (.55 + .45 * bil[ix]) * 1.8 + np.exp(-(d / .005) ** 2) * .7  # light falling on the slopes that face it; a pinpoint at most
     flash[ix] = np.maximum(flash[ix], fl)
-    du_ = smooth(1.0, .15, d / .24 + (bil[ix] - .5) * .45) * (.7 + .3 * rays) * (.6 + .4 * bil[ix]) * 1.3
+    du_ = smooth(1.0, .15, d / .24 + (bil[ix] - .5) * .45) * (.88 + .12 * rays) * (.6 + .4 * bil[ix]) * 1.3  # rays faint: strong ones drew a star
     idust[ix] = np.maximum(idust[ix], du_)
 fi_ = np.zeros((H, W, 4))
 fi_[..., :3] = lerpc(hexc('#ff5a18'), hexc('#fff0c8'), smooth(.25, 1.0, fire))
@@ -406,7 +407,7 @@ fl_[..., :3] = lerpc(hexc('#ffb070'), hexc('#fff2dc'), smooth(.3, .9, flash))
 fl_[..., 3] = np.clip(flash, 0, 1) * 255
 save('impactflash.png', fl_, 'RGBA')
 bl_ = fblur(idust * .7 + bil * .3 * smooth(.05, .3, idust), 1.5 * K)
-ish = np.clip(relief(bl_, 60), .55, 1.45)  # the plume as a rising mass: lit on its sun side, shaded on the far side
+ish = np.clip(relief(fblur(bl_, 1.5 * K), 28), .7, 1.3)  # the plume as a rising mass: lit on its sun side, shaded on the far side
 ida = np.clip(idust * 1.6, 0, .95)
 dsh_ = np.clip(np.roll(np.roll(fblur(ida, 2 * K), int(9 * K), axis=1), int(7 * K), axis=0) - ida, 0, 1) * .55  # its shadow on the ground, down-sun
 idm = np.zeros((H, W, 4))
