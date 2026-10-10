@@ -112,7 +112,7 @@ class Kit:
     def base_defs(self, p, air=('#7d9cff', '#8fb0ff', '#6a7cff'), haze=('#9fb8ff', '#a9c0ff', '#c8d8ff')):
         d = []
         d.append('<filter id="%s-lens" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s" color-interpolation-filters="sRGB">'
-                 '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="raw"/><feGaussianBlur in="raw" stdDeviation="1" result="map"/>'
+                 '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="raw"/><feGaussianBlur in="raw" stdDeviation="2.5" result="map"/>'
                  '<feDisplacementMap in="SourceGraphic" in2="map" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % (
                      p, f(C - 1.7 * R), f(C - 1.7 * R), f(3.4 * R), f(3.4 * R), self.uri('lens.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), f(self.scale)))
         d.append('<clipPath id="%s-disc"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R - 1.5)))

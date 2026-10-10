@@ -120,7 +120,7 @@ def planet(p, width=None):
     rnd = random.Random(26)
     d = []
     d.append('<filter id="%s-lens" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s" color-interpolation-filters="sRGB">'
-             '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="raw"/><feGaussianBlur in="raw" stdDeviation="1" result="map"/>'
+             '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="raw"/><feGaussianBlur in="raw" stdDeviation="2.5" result="map"/>'
              '<feDisplacementMap in="SourceGraphic" in2="map" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % (
                  p, f(C - 1.7 * R), f(C - 1.7 * R), f(3.4 * R), f(3.4 * R), IMG['lens'], f(C - R), f(C - R), f(2 * R), f(2 * R), f(SCALE)))
     def full_at(name, x=0.0):
