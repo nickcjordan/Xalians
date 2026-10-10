@@ -35,3 +35,7 @@
 - The night glow is faint and mostly lilac, short of "multicolored glass".
 - The mist's westward drift is real but slow (181.7 s per turn), so most viewers will not notice it.
 - The colony mosaic is subtle: the seams barely show.
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit, then: the sea glint cut to a faint sheen in the oil streaks (a broad grey mirror made every sea a flat cut-out), shores widened, biome zones blended over a wide margin, the gold cloud thinned to membranes, and the limb fixed (a darkening circle stopped short of the disc clip, and the air rim is now drawn above the disc). Passed validation.

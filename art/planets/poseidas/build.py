@@ -89,7 +89,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-ln" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
         p, KIT.uri('limbnight.png', 'png'), f(C - R - 8), f(C - R - 8), f(2 * R + 16), f(2 * R + 16)))
     o = []
-    o.append(KIT.air_rim(p))
     # the sea, with its soup drawn in and the blooms opening on it
     o.append(KIT.lensed(p, spin(tiles(p, 'sea') + '<g class="lyr-bloom" mask="url(#%s-bm)">%s</g>' % (p, tiles(p, 'bloom')), SEA)))
     # the sun's glint on the water, under the cloud (the blend on the image itself, so it is not isolated)
@@ -114,6 +113,7 @@ def planet(p, width=None):
     # the limb: only a dark night-side stroke; the kit's crisp bright hairline read as a cut-out edge, and the air glow outside
     # the disc already gives the edge
     o.append('<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#05060d" stroke-width="3.6" mask="url(#%s-ln)"/>' % (f(C), f(C), f(R - .3), p))
+    o.append(KIT.air_rim(p))  # last: under the disc's layers their antialiased edges left a dark gap before the glow
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 
 

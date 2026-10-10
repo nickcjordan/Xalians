@@ -116,7 +116,7 @@ riv = fblur(riv, .4 * K)
 valley = fblur(riv, 5 * K)
 Hf = fblur(h0 - valley * .05 - fblur(riv, 1.5 * K) * .02, 1.0 * K)
 SEA = np.percentile(Hf, 26)  # about a quarter of the world is sea
-shore = smooth(SEA - .004, SEA + .004, Hf)  # 0 at sea, 1 on land; the meeting is softened by color and mist, not blur
+shore = smooth(SEA - .01, SEA + .009, Hf)  # 0 at sea, 1 on land; the meeting is softened by color and mist, not blur
 land_h = np.clip((Hf - SEA) / (1 - SEA), 0, 1)
 coast = np.exp(-((Hf - SEA) / .03) ** 2)  # a band on both sides of every shore
 
@@ -128,9 +128,9 @@ zA = pct(fbm(*[v + warp * .5 for v in S(.9)], octaves=4), 0, 100)
 zB = pct(fbm(*[v + 7 - warp * .4 for v in S(1.2)], octaves=4), 0, 100)
 zC = pct(fbm(*[v + 13 for v in S(1.0)], octaves=4), 0, 100)
 brk = fbm(*S(4), octaves=3) * .12  # breaks the zones' edges into the land's own grain
-w_up = smooth(.55, .72, land_h * .55 + zA * .6 + rid * .08 + brk)  # indigo fungal forest: the uplands of some regions
-w_wet = smooth(.56, .72, zB * .65 + smooth(.5, .05, land_h) * .1 + fblur(riv, 16 * K) * 1.2 + brk) * (1 - w_up)  # teal colonies
-w_rose = smooth(.7, .82, zC + brk) * (1 - w_up) * (1 - w_wet * .8)  # rose colonies
+w_up = smooth(.5, .77, land_h * .55 + zA * .6 + rid * .08 + brk)  # indigo fungal forest: the uplands of some regions
+w_wet = smooth(.52, .76, zB * .65 + smooth(.5, .05, land_h) * .1 + fblur(riv, 16 * K) * 1.2 + brk) * (1 - w_up)  # teal colonies
+w_rose = smooth(.66, .88, zC + brk)  # zones blend over a wide margin: a narrow one read as cut-out patches * (1 - w_up) * (1 - w_wet * .8)  # rose colonies
 col = np.zeros((H, W, 3))
 col[...] = hexc('#54449a')  # violet jungle
 col = mix(col, '#8c4880', w_rose)
@@ -179,8 +179,8 @@ save('surface.png', surface, 'RGB')
 
 # the sea's mirror near the sun: broad and soft, the build shows it only round the sun's reflection on the disc
 sg_ = np.zeros((H, W, 4))
-sg_[..., :3] = lerpc(hexc('#a8acd4'), hexc('#e4e6f8'), smooth(.2, .95, oilp))
-sg_[..., 3] = (1 - smooth(SEA - .006, SEA + .004, Hf)) * (.25 + .3 * smooth(.2, .95, oilp)) * 255
+sg_[..., :3] = lerpc(hexc('#8a88c0'), hexc('#d8daf4'), smooth(.2, .95, oilp))
+sg_[..., 3] = (1 - smooth(SEA - .012, SEA + .006, Hf)) * (.06 + .22 * smooth(.45, .95, oilp)) * 255  # a faint sheen in its oil streaks: a broad grey mirror read as a flat cut-out
 save_rgba('seaglint.png', sg_, 2.0 * K)
 
 # ---- the fluorescent mist: "beautiful, fluorescent mists" (p3). Drawn as light, in two parts: where it lies (the valleys, the
@@ -205,7 +205,7 @@ w1 = fbm(X * 1.6, Y * 1.6, Z * 1.6, octaves=3)
 cover = pct(fbm(X * 2.0 + w1, Y * 2.0 - w1, Z * 5.0 + w1 * 1.5, octaves=6), 0, 100)
 fil = (1 - np.abs(rnoise(X * 4 + w1 * 1.5, Y * 4, Z * 18 + w1, 5))) ** 8
 sheet = smooth(.6, .8, cover)
-ca = np.clip(sheet * .55 + fil * smooth(.45, .7, cover) * .2, 0, .7)
+ca = np.clip(sheet * .38 + fil * smooth(.45, .7, cover) * .3, 0, .6)  # thin membranes, not gold blobs
 ca = fblur(ca, .8 * K)
 gy_, gx_ = np.gradient(fblur(ca, 3 * K))
 facing = (gx_ * .55 + gy_ * .45) * 60 * K  # the sheet's edge that faces the light

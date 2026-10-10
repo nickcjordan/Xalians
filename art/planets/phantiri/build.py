@@ -156,7 +156,6 @@ def planet(p, width=None):
     o = []
     # the kit's air rim, held to the sun side along this world's own sun axis: its faint night-side remainder read as a second ring
     # just outside the night limb
-    o.append('<g mask="url(#%s-sa)">%s</g>' % (p, KIT.air_rim(p)))
     # the lit world: the ground, and the fog blowing over it
     o.append(KIT.lensed(p, spin(tiles(p, 'ground'), SPIN) + '<g class="lyr-fog">%s</g>' % spin(tiles(p, 'fogbank'), FOG)))
     # the tar's oily sheen where the sun glints on it, hidden under the fog
@@ -166,6 +165,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-veil)" mask="url(#%s-airm)"/></g>' % (f(C), f(C), f(R), p, p))
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
+    o.append('<g mask="url(#%s-sa)">%s</g>' % (p, KIT.air_rim(p)))  # above the disc's layers
     # the ghosts' light, night side only, faded before the limb
     o.append('<g class="lyr-ghost" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
         p, p, KIT.lensed(p, spin('<g mask="url(#%s-gp)">%s</g>' % (p, tiles(p, 'ghost')), FOG)

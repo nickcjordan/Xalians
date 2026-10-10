@@ -154,7 +154,6 @@ def planet(p, width=None):
         d.append('<mask id="%s-%s" maskUnits="%s">%s</mask>' % (p, mid, big, ''.join(lst)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the sky's rainbow at the rim, on the sun side, turning very slowly
     o.append('<g class="lyr-air" mask="url(#%s-airm)"><image href="%s" x="%s" y="%s" width="%s" height="%s" opacity=".5"><animateTransform attributeName="transform" type="rotate" values="0 %s %s;360 %s %s" dur="%ss" repeatCount="indefinite"/></image></g>' % (
         p, KIT.uri('rim.png', 'webp', 80), f(C - 1.1 * R), f(C - 1.1 * R), f(2.2 * R), f(2.2 * R), f(C), f(C), f(C), f(C), RIM))
@@ -169,6 +168,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" clip-path="url(#%s-disc)" style="mix-blend-mode:multiply"/></g>' % (
         KIT.uri('twin.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # lightning, above the night (it makes its own light)
     o.append('<g class="lyr-lightning" mask="url(#%s-deep)">%s</g>' % (p, KIT.lensed(p, '<g transform="translate(%s 0)"><g mask="url(#%s-dm)">%s</g></g>' % (f(SHIFT), p, ''.join(fl)), '', ' style="mix-blend-mode:screen"')))
     # the misfires: light on the ground, above everything; the ground cooling amber, the glare dragging behind the spot, the spot

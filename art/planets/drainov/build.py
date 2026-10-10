@@ -125,7 +125,6 @@ def planet(p, width=None):
     drift = '<animateTransform attributeName="transform" type="translate" values="0 0;-36 10;0 0" dur="%ss" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>' % SHEEN
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: the ground, the smog over it, the releases' plume carried along the smog's flow
     o.append(KIT.lensed(p, spin(tiles(p, 'surface'), GROUND)
                         + '<g class="lyr-smog">%s</g>' % spin(tiles(p, 'smog'), SMOG)
@@ -133,10 +132,11 @@ def planet(p, width=None):
     # the oil's sheen on the water, brightest toward the sun's reflection, the film drifting slowly over the swamps
     o.append(KIT.lensed(p, spin('<g mask="url(#%s-wetm)"><g>%s%s</g></g>' % (p, drift, tiles(p, 'film')), GROUND),
                         'lyr-sheen', ' style="mix-blend-mode:screen" opacity=".5" mask="url(#%s-glint)"' % p))
-    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - 1.5), p))
-    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunhaze)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R - 1.5), p))
+    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunhaze)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the plants by deep night: small points on the ground, and the smog over them lit warm through a soft halo
     o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
         p, p, KIT.lensed(p, spin(tiles(p, 'lights'), GROUND)

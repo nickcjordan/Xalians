@@ -152,12 +152,11 @@ def planet(p, width=None):
         p, KIT.uri('deepnight.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: ground (the waves pass through its forests), the fluorescent mist drifting west, the golden cloud blowing east
     o.append(KIT.lensed(p, spin(tiles(p, 'surface'), SPIN)
                         + '<g class="lyr-cloud">%s</g>' % spin(tiles(p, 'cloud'), CLOUD)))
-    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-uv)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - 1.5), p))
-    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - 1.5), p))
+    o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-uv)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # to the disc clip: at R-1.5 a bright line showed between them
     o.append(KIT.haze(p))
     # the quicksilver sea catching the sun, round the sun's reflection on the disc
     o.append('<g class="lyr-sun" style="mix-blend-mode:screen" mask="url(#%s-glm)">%s</g>' % (p, KIT.lensed(p, spin(tiles(p, 'seaglint'), SPIN))))
@@ -167,6 +166,7 @@ def planet(p, width=None):
     o.append(KIT.lensed(p, '<g class="lyr-mist">%s</g>' % spin('<g mask="url(#%s-bed)">%s</g>' % (p, drift_west(tiles(p, 'mist'))), SPIN)
                         + '<g class="lyr-wave">%s</g>' % spin('<g mask="url(#%s-wm)">%s</g>' % (p, tiles(p, 'wave')), SPIN), '', ' style="mix-blend-mode:screen"'))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the jungle's own light by night, breathing all together; faded before the limb
     breath = '<animate attributeName="opacity" values=".45;1;.45" keyTimes="0;.5;1" dur="%ss" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>' % BREATH
     o.append('<g class="lyr-glow" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)"><g opacity=".45">%s%s</g></g></g>' % (

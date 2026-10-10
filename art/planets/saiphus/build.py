@@ -98,7 +98,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-sqm" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(win)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: bands (the life band and its islands are drawn into them), the sulfur haze, the squalls
     o.append(KIT.lensed(p, spin(tiles(p, 'bands'), BANDS)
                         + '<g class="lyr-haze">%s</g>' % spin(tiles(p, 'sulfur'), HAZE)
@@ -110,6 +109,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" clip-path="url(#%s-disc)" style="mix-blend-mode:multiply"/></g>' % (
         KIT.uri('dawnmul.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), p))  # the blend on the image itself, in a group with no clip, so it is not isolated
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the night's own light: the algae and plankton glowing in the life band
     d.append('<mask id="%s-deep" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
         p, KIT.uri('deepnight.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))

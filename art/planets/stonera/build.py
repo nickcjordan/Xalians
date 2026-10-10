@@ -146,7 +146,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-dustw" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(dust)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: the ground with the Chasm, the rubble frozen over it and its shadow, the strikes' dust, and the dust in the air
     o.append(KIT.lensed(p, spin(tiles(p, 'surface')
                                 + '<g class="lyr-debris">%s%s</g>' % (tiles(p, 'debsh'), tiles(p, 'debris'))
@@ -159,6 +158,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-glint" mask="url(#%s-glint)">%s</g>' % (p, KIT.lensed(p, spin(tiles(p, 'metal'), SPIN))))
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-greysky)" mask="url(#%s-airm)" clip-path="url(#%s-disc)"/></g>' % (f(C), f(C), f(R), p, p, p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the strikes' heat, above the night (it makes its own light)
     # and the flash that lights the ground round it, both in one lensed group (same spin, same blend)
     o.append('<g class="lyr-impact" style="mix-blend-mode:screen" mask="url(#%s-lf)">%s</g>' % (p, KIT.lensed(p, spin('<g mask="url(#%s-flashw)">%s</g><g mask="url(#%s-firew)">%s</g>' % (p, tiles(p, 'iflash'), p, tiles(p, 'ifire')), SPIN))))

@@ -98,7 +98,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-bwm" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(win)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: the ice and land, then the snow cloud and the blizzards blowing over it
     o.append(KIT.lensed(p, spin(tiles(p, 'surface'), SPIN)
                         + '<g class="lyr-cloud">%s</g>' % spin(tiles(p, 'clouds'), CLOUD)
@@ -108,6 +107,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the night's faint lights: prisons and APEX's warehouses, on the ground, faded before the limb
     o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (p, p, KIT.lensed(p, spin(tiles(p, 'lights'), SPIN))))
     # no limb stroke: the kit's night overlay now fades across the disc's last pixel (a stroke drew a dark ring inside the limb)

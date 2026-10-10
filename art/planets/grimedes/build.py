@@ -90,7 +90,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-hazelimb" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-hlg)"/></mask>' % (p, f(C), f(C), f(R + 2), p))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the world: the black plain; then, in a group of its own, the lower haze drifting over it (closed where a vortex stands in for
     # it), the vortices and the thin upper veil at its own speed. The haze is faded toward the limb in screen space, where the lens
     # draws its fine strands out into bright slivers
@@ -111,6 +110,7 @@ def planet(p, width=None):
         KIT.uri('redlight.png', 'png'), box, KIT.uri('season.png', 'png'), box, season))
     o.append(KIT.haze(p))  # the kit clips it to the disc now
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the dusk: a deeper red glow along the terminator, where the dwarf's last light scatters through the haze
     o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" style="mix-blend-mode:screen"/></g>' % (KIT.uri('dusk.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
     # the limb: the kit's night overlay reaches a hair past the disc, so no stroke is drawn; the red air outside the disc gives the lit edge

@@ -105,7 +105,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-ashw" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(ash)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: ground, eruptions' ash, and the smoke blowing over it; then the red dwarf's light
     o.append(KIT.lensed(p, spin(tiles(p, 'surface'), SPIN)
                         + '<g class="lyr-smoke">%s</g>' % spin(tiles(p, 'ventsmoke'), SPIN)
@@ -115,6 +114,7 @@ def planet(p, width=None):
     o.append(KIT.haze(p))
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-crimson)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R), p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the lava's own light, day and night: the seas' seams and shores and the fissures, dimmed under thick smoke; its halo at
     # night; surges running along the fissures
     smoke_dim = '<g class="lyr-smoke">%s</g>' % spin(tiles(p, 'smokeshade'), SMOKE_SPIN)

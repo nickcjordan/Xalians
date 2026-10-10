@@ -136,7 +136,6 @@ def planet(p, width=None):
     d.append('<radialGradient id="%s-limbdark" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".6" stop-color="#fff"/><stop offset=".92" stop-color="#d6e0d0"/><stop offset="1" stop-color="#a8bca8"/></radialGradient>' % (p, f(C), f(C), f(R)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: the canopy with the infestations drawn into it (same turn), then the weather's shadow and the weather
     o.append(KIT.lensed(p, spin(tiles(p, 'canopy') + '<g class="lyr-fungus"><g mask="url(#%s-fum)">%s</g><g mask="url(#%s-rom)">%s</g></g>' % (p, tiles(p, 'fungus'), p, tiles(p, 'rot')), SPIN)
                         + sh_layer
@@ -147,6 +146,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the limb: a humid world, so no bright hairline; only a dark stroke on the night side, the air glow outside gives the edge
     d.append('<mask id="%s-deep" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
         p, KIT.uri('deepnight.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))

@@ -85,7 +85,6 @@ def planet(p, width=None):
         p, f(C - .45 * R), f(C - .3 * R), f(1.6 * R)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: the ground, the dust blowing over it, and the fronts riding with the dust
     o.append(KIT.lensed(p, spin(tiles(p, 'ground'), SPIN)
                         + '<g class="lyr-dust">%s</g>' % spin(tiles(p, 'dust'), DUST)
@@ -95,6 +94,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunlight)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the well camps' light, in the deep night only, faded before the limb
     o.append('<g class="lyr-camps" style="mix-blend-mode:screen" mask="url(#%s-nightm)"><g mask="url(#%s-lf)">%s</g></g>' % (p, p, KIT.lensed(p, spin(tiles(p, 'camps'), SPIN))))
     o.append(KIT.limb(p, rim='#ffd8a8'))

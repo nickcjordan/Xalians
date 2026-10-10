@@ -93,7 +93,6 @@ def planet(p, width=None):
     d.append('<mask id="%s-fw" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(win)))
 
     o = []
-    o.append(KIT.air_rim(p))
     # the lit world: the ground (rivers, pools, plating, soil and canopy are all in its map), the steam and smoke over it
     o.append(KIT.lensed(p, spin(tiles(p, 'ground'), SPIN) + '<g class="lyr-steam">%s</g>' % spin(tiles(p, 'steam'), STEAM)))
     # the metal's sheen where the sun's reflection falls
@@ -101,6 +100,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
+    o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the furnaces' light on the night side, faded before the limb
     o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (p, p, KIT.lensed(p, spin(tiles(p, 'lights'), SPIN))))
     # the forges firing, above the night (it makes its own light)
