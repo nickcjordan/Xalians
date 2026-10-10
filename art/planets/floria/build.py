@@ -112,9 +112,9 @@ def sheen(p):
     la = math.asin(yn)
     lo = math.asin(xn / math.cos(la))
     gx, gy = C + R * lo, C + R * la
-    return ('<radialGradient id="%s-glg"><stop offset="0" stop-color="#f4f2dc" stop-opacity=".8"/><stop offset=".45" stop-color="#d8e6d0" stop-opacity=".35"/><stop offset="1" stop-color="#c8dcd0" stop-opacity="0"/></radialGradient>' % p
+    return ('<radialGradient id="%s-glg"><stop offset="0" stop-color="#f4f2dc" stop-opacity=".32"/><stop offset=".45" stop-color="#d8e6d0" stop-opacity=".1"/><stop offset="1" stop-color="#c8dcd0" stop-opacity="0"/></radialGradient>' % p
             + '<mask id="%s-shm" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, spin(imgs, SPIN)),
-            '<g class="lyr-sheen" mask="url(#%s-shm)" style="mix-blend-mode:screen"><ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="url(#%s-glg)"/></g>' % (p, f(gx), f(gy), f(R * .7), f(R * .55), p))
+            '<g class="lyr-sheen" mask="url(#%s-shm)" style="mix-blend-mode:screen"><ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="url(#%s-glg)"/></g>' % (p, f(gx), f(gy), f(R * .5), f(R * .4), p))  # faint: a broad bright sheen read as grey fog over every basin
 
 
 def planet(p, width=None):

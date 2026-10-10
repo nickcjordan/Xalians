@@ -152,10 +152,10 @@ dry = fblur(1 - wet, 2.5 * K)  # softened for the height, so the forest's edge i
 h = (.22 * grove + .08 * billow) * (.35 + .65 * dry)  # the canopy's own height above the land
 shade = np.clip(relief(fblur(h, .8 * K), 11), .65, 1.3) * gshade
 crown = (dome + grain * .08) * (.3 + .7 * dry)
-hard = np.clip(relief(fblur(crown, .5 * K), .9), .85, 1.13)  # the crowns lit and shadowed
+hard = np.clip(relief(fblur(crown, .7 * K), .55), .9, 1.08)  # gentle: strong crown relief read as moss or bubble wrap  # the crowns lit and shadowed
 cast = np.roll(np.roll(fblur(crown, .5 * K), int(1.5 * K), axis=0), int(2 * K), axis=1)  # the crown up-sun of each point
 hard = hard * (1 - smooth(.04, .3, cast - crown) * .16)  # small shadows cast down-sun by the taller crowns
-gaps = smooth(.14, .0, edgeC) * (.1 + .06 * big_w) + smooth(.16, .0, edgeF) * .06  # dark gaps between crowns
+gaps = smooth(.14, .0, edgeC) * (.06 + .04 * big_w) + smooth(.16, .0, edgeF) * .03  # dark gaps between crowns
 # the forest's color: deep viridian in the valleys and between the groves, emerald on the flanks, a lime-gold where the crowns
 # stand tallest in the sun. Three kinds of World Tree lean whole regions blue-green, olive or yellow-green. Value follows the land:
 # dark in the valleys, light on the swells.
@@ -163,7 +163,7 @@ region = smooth(-.35, .4, fbm(*S(1.6), octaves=3))  # blue-green to yellow-green
 olive = smooth(.1, .5, fbm(*S(1.3) , octaves=3) * .7 + fbm(*S(4), octaves=2) * .3)  # olive stands
 lo_c = lerpc(hexc('#0a3028'), hexc('#18360f'), region)
 mid_c = lerpc(hexc('#24785a'), hexc('#5a861e'), region)
-top_c = lerpc(hexc('#80c48a'), hexc('#bcc84a'), region)
+top_c = lerpc(hexc('#6eaa78'), hexc('#9eae4e'), region)  # muted: a lime top read as toy felt
 lo_c = lo_c + (np.array(hexc('#262e10'), float) - lo_c) * (olive * .7)[..., None]
 mid_c = mid_c + (np.array(hexc('#5e6a26'), float) - mid_c) * (olive * .7)[..., None]
 top_c = top_c + (np.array(hexc('#a8a85a'), float) - top_c) * (olive * .7)[..., None]
@@ -197,7 +197,7 @@ marsh = marsh * (.9 + .18 * smooth(.0, .7, edgeF) ** .7 * hF / 1.3)[..., None]  
 margin = smooth(.0, .5, wet) * smooth(1.0, .5, wet)
 col = forest * (1 - wet[..., None]) + marsh * wet[..., None]
 col = col + (np.array(hexc('#4c7a3a'), float) - col) * (margin * .12)[..., None]
-mshade = np.clip(relief(fblur(lowl, 2.0 * K), 34), .72, 1.3)  # the basins' own swells and hollows, lit
+mshade = np.clip(relief(fblur(lowl, 2.0 * K), 14), .85, 1.15)  # the basins' own swells and hollows, lit
 col = col * (shade * hard * (1 + (mshade - 1) * wet))[..., None]
 # climate by latitude: the hot middle wetter and deeper green; cooler forest toward the poles, bluer and duller; the polar
 # swells paled where Floria's coldest weather (its data's "Temperature Low", -4 C) frosts the crowns
@@ -209,7 +209,7 @@ pall = smooth(1.15, 1.42, ALAT + (swell - .5) * .25 + fbm(*S(7), octaves=3) * .0
 col = col + (np.array(hexc('#9aa89a'), float) * (shade * hard)[..., None] - col) * (pall * .4)[..., None]
 # the low mist lying over the basins: the water "disbursed amongst the grand forests" (p8) rising again as a humid veil
 mistn = fbm(X * .5 + 3, Y * .5, Z * 1.2, octaves=5) * .5 + .5
-mist = fblur(wet, 4 * K) * smooth(.55, .9, mistn) * .08
+mist = fblur(wet, 4 * K) * smooth(.6, .9, mistn) * .03  # faint: a grey mist read as holes in the planet
 col = col + (np.array(hexc('#b8d0b0'), float) - col) * mist[..., None]
 save('canopy.png', col, 'RGB')
 SHADE = shade * hard
@@ -239,15 +239,15 @@ def billowed(x, y, z, octaves=5):
     return s_ / n_
 
 
-heaps = smooth(.05, .6, billowed(Xc * 7 + w1, Yc * 7, Zc * 7))
+heaps = smooth(.0, .75, fblur(billowed(Xc * 7 + w1, Yc * 7, Zc * 7), .8 * K))
 ctop = fblur(base_c * (.35 + .65 * heaps), .5 * K)  # the cloud's top surface
 # toward the poles the lens squeezes many map pixels into one screen pixel and samples them without smoothing, so fine heaps there
 # alias into staircase steps: soften the cloud's fine detail with latitude
 ctop = ctop + (fblur(ctop, 2.5 * K) - ctop) * smooth(.75, 1.15, ALAT)[..., None][..., 0]
-alpha = np.clip(smooth(.06, .55, ctop) * .92, 0, .92)  # thin at the edges, the forest showing through
-csh = np.clip(relief(fblur(ctop, .8 * K), 10), .64, 1.2)  # heaped tops lit on the sun side, flanks in shade  # lit sun side, shaded flank
+alpha = np.clip(smooth(.14, .5, ctop) * .94, 0, .94)  # firmer edges: a wide thin veil read as grey fog over the basins  # thin at the edges, the forest showing through
+csh = np.clip(relief(fblur(ctop, 1.1 * K), 7), .74, 1.14)  # heaped tops lit on the sun side, flanks in shade  # lit sun side, shaded flank
 c = np.zeros((H, W, 4))
-c[..., :3] = lerpc(hexc('#8a9a88'), hexc('#fbfbf0'), smooth(.15, .75, ctop)) * csh[..., None]
+c[..., :3] = lerpc(hexc('#9aa898'), hexc('#eef0e6'), smooth(.15, .8, ctop)) * csh[..., None]  # not paper white
 c[..., 3] = alpha * 255
 save('clouds.png', c, 'RGBA')
 sh = np.zeros((H, W, 4))

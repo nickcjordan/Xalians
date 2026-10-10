@@ -52,3 +52,7 @@
 - An infestation can sit under a cloud for part of its run (the weather is on its own clock); I left this, as it is the weather passing over.
 - The marsh is the least detailed surface at 1000 px (soft mottling and a fine grain); it reads as dark lowland growth, but a closer look rewards less than the forest.
 - At 48 px the infestation is a speck at most; the planet reads on color and pattern alone there.
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit, then: crown relief and gaps much gentler (they read as moss or bubble wrap), muted lime tops, marsh relief and mist lowered (a grey mist read as holes in the planet), firmer cloud edges (a wide thin veil read as grey fog over the basins), clouds off paper white, and the marsh sheen made faint (a broad bright sheen greyed every basin). At sheet scale it now reads as a forested world with dark wetlands, weather and sick stands. Passed validation.
