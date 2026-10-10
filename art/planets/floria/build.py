@@ -144,7 +144,7 @@ def planet(p, width=None):
     o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
     o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" clip-path="url(#%s-disc)" style="mix-blend-mode:multiply"/></g>' % (
         KIT.uri('dusk.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), p))  # warm on the day side of the terminator, cool past it
-    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
     # the limb: a humid world, so no bright hairline; only a dark stroke on the night side, the air glow outside gives the edge

@@ -163,7 +163,7 @@ def planet(p, width=None):
     # the wind: hot streaks off the day face, and the storm deck that builds as it crosses into the dusk
     o.append(KIT.lensed(p, spin(tiles(p, 'streaks'), STREAK), 'lyr-wind'))
     o.append('<g class="lyr-storm" mask="url(#%s-dw)">%s</g>' % (p, KIT.lensed(p, spin(tiles(p, 'deck'), DECK))))
-    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc: at R it darkened the air glow into a line
     o.append(KIT.haze(p))
     # the twin suns: dusk in two colored steps (the blend on the image itself, so it is not isolated)
     o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" clip-path="url(#%s-disc)" style="mix-blend-mode:multiply"/></g>' % (

@@ -105,7 +105,7 @@ def planet(p, width=None):
                         + '<g class="lyr-bliz">%s</g>' % spin('<g mask="url(#%s-bwm)">%s</g>' % (p, tiles(p, 'bliz')), CLOUD)))
     # the sheen of the smooth ice under the sun's mirror point (screen: it only lightens), under the cloud's own cover
     o.append('<g class="lyr-gloss" style="mix-blend-mode:screen" mask="url(#%s-specm)" opacity=".55">%s</g>' % (p, KIT.lensed(p, spin(tiles(p, 'gloss'), SPIN))))
-    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
     # the night's faint lights: prisons and APEX's warehouses, on the ground, faded before the limb

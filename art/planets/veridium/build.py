@@ -98,7 +98,7 @@ def planet(p, width=None):
     o.append(KIT.lensed(p, spin(tiles(p, 'ground'), SPIN) + '<g class="lyr-steam">%s</g>' % spin(tiles(p, 'steam'), STEAM)))
     # the metal's sheen where the sun's reflection falls
     o.append('<g class="lyr-sheen" style="mix-blend-mode:screen" mask="url(#%s-lobe)">%s</g>' % (p, KIT.lensed(p, spin(tiles(p, 'sheen'), SPIN))))
-    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R), p))
+    o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbdark)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))  # inside the disc
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
     # the furnaces' light on the night side, faded before the limb

@@ -163,7 +163,7 @@ col = col + (lerpc(hexc('#7e7246'), hexc('#8e8050'), grassn) - col) * (scrub * .
 col = col + (np.array(hexc('#6e7444'), float) - col) * (np.clip(fringe, 0, 1) * .55 * (1 - upland * .6))[..., None]  # green along the valleys
 col = col + (np.array(hexc('#5a6236'), float) - col) * (np.clip(valley, 0, 1) * .6)[..., None]  # the valley floors: a darker green thread
 col = col + (lerpc(hexc('#d8caa8'), hexc('#e4d6b8'), fine) - col) * (pan * .55)[..., None]  # salt flats
-col = col * (1 + mott * .08)[..., None]
+col = col * (1 + mott * .16)[..., None]
 
 # ---- the oases: "Oases of uniquely translucent and alabaster white flora ... pearly and glassy hues" with "strange,
 # crystalline leaves" (p6): large, coherent regions of pearly canopy, gathered along the valleys where water lies under the plains
@@ -176,7 +176,7 @@ clump = fbm(*S(30), octaves=2) * .5 + .5
 pearl = lerpc(hexc('#ccc8bc'), hexc('#e2ded2'), smooth(.25, .85, clump))
 tint = fbm(*S(9), octaves=3)  # a faint mother-of-pearl drift: rose, gold, ice blue
 pearl = pearl + np.stack([tint * 10, tint * 2, -tint * 10], -1)
-col = col + (pearl - col) * (oas * .68)[..., None]
+col = col + (pearl - col) * (oas * .42)[..., None]  # pale but part of the ground: at .68 they read as white smudges
 
 # ---- the solar farms: "massive solar farms so large they could be seen as great shining silver grids from space" (p8). An
 # albedo pattern laid over the plains, not a shape: dark, faintly bluish panel fields on the world's grid of longitude and
@@ -198,7 +198,7 @@ col = col + (panel - col) * (farm * .62)[..., None]
 # blast zones over everything they burned
 seared = lerpc(hexc('#7c5e48'), hexc('#9a7a5e'), fine)
 col = col + (seared - col) * (scorch * (1 - glass) * .45)[..., None]
-col = col + (lerpc(hexc('#3a322c'), hexc('#5a4a3c'), smooth(.2, .8, fine + ridge * .3)) - col) * (glass * .55)[..., None]  # fused glass
+col = col + (lerpc(hexc('#5a4a3c'), hexc('#76604a'), smooth(.2, .8, fine + ridge * .3)) - col) * (fblur(glass, 1.5 * K) * .35)[..., None]  # fused glass, soft: dark streaks read as scribbles
 
 # ---- the dusk band and the night face: the wind's work, "the laws of thermodynamics forces hot air to rapidly surge from one
 # end of the world to the other. These intense winds have over time eroded the dark side" (p1): streaks scoured along the wind
@@ -214,7 +214,7 @@ col = col * (1 + (scour - .5) * .22 * dusk)[..., None]
 # ---- light: low relief (the land is carried by its pattern), the scarps the one bold relief; both suns' light, brightest under
 # them; one broad, soft twin glint, broken by the ground's own sheen: the glassy canopies, the panels, the fused glass catch it
 hs = fblur(h, 1.0 * K)
-col *= np.clip(relief(hs, 9 * LIT + 2), .8, 1.2)[..., None]
+col *= np.clip(relief(hs, 14 * LIT + 2), .78, 1.22)[..., None]
 cliff = fblur(scarp_line, .6 * K)
 gy_, gx_ = np.gradient(fblur(step, 1.2 * K))
 face = np.clip((gx_ * .55 + gy_ * .45) * 60 * K, -1, 1)  # which way the cliff faces the light
@@ -245,7 +245,7 @@ hue = (fbm(*S(7), octaves=3) * .9 + facet * .5 + LON / (2 * math.pi) * 3) % 1.0
 spec = np.stack([.5 + .5 * np.cos(2 * math.pi * (hue + o)) for o in (0, .33, .67)], -1) * 255
 pr = np.zeros((H, W, 4))
 pr[..., :3] = spec * .42 + 255 * .58  # pastel: the colors of light, not of paint
-pr[..., 3] = np.clip(oas * smooth(.3, .8, facet) * .55 + farm * .12, 0, 1) * LIT * 255
+pr[..., 3] = np.clip(oas * smooth(.3, .8, facet) * .3 + farm * .08, 0, 1) * LIT * 255
 save('prism.png', pr, 'RGBA')
 gm = smooth(.5, .8, fbm(*S(5), octaves=3) * .5 + .5)  # the window: soft patches that drift over the canopies
 Image.fromarray((gm * 255).astype(np.uint8), 'L').resize((512, 256), Image.BILINEAR).save(os.path.join(P.OUT, 'glintmask.png'))

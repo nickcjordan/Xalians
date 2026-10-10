@@ -46,3 +46,7 @@ The Light world. Built on the shared planetlib and svgkit. The facts and quotes 
 - The amber step of the twin dusk is faint. The blue step reads better.
 - The misfire is visible but modest at 150 px: a bright fleck that moves.
 - At 145 KB the world is close to the 150 KB budget.
+
+## Orchestrator finish (2026-10-10)
+
+Rebuilt on the current kit, then: the fused glass of the blast tracks softened and lightened (dark streaks read as scribbles), the oases and their prismatic shimmer made part of the ground (at their old strength they read as white smudges), a little more mottle and relief so the day face is not out of focus, and the limb darkening circle drawn inside the disc (at the full radius it darkened the air glow into a line; the same fix went into Floria, Krystos, Saiphus and Veridium). Passed validation.
