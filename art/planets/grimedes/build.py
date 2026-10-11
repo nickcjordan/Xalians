@@ -12,14 +12,12 @@ Undergrowth, Ominous Haze"):
 - the haze: the terrain's "Ominous Haze" (data): two layers of violet-grey veils drawn into streaks and filaments by the wind
   and wound by slow eddies, drifting faster than the ground and turned dull rose by the red light; the world's main visible
   material.
-- the battlefield: "Grimedes would come to be the site of the final battle of the End Wars" (p9), "The casualties of the
-  Battle of Grimedes were so high" (p9): one region of the plain still scarred: a few big scorched craters with paler rock thrown
-  out round them in rays, gouges radiating from them, smaller pits, the growth burnt back, mist in the scars.
 - the anomalies: "there were more than several reports of time falling inexplicably out of sync on the planet's surface" (p6),
   Xalians "bending space and time to create self-contained black holes" (p7): now and then the haze is dragged round into a
   lopsided vortex, thinned at its middle, turns and lets go; a window opened onto the same haze drawn at smoothly twisted
   coordinates (eddy.png), timed so each happens while its site faces the viewer.
-- not drawn: the spaceport, observatories and watchers' posts (p3, p4, p10). Lights small enough to be true to them read as beads
+- not drawn: the battlefield of the End Wars' final battle (p9): even enlarged, its craters read only as a few dark spots
+  under the haze, and not at all at map size. The spaceport, observatories and watchers' posts (p3, p4, p10). Lights small enough to be true to them read as beads
   on a planet this size, and the world reads without them.
 
 Run from the repo root after textures.py: python art/planets/grimedes/build.py

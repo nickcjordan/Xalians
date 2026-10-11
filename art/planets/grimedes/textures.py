@@ -53,6 +53,7 @@ bare = fblur(np.maximum(smooth(.8, .94, barefield + (dens - .5) * .1), gaps * .8
 # that little documentation exists" (p9). One wide region of the plain still scarred, in the ground's own rock and light, darker
 # than the plain round it so it reads as a dark scar even small: a few big scorched craters, each in a halo of burnt ground,
 # long gouges radiating from them, smaller pits between, the growth burnt back to rock, and the ground mist lying in the scars.
+BATTLEFIELD = False
 BATTLE = (2.35, .22, .48)  # longitude, latitude, radius of the field (radians)
 br = np.random.default_rng(909)
 field = smooth(BATTLE[2] * 1.15, BATTLE[2] * .45, ang(BATTLE[0], BATTLE[1]) + fbm(*S(5), octaves=3) * .12)  # ragged outline
@@ -123,6 +124,11 @@ rimh = fblur(rimh, 2 * K)
 burn = fblur(np.maximum(burn, torn * .7), 1.1 * K) * smooth(BATTLE[2] * 1.5, BATTLE[2] * .9, ang(BATTLE[0], BATTLE[1]))
 h2 = h * .6 - pit * .16 + rimh * .07  # floors low and rims raised, so the red light finds the rims' sun sides
 ejecta = fblur(ejecta, 1.5 * K)
+# the battlefield is left out (Nick, 2026-10-11): at the planet's size even an enlarged field read only as a few dark spots under
+# the haze, and at map size not at all. Kept here, switched off, in case a closer view ever wants it.
+if not BATTLEFIELD:
+    torn, burn, pit, rimh, ejecta, mistfill, field = (np.zeros_like(h),) * 7
+    h2 = h * .6
 growth = (1 - bare) * (1 - np.clip(torn * .7 + burn * .6 + pit + rimh * .6 + ejecta, 0, 1))  # where the undergrowth still stands
 
 # low fog: the hollows of the plain hold a thin ground mist, and it lies in the battle's scars

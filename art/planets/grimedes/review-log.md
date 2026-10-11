@@ -102,3 +102,7 @@ The night was only part of it: the ground itself was near black, so even the lit
 4. **Limb.** The wash that fades the ground's texture at the edge was the old near-black ground color, now the new mean (#311d22), starting at .82 R.
 
 Check r14: PASS.
+
+## Round 9 (Nick, 2026-10-11: could not find the battlefield at 2:05)
+
+Removed. Even enlarged, the field read only as a few dark spots under the haze at full size and not at all at map size; making it obvious enough to find would make it a decal. The code stays in textures.py behind `BATTLEFIELD = False`; the docstring lists it under "not drawn". Check r15: PASS, 112 KB.
