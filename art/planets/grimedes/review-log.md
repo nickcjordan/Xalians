@@ -75,3 +75,13 @@ Check r8: PASS, 62 animations, 123 KB packaged.
 7. **Undergrowth.** Larger dense clumps (scale 17, domain-warped, 3 octaves) with lit tops (relief k 10), very dark between, and rock in coherent patches at two scales.
 
 Check r9: PASS, 61 animations, 119 KB packaged.
+
+## Round 5 (Nick's review, 2026-10-11)
+
+Nick could not tell what "Red season" did, and with only "Red light and night" shown he saw a red strip down the night side.
+
+1. **Strip.** It was the separate dusk glow. It peaked past the terminator, so on this dim world it was brighter than the lit ground and read as a band. Its 30 alpha levels also drew contour lines. I removed it; the night overlay's dull red fill is the dusk.
+2. **Season.** It swung between 35% and 90% of a weak multiply and could barely be seen. The base light is now a dusty, brownish rose, and the season multiplies a deep blood red over the lit side, from 30% to full and back over 71 s. The haze visibly goes from dusty rose to blood red. It is never gray-white: the 30% floor keeps it rose.
+3. **Toggles.** The season was nested inside the red light group, so it could not be shown alone. The two are now siblings.
+
+Check r10: PASS, 61 animations, 114 KB packaged.

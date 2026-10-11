@@ -5,7 +5,7 @@ Undergrowth, Ominous Haze"):
 - the light: "revolving around a dying brown dwarf star that has cooled so significantly it emits almost no visible light other
   than the shortest bands of infrared radiation, which seasonally dyes Grimedes' sky a deep, bloody red" (p1), and "surrounded in
   a cloak of perpetual night" (p1): a dim red day with a wide soft terminator, a night of dull red dusk in which the haze and the
-  ground are just visible, a deeper red glow along the terminator; the red deepens and eases with the season.
+  ground are just visible; the season swings the light between a dusty rose and a deep blood red.
 - the ground: "What was once nothing but cold, flat rock came to be covered in a layer of thick, stalky undergrowth" (p5);
   "Each and every leaf was colored pitch black" (p5): a flat plain of dense, very dark clumps of growth whose tops catch the red
   light, cold grey rock showing between them in patches, mist lying in the shallow hollows.
@@ -104,15 +104,16 @@ def planet(p, width=None):
     d.append('<clipPath id="%s-wide"><circle cx="%s" cy="%s" r="%s"/></clipPath>' % (p, f(C), f(C), f(R * 1.1)))
     box = 'x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" clip-path="url(#%s-disc)" style="mix-blend-mode:multiply"' % (f(C - 1.12 * R), f(C - 1.12 * R), f(2.24 * R), f(2.24 * R), p)  # clip and blend on the image itself, so the blend is not isolated
     # the dwarf's red light, and the season's deeper red fading in and out over it (blends on the images themselves)
-    season = ('<animate attributeName="opacity" values=".35;.9;.9;.35;.35" keyTimes="0;.3;.5;.8;1" dur="%ss" begin="-%ss" repeatCount="indefinite"'
+    season = ('<animate attributeName="opacity" values=".3;1;1;.3;.3" keyTimes="0;.25;.55;.8;1" dur="%ss" begin="-%ss" repeatCount="indefinite"'
               ' calcMode="spline" keySplines=".4 0 .6 1;.4 0 .6 1;.4 0 .6 1;.4 0 .6 1"/>' % (SEASON, f(SEASON * .2)))
-    o.append('<g class="lyr-sun"><image href="%s" %s/><image class="lyr-season" href="%s" %s opacity=".35">%s</image></g>' % (
+    # siblings, not nested, so each can be shown or hidden alone
+    o.append('<g class="lyr-sun"><image href="%s" %s/></g><g class="lyr-season"><image href="%s" %s opacity=".3">%s</image></g>' % (
         KIT.uri('redlight.png', 'png'), box, KIT.uri('season.png', 'png'), box, season))
     o.append(KIT.haze(p))  # the kit clips it to the disc now
     o.append(KIT.night(p))
     o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
-    # the dusk: a deeper red glow along the terminator, where the dwarf's last light scatters through the haze
-    o.append('<g class="lyr-sun"><image href="%s" x="%s" y="%s" width="%s" height="%s" clip-path="url(#%s-disc)" style="mix-blend-mode:screen"/></g>' % (KIT.uri('dusk.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R), p))  # clipped: over the map's lit background it drew a bright ring
+    # no separate dusk glow: on this dim world any glow past the terminator outshone the lit ground, read as a red strip down the
+    # night side, and its few alpha levels drew contour lines; the night overlay's dull red fill is the dusk
     # the limb: the kit's night overlay reaches a hair past the disc, so no stroke is drawn; the red air outside the disc gives the lit edge
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 

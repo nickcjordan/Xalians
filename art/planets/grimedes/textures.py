@@ -282,18 +282,13 @@ EXT = 1.12  # the red maps cover a little more than the disc, so their edge neve
 xs_, ys_ = ((xs + .5) / NS * 2 - 1) * EXT, ((ys + .5) / NS * 2 - 1) * EXT
 lam_s = xs_ * s_[0] + ys_ * s_[1] + np.sqrt(np.clip(1 - xs_ * xs_ - ys_ * ys_, 0, 1)) * s_[2]
 t = smooth(-.05, .9, lam_s)
-red = lerpc(hexc('#6a1828'), hexc('#ff968c'), t)
+red = lerpc(hexc('#4c2228'), hexc('#d8a49c'), t)  # out of season: the dwarf's dull, brownish light; the season multiplies the blood red in
 out_ = smooth(1.0, 1.1, np.sqrt(xs_ * xs_ + ys_ * ys_))[..., None]  # past the disc it eases to no effect, so it neither darkens space nor ends at an edge
 red = red + (255 - red) * out_
 save('redlight.png', red, 'RGB')
 # the season: the sky dyed deeper red for part of the year, a red multiplied in over the lit side (the build fades it in and out)
 s2 = np.ones((NS, NS, 3)) * 255
-s2 = s2 + (np.array(hexc('#ff8078'), float) - s2) * smooth(-.1, .4, lam_s)[..., None]
+s2 = s2 + (np.array(hexc('#ff5a50'), float) - s2) * smooth(-.15, .3, lam_s)[..., None]  # in season the lit side goes blood red
 s2 = s2 + (255 - s2) * out_
 save('season.png', s2, 'RGB')
-# a deeper red glow along the terminator, where the dwarf's last light is scattered through the haze
-dk = np.zeros((N, N, 4))
-dk[..., :3] = hexc('#5c1018')
-dk[..., 3] = np.exp(-((lam + .08) / .22) ** 2) * (r2 < 1) * .2 * 255
-save('dusk.png', dk, 'RGBA')
 print('ok')
