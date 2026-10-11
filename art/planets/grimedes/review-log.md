@@ -93,3 +93,12 @@ The night hid too much of the world. I lowered the night overlay's strength from
 ## Round 7 (Nick, 2026-10-11: "still too dark")
 
 The night was only part of it: the ground itself was near black, so even the lit side read dark. Growth is now #140b0e to #5a343c (was #070405 to #2e1a20), rock and burnt rock about a third brighter, the light's low end #7a3c44 (was #4c2228), and the night overlay .5 (was .66). The plain's clumps and rock patches now read across the whole disc, night included. Check r12: PASS, 114 KB packaged.
+
+## Round 8 (my four follow-ups, Nick: "fix it all")
+
+1. **Battlefield.** After the brightening it read as a gray smear. The field is now larger (radius .48 rad, craters 1.6x, gouges and pits larger), the burnt floors near black, the thrown-out rock paler and stronger, and the field mostly clear of ground mist. Facing the viewer (t 125) it reads as dark crater bowls with pale ejecta round them, under the haze as well as without it.
+2. **Haze out of season.** It went pale and solid, like pink cotton. The thick haze color is now #c09aa4 (was #dcbcc4), the upper veil #9a8494, and the haze's alpha tops out at .8 (was .9), so out of season it is a muddy see-through mauve and the ground shows through.
+3. **Season.** 293.1 s per cycle (was 71.3): about two of the ground's turns, so it reads as a slow reddening and fading, not a pulse.
+4. **Limb.** The wash that fades the ground's texture at the edge was the old near-black ground color, now the new mean (#311d22), starting at .82 R.
+
+Check r14: PASS.

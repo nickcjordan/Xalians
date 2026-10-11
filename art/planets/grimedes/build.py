@@ -34,7 +34,7 @@ from svgkit import (C, HT, R, TILE_X, TILE_Y, WT, Kit, f, spin, stars, tiles)  #
 
 KIT = Kit(HERE)
 SPIN, MIST, VEIL = 149.3, 103.7, 89.9  # seconds per turn: the ground, the lower haze, the thin upper veil
-SEASON = 71.3  # the red deepening and easing
+SEASON = 293.1  # the red deepening and easing: about two of the ground's turns, so it reads as a season, not a pulse
 VORT = [tuple(float(v) for v in ln.split()) for ln in open(os.path.join(KIT.out, 'vortices.txt')) if ln.strip()]
 VORT_XY = [(lo / (2 * math.pi) * WT, (la / math.pi + .5) * HT, r / math.pi * HT) for lo, la, r in VORT]
 EVENT = 26.0  # seconds a vortex lasts, from the first stir to the last of the unwinding
@@ -85,7 +85,7 @@ def planet(p, width=None):
     d.append('<mask id="%s-holes" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000"><rect x="-4000" y="-1000" width="8000" height="3000" fill="#fff"/>%s</mask>' % (p, ''.join(holes)))
     d.append('<radialGradient id="%s-limbfade" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".84" stop-color="#fff"/><stop offset=".95" stop-color="#000"/></radialGradient>' % (p, f(C), f(C), f(R)))
     d.append('<mask id="%s-lf" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbfade)"/></mask>' % (p, f(C), f(C), f(R), p))
-    d.append('<radialGradient id="%s-glimb" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".85" stop-color="#160c10" stop-opacity="0"/><stop offset=".96" stop-color="#160c10" stop-opacity=".75"/><stop offset="1" stop-color="#160c10" stop-opacity=".8"/></radialGradient>' % (p, f(C), f(C), f(R)))
+    d.append('<radialGradient id="%s-glimb" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".82" stop-color="#311d22" stop-opacity="0"/><stop offset=".96" stop-color="#311d22" stop-opacity=".8"/><stop offset="1" stop-color="#311d22" stop-opacity=".85"/></radialGradient>' % (p, f(C), f(C), f(R)))
     d.append('<radialGradient id="%s-hlg" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".85" stop-color="#fff"/><stop offset=".95" stop-color="#4a4a4a"/><stop offset="1" stop-color="#3a3a3a"/></radialGradient>' % (p, f(C), f(C), f(R)))
     d.append('<mask id="%s-hazelimb" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-hlg)"/></mask>' % (p, f(C), f(C), f(R + 2), p))
 
