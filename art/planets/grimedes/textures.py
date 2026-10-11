@@ -128,10 +128,10 @@ growth = (1 - bare) * (1 - np.clip(torn * .7 + burn * .6 + pit + rimh * .6 + eje
 fog = smooth(.36, .12, fblur(h, 4 * K)) * (.5 + .5 * (fbm(*S(11), octaves=3) * .5 + .5))
 fog = np.maximum(fog, fblur(mistfill * (.6 + .4 * (fbm(*S(20), octaves=3) * .5 + .5)), 1.5 * K) * .85)  # some scars half filled with mist, some clear
 
-ug = lerpc(hexc('#070405'), hexc('#2e1a20'), np.clip(clump ** 1.4 * .8 + dens * .2, 0, 1))  # pitch-black growth, its clumps' tops a little lit
+ug = lerpc(hexc('#140b0e'), hexc('#5a343c'), np.clip(clump ** 1.4 * .8 + dens * .2, 0, 1))  # pitch-black growth, its clumps' tops a little lit
 ug = ug * (1 - (field * .45)[..., None])  # burnt and thin over the battlefield
-rock = lerpc(hexc('#4a4450'), hexc('#625c6a'), np.clip(fbm(*S(24), octaves=3) * .6 + .5, 0, 1))  # cold grey rock
-scorched = lerpc(hexc('#151012'), hexc('#2a2226'), np.clip(fbm(*S(30), octaves=3) * .6 + .5, 0, 1))  # burnt rock
+rock = lerpc(hexc('#625a68'), hexc('#847c8e'), np.clip(fbm(*S(24), octaves=3) * .6 + .5, 0, 1))  # cold grey rock
+scorched = lerpc(hexc('#221a1d'), hexc('#3c3236'), np.clip(fbm(*S(30), octaves=3) * .6 + .5, 0, 1))  # burnt rock
 ground = rock + (scorched - rock) * np.clip(burn * .95 + torn * .6 + pit, 0, 1)[..., None]
 ground = ground + (lerpc(hexc('#5a5460'), hexc('#7a7282'), np.clip(fbm(*S(36), octaves=2) * .6 + .5, 0, 1)) - ground) * (ejecta * .8)[..., None]
 ground = ground * (1 - (pit * .28)[..., None])  # the floors a little darker than the burnt ground, never black
@@ -266,7 +266,7 @@ lens()
 # a dying brown dwarf: almost no visible light, "the shortest bands of infrared radiation, which seasonally dyes Grimedes' sky a
 # deep, bloody red" (p1). A dim, red day with a wide soft terminator; the build multiplies a red light into it.
 SUN = (-.8, -.36, .48)
-sun(direction=SUN, soft=(.12, .7), night_color='#0c0306', night_alpha=.66, eased=True)  # perpetual dusk: the night keeps a dull red fill, the haze and ground just visible
+sun(direction=SUN, soft=(.12, .7), night_color='#0c0306', night_alpha=.5, eased=True)  # perpetual dusk: the night keeps a dull red fill, the haze and ground just visible
 N = 512
 yy, xx = np.mgrid[0:N, 0:N]
 xn, yn = (xx + .5) / N * 2 - 1, (yy + .5) / N * 2 - 1
@@ -282,7 +282,7 @@ EXT = 1.12  # the red maps cover a little more than the disc, so their edge neve
 xs_, ys_ = ((xs + .5) / NS * 2 - 1) * EXT, ((ys + .5) / NS * 2 - 1) * EXT
 lam_s = xs_ * s_[0] + ys_ * s_[1] + np.sqrt(np.clip(1 - xs_ * xs_ - ys_ * ys_, 0, 1)) * s_[2]
 t = smooth(-.05, .9, lam_s)
-red = lerpc(hexc('#4c2228'), hexc('#d8a49c'), t)  # out of season: the dwarf's dull, brownish light; the season multiplies the blood red in
+red = lerpc(hexc('#7a3c44'), hexc('#e8b4ac'), t)  # out of season: the dwarf's dull, brownish light; the season multiplies the blood red in
 out_ = smooth(1.0, 1.1, np.sqrt(xs_ * xs_ + ys_ * ys_))[..., None]  # past the disc it eases to no effect, so it neither darkens space nor ends at an edge
 red = red + (255 - red) * out_
 save('redlight.png', red, 'RGB')

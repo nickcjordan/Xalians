@@ -89,3 +89,7 @@ Check r10: PASS, 61 animations, 114 KB packaged.
 ## Round 6 (Nick, 2026-10-11)
 
 The night hid too much of the world. I lowered the night overlay's strength from .86 to .66 (same dull red color). The haze and the clumps of growth now read across the night side while it stays clearly night. Check r11: PASS, 113 KB packaged.
+
+## Round 7 (Nick, 2026-10-11: "still too dark")
+
+The night was only part of it: the ground itself was near black, so even the lit side read dark. Growth is now #140b0e to #5a343c (was #070405 to #2e1a20), rock and burnt rock about a third brighter, the light's low end #7a3c44 (was #4c2228), and the night overlay .5 (was .66). The plain's clumps and rock patches now read across the whole disc, night included. Check r12: PASS, 114 KB packaged.
