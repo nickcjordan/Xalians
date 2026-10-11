@@ -266,7 +266,7 @@ lens()
 # a dying brown dwarf: almost no visible light, "the shortest bands of infrared radiation, which seasonally dyes Grimedes' sky a
 # deep, bloody red" (p1). A dim, red day with a wide soft terminator; the build multiplies a red light into it.
 SUN = (-.8, -.36, .48)
-sun(direction=SUN, soft=(.12, .7), night_color='#0c0306', night_alpha=.86, eased=True)  # perpetual dusk: the night keeps a dull red fill, the haze and ground just visible
+sun(direction=SUN, soft=(.12, .7), night_color='#0c0306', night_alpha=.66, eased=True)  # perpetual dusk: the night keeps a dull red fill, the haze and ground just visible
 N = 512
 yy, xx = np.mgrid[0:N, 0:N]
 xn, yn = (xx + .5) / N * 2 - 1, (yy + .5) / N * 2 - 1

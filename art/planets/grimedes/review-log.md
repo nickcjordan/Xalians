@@ -85,3 +85,7 @@ Nick could not tell what "Red season" did, and with only "Red light and night" s
 3. **Toggles.** The season was nested inside the red light group, so it could not be shown alone. The two are now siblings.
 
 Check r10: PASS, 61 animations, 114 KB packaged.
+
+## Round 6 (Nick, 2026-10-11)
+
+The night hid too much of the world. I lowered the night overlay's strength from .86 to .66 (same dull red color). The haze and the clumps of growth now read across the night side while it stays clearly night. Check r11: PASS, 113 KB packaged.
