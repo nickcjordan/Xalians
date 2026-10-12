@@ -10,7 +10,7 @@ It reads art/planets/<world>/planet.svg and demo.html (build them first) and wri
 and checks, failing loudly:
   - every <animate>/<animateTransform>: keyTimes start at 0, end at 1, never decrease, count matches values; keySplines count
   - no duplicate ids; no id in the kit's reserved set used by the world
-  - packaged size for this world alone (markup gzipped + its own pictures) at most 150 KB
+  - packaged size for this world as the map serves it (markup gzipped + the pictures no other world shares) at most 150 KB
   - demo page: no console errors, no sideways scroll at either width
 """
 import argparse
@@ -114,13 +114,15 @@ with tempfile.TemporaryDirectory() as td:
         notes.append('on the map at 300 px: ring just outside the disc %s vs background %s' % (ring.round(0).tolist(), out.round(0).tolist()))
         om.resize((600, 600), Image.NEAREST).save(prefix + '-onmap.png')
 
-# ---- packaged size, this world alone
+# ---- packaged size, counted as the map serves it: every world packaged together, so the pictures several worlds share (the lens
+# maps) are counted once for all of them and not against this one. Packaged alone, a world was charged for the shared pictures too.
 with tempfile.TemporaryDirectory() as td:
-    env = dict(os.environ, PLANET_WORLDS=a.world, PLANET_DIST=td)
+    env = dict(os.environ, PLANET_DIST=td)
+    env.pop('PLANET_WORLDS', None)
     r = subprocess.run([sys.executable, os.path.join(PLANETS, 'package.py')], capture_output=True, text=True, cwd=ROOT, env=env)
     try:
         sz = json.load(open(os.path.join(td, 'sizes.json')))
-        wd = sz['worlds'][0]
+        wd = next(x for x in sz['worlds'] if x['name'] == a.world)
         kb = (wd['svg_gz'] + wd['own']) / 1024
         notes.append('packaged: markup %.0f KB gz + pictures %.0f KB = %.0f KB (budget %d)' % (wd['svg_gz'] / 1024, wd['own'] / 1024, kb, BUDGET_KB))
         if kb > BUDGET_KB:

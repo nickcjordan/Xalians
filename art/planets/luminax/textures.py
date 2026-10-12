@@ -312,7 +312,7 @@ dA, dB = smooth(-.1, .42, la_), smooth(-.1, .42, lb_)
 day = np.clip((dA + dB) * .62, 0, 1)
 dark = np.zeros((N_, N_, 4))
 dark[..., :3] = hexc('#04050e')
-dark[..., 3] = (1 - day) * (.9 + .1 * smooth(.95, .99, np.sqrt(r2))) * smooth(1.0 + 1 / 256, .9938, np.sqrt(r2)) * 255  # deepening to full at the night limb, where the lens squeezes the lit ground's last pixels into a pale line  # as the kit's sun(): the night stops at the disc's edge
+dark[..., 3] = (1 - day) * (.9 + .1 * smooth(.95, .99, np.sqrt(r2))) * smooth(1.0 + 2 / 256, 1.0, np.sqrt(r2)) * 255  # deepening to full at the night limb, where the lens squeezes the lit ground's last pixels into a pale line  # as the kit's sun(): the night stops at the disc's edge
 save('night.png', dark, 'RGBA')
 nm = np.zeros((N_, N_, 4))
 nm[..., :3] = 255

@@ -274,7 +274,7 @@ if want('sun'):
     N = P.N
     dark = np.zeros((N, N, 4))
     dark[..., :3] = lerpc(hexc('#05040a'), hexc('#3a1606'), smooth(.0, .6, bonly) * (1 - dayA))
-    dark[..., 3] = (1 - lit) * .95 * smooth(1.0 + 1 / 256, .9938, np.sqrt(r2)) * 255
+    dark[..., 3] = (1 - lit) * .95 * smooth(1.0 + 2 / 256, 1.0, np.sqrt(r2)) * 255
     save('night.png', dark, 'RGBA')
     nm = np.zeros((N, N, 4))
     nm[..., :3] = 255
