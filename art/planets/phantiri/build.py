@@ -10,14 +10,13 @@ What is drawn, from the history (packages/content/json/planets.json, Phantiri) a
   (p13): near-black tar, browner over the shallows, with an oily sheen where the sun glints on it.
 - the haze: "fog-covered" (p13), "Thick Haze" (data): banks of pale lilac fog drawn out along the wind, blowing faster than the
   ground, over a world seen through a thick, pale atmosphere.
-- the ghosts: "ghost-like Xalians formed of spectral energy, with no corporeal bodies to speak of" (p14), the Generator
-  "breathing life into the land of the dead" (p14): on the night side, a faint, diffuse violet and cold cyan glow lying in the fog,
-  gathering and thinning as it drifts.
 - the moon's weapon: "an unknown energy source erupted from its nearby ... moon" (p12); "whatever weapon had killed off the
   Phantiri had been re-activated, and all life that now entered the system would become its target" (p12); "the unknown weapon that
   is eradicating life on Phantiri" (p14); "its relentless assault" (p15). Never explained: now and then, while the face is toward
   the viewer, a pale band of cold light passes across the planet from out of the dark, lighting the fog and the ground under it,
   night side included, then is gone. It is the planet's own ground and fog seen under that light, revealed by a moving window.
+
+Not drawn: the ghosts (p14). A faint glow in the night side's fog read as a defect in the night, not as anything living.
 
 Run from the repo root after textures.py: python art/planets/phantiri/build.py
 """
@@ -116,13 +115,6 @@ def planet(p, width=None):
     d.append(KIT.map_image(p, 'fogbank', 'fog.png', 80, width))  # not 'haze': the kit's limb gradient has that id
     d.append(KIT.map_image(p, 'oil', 'sheen.png', 70, small=True))
     d.append(KIT.map_image(p, 'fogshade', 'fogshade.png', 70, small=True))
-    d.append(KIT.map_image(p, 'ghost', 'spectral.png', 78, width, 1.3 if small else 1.0))
-    # the ghosts' patches: a slow mask drifting against the fog, so the glow gathers and thins in different places
-    gp = KIT.uri('glowpatch.png', 'webp', 75, 512, True)
-    e = WT * 2 / 512
-    d.append('<mask id="%s-gp" maskUnits="userSpaceOnUse" x="-6000" y="-1000" width="12000" height="3000"><g>%s<animateTransform attributeName="transform" type="translate" values="0 0;%s 0" dur="%ss" repeatCount="indefinite"/></g></mask>' % (
-        p, ''.join('<image href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"/>' % (gp, f(x - e), f(TILE_Y), f(WT + 2 * e), f(HT)) for x in TILE_X + [TILE_X[-1] + WT]),
-        f(-WT), f(DRIFT)))
     # the sun's glint on the tar: where the surface faces halfway between the sun and the viewer
     hx, hy, hz = SUN[0], SUN[1], SUN[2] + 1
     n = (hx * hx + hy * hy + hz * hz) ** .5
@@ -166,12 +158,8 @@ def planet(p, width=None):
     o.append(KIT.haze(p))
     o.append(KIT.night(p))
     o.append('<g mask="url(#%s-sa)">%s</g>' % (p, KIT.air_rim(p)))  # above the disc's layers
-    # the ghosts' light, night side only, faded before the limb
-    o.append('<g class="lyr-ghost" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
-        p, p, KIT.lensed(p, spin('<g mask="url(#%s-gp)">%s</g>' % (p, tiles(p, 'ghost')), FOG)
-                    )))
-    # behind the moon's light, the ghost light flares and settles (a band lagging the light, in screen space)
-    o.append('<g class="lyr-ghost" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)"><g mask="url(#%s-tw)">%s</g></g></g>' % (p, p, p, KIT.lensed(p, spin(tiles(p, 'ghost'), FOG))))
+    # the ghosts' light is left out (Nick, 2026-10-12): a diffuse glow in the night side's fog read as a defect in the night
+    # overlay, not as anything living. spectral.png and the glow-patch mask are still made by textures.py.
     # the moon's light passing over: the planet's own ground and fog under a cold light, seen through a moving window
     # no colour of its own: the ground and fog screened over themselves, faintly cooled toward the haze, so bright fog tops and land
     # brighten strongly and dark tar barely at all

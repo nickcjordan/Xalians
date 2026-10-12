@@ -167,3 +167,7 @@ Still weak:
 2. **Moon's light as a stripe.** Its leading edge was crisp, so it read as a stripe across the planet. Its blur went from 4 to 11 (the trailing glow 14 to 18) and its strength from .6 to .45: a soft pass of cold light.
 
 Check r22: PASS, 128 KB packaged. Seen but not changed: a faint hairline at the night limb (about 3 levels brighter than just inside), from the kit's night overlay fading over the disc's last half unit; it is a kit-wide fix that means re-running every world's textures, so it waits for the end of the review.
+
+## Round 7 (Nick, 2026-10-12)
+
+The ghost light on the night side "looks more like a defect in the dark side overlay". Removed, with its pictures (130 to 98 KB packaged); the docstring lists the ghosts under "not drawn". Check r23: PASS.

@@ -51,14 +51,13 @@ section { margin-top: 56px; }
 <div class="wrap">
   <p class="kicker">Living planet &middot; Ghost world</p>
   <h1>Phantiri</h1>
-  <p class="lede">The tombworld, drawn as an animated SVG from its history: a pale rocky giant under the bone-and-ash Dreadscape, shallow tarry seas with an oily sheen, thick fog blowing faster than the ground, a faint ghost glow on the night side, and now and then a band of cold light from the moon passing across the face.</p>
+  <p class="lede">The tombworld, drawn as an animated SVG from its history: a pale rocky giant under the bone-and-ash Dreadscape, shallow tarry seas with an oily sheen, thick fog blowing faster than the ground, and now and then a band of cold light from the moon passing across the face.</p>
   <div class="stage">
     %(BIG)s
     <p class="motion-note">Your system asks for reduced motion, so it starts paused. Press Play to watch it turn.</p>
     <div class="controls" role="group" aria-label="Layers and playback">
       <label><input type="checkbox" id="l-fog" data-l="fog" checked>Fog</label>
       <label><input type="checkbox" id="l-sheen" data-l="sheen" checked>Tar sheen</label>
-      <label><input type="checkbox" id="l-ghost" data-l="ghost" checked>Ghost light</label>
       <label><input type="checkbox" id="l-sweep" data-l="sweep" checked>Moon's light</label>
       <label><input type="checkbox" id="l-sun" data-l="sun" checked>Night side</label>
       <label><input type="checkbox" id="l-air" data-l="air" checked>Atmosphere</label>
