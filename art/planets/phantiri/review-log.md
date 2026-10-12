@@ -171,3 +171,7 @@ Check r22: PASS, 128 KB packaged. Seen but not changed: a faint hairline at the 
 ## Round 7 (Nick, 2026-10-12)
 
 The ghost light on the night side "looks more like a defect in the dark side overlay". Removed, with its pictures (130 to 98 KB packaged); the docstring lists the ghosts under "not drawn". Check r23: PASS.
+
+## Round 8 (Nick, 2026-10-12)
+
+The moon's light: Nick asked what the sweeping glow was, and ruled that the planet is a demonstration, so the event must either read plainly or go (making it rare would mean no one sees it). With no source in the frame it read as a lighting effect, and the history keeps the weapon unexplained, so drawing an obvious weapon would invent canon. Removed, along with its demo cards. Phantiri is now the fog-covered Dreadscape over tar seas, turning. Check r24: PASS, 95 KB packaged, 4 animations.

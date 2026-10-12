@@ -10,13 +10,8 @@ What is drawn, from the history (packages/content/json/planets.json, Phantiri) a
   (p13): near-black tar, browner over the shallows, with an oily sheen where the sun glints on it.
 - the haze: "fog-covered" (p13), "Thick Haze" (data): banks of pale lilac fog drawn out along the wind, blowing faster than the
   ground, over a world seen through a thick, pale atmosphere.
-- the moon's weapon: "an unknown energy source erupted from its nearby ... moon" (p12); "whatever weapon had killed off the
-  Phantiri had been re-activated, and all life that now entered the system would become its target" (p12); "the unknown weapon that
-  is eradicating life on Phantiri" (p14); "its relentless assault" (p15). Never explained: now and then, while the face is toward
-  the viewer, a pale band of cold light passes across the planet from out of the dark, lighting the fog and the ground under it,
-  night side included, then is gone. It is the planet's own ground and fog seen under that light, revealed by a moving window.
-
-Not drawn: the ghosts (p14). A faint glow in the night side's fog read as a defect in the night, not as anything living.
+Not drawn: the ghosts (p14): a faint glow in the night side's fog read as a defect in the night, not as anything living. The moon's
+weapon (p12, p14, p15): with no source in the frame, a band of light crossing the planet read as a lighting effect, not a weapon.
 
 Run from the repo root after textures.py: python art/planets/phantiri/build.py
 """
@@ -135,16 +130,6 @@ def planet(p, width=None):
     d.append('<linearGradient id="%s-sag" gradientUnits="userSpaceOnUse" x1="%s" y1="%s" x2="%s" y2="%s"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' % (
         p, f(C + ux * R), f(C + uy * R), f(C - ux * .25 * R), f(C - uy * .25 * R)))
     d.append('<mask id="%s-sa" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><rect width="600" height="600" fill="url(#%s-sag)"/></mask>' % (p, p))
-    # the moon's light
-    # a narrow bright core, sharper at its leading edge and softer behind
-    for mid, lag, prof, ops in (('sw', 0, [(-.015, '.85', 8), (0, '1', 10), (.04, '.9', 16), (.09, '.7', 22), (.15, '.5', 28), (.22, '.3', 32), (.3, '.15', 36)],
-                                 [(0, '0'), (2, '1'), (14.5, '1'), (18, '0')]),
-                                ('tw', .12, [(0, '.5', 30), (.07, '.5', 36), (.14, '.4', 44), (.22, '.25', 50)],
-                                 [(1, '0'), (4, '.7'), (15, '.5'), (18, '0')])):
-        cd, mk = band_mask(p, mid, lag, prof, ops, SWEEP_AT, 11 if mid == 'sw' else 18)  # soft: a crisp leading edge read as a stripe on the planet
-        d.append(cd)
-        d.append(mk)
-
     o = []
     # the kit's air rim, held to the sun side along this world's own sun axis: its faint night-side remainder read as a second ring
     # just outside the night limb
@@ -160,12 +145,8 @@ def planet(p, width=None):
     o.append('<g mask="url(#%s-sa)">%s</g>' % (p, KIT.air_rim(p)))  # above the disc's layers
     # the ghosts' light is left out (Nick, 2026-10-12): a diffuse glow in the night side's fog read as a defect in the night
     # overlay, not as anything living. spectral.png and the glow-patch mask are still made by textures.py.
-    # the moon's light passing over: the planet's own ground and fog under a cold light, seen through a moving window
-    # no colour of its own: the ground and fog screened over themselves, faintly cooled toward the haze, so bright fog tops and land
-    # brighten strongly and dark tar barely at all
-    lit = (spin(tiles(p, 'ground'), SPIN) + spin(tiles(p, 'fogbank'), FOG) + '<rect x="-2000" y="-2000" width="4600" height="4600" fill="#b8c4dc" style="mix-blend-mode:multiply"/>')
-    # faded before the limb, where the lens squeezes the band's ends into a bright wedge at the poles
-    o.append('<g class="lyr-sweep" style="mix-blend-mode:screen" opacity=".45" mask="url(#%s-lf)"><g mask="url(#%s-sw)">%s</g></g>' % (p, p, KIT.lensed(p, lit)))
+    # the moon's light is left out (Nick, 2026-10-12): with no source in the frame a band of light crossing the planet read as a
+    # lighting effect, not a weapon, and the history keeps the weapon unexplained. band_mask() stays above, unused.
     # the limb: no bright line on a world this hazy, and no dark stroke (the kit's night overlay fades across the disc's last pixel)
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 

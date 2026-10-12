@@ -51,14 +51,13 @@ section { margin-top: 56px; }
 <div class="wrap">
   <p class="kicker">Living planet &middot; Ghost world</p>
   <h1>Phantiri</h1>
-  <p class="lede">The tombworld, drawn as an animated SVG from its history: a pale rocky giant under the bone-and-ash Dreadscape, shallow tarry seas with an oily sheen, thick fog blowing faster than the ground, and now and then a band of cold light from the moon passing across the face.</p>
+  <p class="lede">The tombworld, drawn as an animated SVG from its history: a pale rocky giant under the bone-and-ash Dreadscape, shallow tarry seas with an oily sheen, thick fog blowing faster than the ground.</p>
   <div class="stage">
     %(BIG)s
     <p class="motion-note">Your system asks for reduced motion, so it starts paused. Press Play to watch it turn.</p>
     <div class="controls" role="group" aria-label="Layers and playback">
       <label><input type="checkbox" id="l-fog" data-l="fog" checked>Fog</label>
       <label><input type="checkbox" id="l-sheen" data-l="sheen" checked>Tar sheen</label>
-      <label><input type="checkbox" id="l-sweep" data-l="sweep" checked>Moon's light</label>
       <label><input type="checkbox" id="l-sun" data-l="sun" checked>Night side</label>
       <label><input type="checkbox" id="l-air" data-l="air" checked>Atmosphere</label>
       <button type="button" id="pause" aria-pressed="false">Pause</button>
@@ -83,14 +82,12 @@ section { margin-top: 56px; }
       <div><b>The Dreadscape</b><p><q>The piled remains of Xalians so thick their bodies have formed islands of corpses covered in macabre forests of splayed limbs.</q> The land lies under a pale bone-and-ash blanket, browner where it is old, with a dark bristling grain in patches; bare rock shows only on cliffs and crags.</p></div>
       <div><b>Tarry seas</b><p><q>Deep, tarry oceans formed from the fluids that eek out from the ever-compressing layers of a planetwide mass grave.</q> Near-black tar, browner over the shallows, with an oily sheen where the sun glints on it.</p></div>
       <div><b>Fog</b><p><q>Fog-covered</q> under a <q>Thick Haze</q>: banks of pale lilac fog drawn out along the wind and curled by slow eddies, blowing faster than the ground, and a pale, thick air at the limb.</p></div>
-      <div><b>Ghost light</b><p><q>Ghost-like Xalians formed of spectral energy, with no corporeal bodies to speak of.</q> On the night side, a faint violet and cold cyan glow lies in the fog, gathering and thinning as it drifts.</p></div>
-      <div><b>The moon's light</b><p><q>An unknown energy source erupted from its nearby ... moon</q>, and the weapon <q>is eradicating life on Phantiri</q> still. About once a minute a band of cold light passes across the face from out of the dark, lighting the ground and fog beneath it, and the ghost light flares in its wake. What it is, the planet does not say.</p></div>
     </div>
   </section>
 
   <section class="notes">
     <h2>How it is made</h2>
-    <p>Built on the same engine as Zolton, Magmuth and Saiphus: flat maps generated from noise slide behind a lens that bends them into a turning globe. The ground and the fog turn at their own speeds; the moon's light is the planet's own ground and fog seen through a moving window, so the lens curves it with the sphere.</p>
+    <p>Built on the same engine as Zolton, Magmuth and Saiphus: flat maps generated from noise slide behind a lens that bends them into a turning globe. The ground and the fog turn at their own speeds.</p>
   </section>
 </div>
 <script>
