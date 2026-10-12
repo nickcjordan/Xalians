@@ -58,7 +58,7 @@ pits = fblur(np.isin(lab, np.nonzero(sizes < 400 * K * K)[0] + 1).astype(np.floa
 bs = bs + pits * np.clip(SEA + .02 - bs, 0, None)  # tiny lakes filled
 gb = np.gradient(bs)
 gm = float(np.median(np.hypot(gb[0], gb[1])[np.abs(bs - SEA) < .01]))
-shore = smooth(SEA - 1.3 * gm, SEA + 1.3 * gm, bs)  # sea and land blend over about 2.5 map pixels: no die-cut edge
+shore = smooth(SEA - 3.5 * gm, SEA + 3.5 * gm, bs)  # sea and land blend over about 7 map pixels: a crisp coast read as a cut-out on the globe
 e = np.clip((bs - SEA) / (1 - SEA), 0, 1)
 
 # the wind's coordinates: a few broad eddies, so the streaks of ash curve across a continent
@@ -100,7 +100,7 @@ land = land + (lerpc(hexc('#9d9585'), hexc('#b1a896'), mott * .5 + .5) - land) *
 rockl = np.clip(smooth(.45, .8, chain) * .6 + cliff * .5, 0, 1) * smooth(.02, .1, e)
 land = land + (lerpc(hexc('#3c3836'), hexc('#4c4642'), mott * .5 + .5) - land) * (rockl * .7)[..., None]  # darker rock on ridges and scarps
 land = land * (1 - (fblur(vall.astype(np.float32), 2.5 * K) * .14) * smooth(.03, .15, e))[..., None]  # faint tonal channels down the valleys
-land = land * (1 - smooth(.09, .0, e + fbm(*S(14), octaves=3) * .03) * .12)[..., None]  # wet ground just inside the coast: a wide, soft tone
+land = land * (1 - smooth(.2, .0, e + fbm(*S(14), octaves=3) * .05) * .3)[..., None]  # tar-soaked ground inside the coast: a wide, soft darkening, so the land grades into the sea instead of ending at a pale edge
 
 # the deepest piles: one or two large regions where the pattern is strongest, findable at map size: bleached bone-white patches
 # in long drifts and grey ash fields between them, all streaky
@@ -125,6 +125,7 @@ dcol = lerpc(hexc('#6e6b68'), hexc('#83807c'), mott * .5 + .5)  # grey ash field
 dcol = dcol + (lerpc(hexc('#c8c1b2'), hexc('#d6d0c2'), mott * .5 + .5) - dcol) * bonew[..., None]  # bleached bone in drifts
 land = land + (dcol - land) * (dread * .92)[..., None]
 land = land * fshade(h, 22, .8, 1.25)[..., None]  # subtle, except the scarps and cliffs, lit on one side
+land = land * .9  # a little less bright against the tar
 
 # ---- the seas: "deep, tarry oceans formed from the fluids that eek out from the ever-compressing layers of a planetwide mass grave"
 # (p13), and "Shallow Oceans" (data): dark grey-violet tar with slow slicks and depth; at the shore a few pixels of tar flats and
@@ -137,14 +138,18 @@ slick2 = fbm(sx * 7 + 2, sy * 7, sz * 20, octaves=4) * .5 + .5
 deepv = smooth(.0, .4, depth + fbm(*S(3), octaves=3) * .08)
 sea = lerpc(hexc('#2e2a34'), hexc('#18161d'), deepv)  # tar: dark grey-violet, darker where deep
 sea = sea * (1 + (smooth(.3, .8, slick) - .5) * .22 + (smooth(.55, .8, slick2) - .5) * .12)[..., None]  # slicks
-flats = smooth(.025, .0, depth + fbm(*S(30), octaves=2) * .008)
+flats = smooth(.07, .0, depth + fbm(*S(30), octaves=2) * .015)
 sea = sea + (lerpc(hexc('#3e3833'), hexc('#48413a'), slick) - sea) * (flats * .7)[..., None]  # shallows and tar flats, grading into the shore
 col = sea * (1 - shore[..., None]) + land * shore[..., None]
+# soften everything that changes at the coast (tone, relief light, cliff rock) over a band either side of it: even blended over
+# a few pixels, a pale land against dark tar read as a cut-out with a lit rim
+cb = fblur(smooth(.06, .0, np.abs(bs - SEA) / (1 - SEA)).astype(np.float32), 2 * K)
+col = col + (np.stack([fblur(col[..., i].astype(np.float32), 3 * K) for i in range(3)], -1) - col) * np.clip(cb * 1.4, 0, 1)[..., None]
 # low fog that keeps to the ground: lying in valleys and lowlands, and across the coasts in places, hiding stretches of them
 X, Y, Z = S(9)
 mn = fbm(X + w2, Y, Z, octaves=4) * .5 + .5
 coastz = smooth(.05, .0, np.abs(bs - SEA) / (1 - SEA) * 1.0)  # low ground either side of the shoreline, from the height, not the mask
-mist = (vall * smooth(.03, .15, e) * .4 + coastz * smooth(.45, .62, mn) * .75) * smooth(.3, .7, mn)
+mist = (vall * smooth(.03, .15, e) * .4 + coastz * smooth(.5, .7, mn) * .25) * smooth(.3, .7, mn)  # little mist along the coasts: following every shoreline it drew a pale halo round each island
 mist = fblur(mist.astype(np.float32), 4 * K)
 col = col + (lerpc(hexc('#8a8598'), hexc('#a29db0'), mn) - col) * (np.clip(mist, 0, .65))[..., None]
 col += (fbm(*S(60), octaves=2) * 2)[..., None]

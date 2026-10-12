@@ -160,3 +160,10 @@ Still weak:
 - The land interior is soft.
 - On the day side the band is only a mild brightening.
 - A very faint light hairline remains on the night limb at 3x brightness.
+
+## Round 6 (my pass before Nick's review, 2026-10-12)
+
+1. **Islands as cut-outs.** The pale Dreadscape against the dark tar had a crisp coast and a pale halo of coastal mist, so each island read as a paper cut-out. The shore blend is wider (about 7 map pixels, was 2.5), the land darkens toward the coast where it is tar-soaked, the tar flats are wider, the coastal mist is mostly gone (valley mist stays), everything that changes at the coast (tone, relief light, cliff rock) is softened over a band either side of it, and the land is 10% less bright. The land now grades into the sea.
+2. **Moon's light as a stripe.** Its leading edge was crisp, so it read as a stripe across the planet. Its blur went from 4 to 11 (the trailing glow 14 to 18) and its strength from .6 to .45: a soft pass of cold light.
+
+Check r22: PASS, 128 KB packaged. Seen but not changed: a faint hairline at the night limb (about 3 levels brighter than just inside), from the kit's night overlay fading over the disc's last half unit; it is a kit-wide fix that means re-running every world's textures, so it waits for the end of the review.

@@ -149,7 +149,7 @@ def planet(p, width=None):
                                  [(0, '0'), (2, '1'), (14.5, '1'), (18, '0')]),
                                 ('tw', .12, [(0, '.5', 30), (.07, '.5', 36), (.14, '.4', 44), (.22, '.25', 50)],
                                  [(1, '0'), (4, '.7'), (15, '.5'), (18, '0')])):
-        cd, mk = band_mask(p, mid, lag, prof, ops, SWEEP_AT, 4 if mid == 'sw' else 14)
+        cd, mk = band_mask(p, mid, lag, prof, ops, SWEEP_AT, 11 if mid == 'sw' else 18)  # soft: a crisp leading edge read as a stripe on the planet
         d.append(cd)
         d.append(mk)
 
@@ -177,7 +177,7 @@ def planet(p, width=None):
     # brighten strongly and dark tar barely at all
     lit = (spin(tiles(p, 'ground'), SPIN) + spin(tiles(p, 'fogbank'), FOG) + '<rect x="-2000" y="-2000" width="4600" height="4600" fill="#b8c4dc" style="mix-blend-mode:multiply"/>')
     # faded before the limb, where the lens squeezes the band's ends into a bright wedge at the poles
-    o.append('<g class="lyr-sweep" style="mix-blend-mode:screen" opacity=".6" mask="url(#%s-lf)"><g mask="url(#%s-sw)">%s</g></g>' % (p, p, KIT.lensed(p, lit)))
+    o.append('<g class="lyr-sweep" style="mix-blend-mode:screen" opacity=".45" mask="url(#%s-lf)"><g mask="url(#%s-sw)">%s</g></g>' % (p, p, KIT.lensed(p, lit)))
     # the limb: no bright line on a world this hazy, and no dark stroke (the kit's night overlay fades across the disc's last pixel)
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 
