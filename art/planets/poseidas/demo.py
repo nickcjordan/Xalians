@@ -51,7 +51,7 @@ section { margin-top: 56px; }
 <div class="wrap">
   <p class="kicker">Living planet &middot; the water world</p>
   <h1>Poseidas</h1>
-  <p class="lede">The drowned world, drawn as an animated SVG from its history: a deep ocean over sunken continents with a scarce dotting of sandy islands, the planktonic soup tinting the water along its currents, storm cloud and hurricanes blowing over it, the sun glinting on the sea, now and then an algae bloom spreading through the eddies, and by night the faint light of the cities under the water.</p>
+  <p class="lede">The drowned world, drawn as an animated SVG from its history: a deep ocean over sunken continents with a scarce dotting of sandy islands, the planktonic soup tinting the water along its currents, storm cloud and hurricanes blowing over it, the sun glinting on the sea and now and then an algae bloom spreading through the eddies.</p>
   <div class="stage">
     %(BIG)s
     <p class="motion-note">Your system asks for reduced motion, so it starts paused. Press Play to watch it turn.</p>
@@ -59,7 +59,6 @@ section { margin-top: 56px; }
       <label><input type="checkbox" id="l-clouds" data-l="clouds" checked>Storm cloud</label>
       <label><input type="checkbox" id="l-bloom" data-l="bloom" checked>Algae blooms</label>
       <label><input type="checkbox" id="l-glint" data-l="glint" checked>Sun glint</label>
-      <label><input type="checkbox" id="l-cities" data-l="cities" checked>Deep cities</label>
       <label><input type="checkbox" id="l-sun" data-l="sun" checked>Night side</label>
       <label><input type="checkbox" id="l-air" data-l="air" checked>Atmosphere</label>
       <button type="button" id="pause" aria-pressed="false">Pause</button>
@@ -85,7 +84,6 @@ section { margin-top: 56px; }
       <div><b>The planktonic soup</b><p><q>A vast planktonic soup that stretched hundreds of kilometers across</q>, drifting across the seas. A blue-green tint in the water, in patches and filaments drawn out by the currents and eddies.</p></div>
       <div><b>Storms</b><p><q>Intense storms and hurricanes, with frequent season changes spurring ravaging cyclones, ferocious squalls</q>, and <q>a vicious storm season in Poseidas's distant polar regions</q>. Hurricanes wound round small eyes, lows crowding the storm tracks toward the poles, the cloud's shadow on the sea; the cloud blows faster than the sea turns.</p></div>
       <div><b>Algae blooms</b><p><q>When the current from Poseidas's poles met with the planktonic soup ... it led to a supermassive toxic algae bloom</q>, and later <q>occasional smaller blooms</q>. At four mid-latitude meetings of the waters, once a turn each as it faces you, the soup thickens into a milky blue-green bloom that spreads through the eddies, then dies back.</p></div>
-      <div><b>The deep cities</b><p><q>Its underwater cities now serve as centers of commerce and science</q>, built <q>deeper and deeper beneath the ocean</q>. On the night side, faint blue-green light rises through the water over the drowned shelves, dimmed where cloud passes over.</p></div>
     </div>
   </section>
 

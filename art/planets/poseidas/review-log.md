@@ -73,3 +73,12 @@ Still weak: the mature storm's bands still show a brushed, streaky texture at 10
 ## Orchestrator finish (2026-10-10)
 
 Rebuilt on the current kit. The hurricane lumps were value noise thresholded raw, which read as faceted low-poly cells at 1000 px; they are now blurred in float before the threshold, so the polar-envelope storms read as billowy cloud. Blooms are now carried by their filaments (a solid core read as a flat leaf shape), lower in opacity, with a soft haze of colour round the streaks. Passed validation.
+
+## Round 5 (my pass before Nick's review, 2026-10-12, under his rule that every feature must read plainly or go)
+
+1. **Hurricanes as cotton balls.** The storm cover was the spiral envelope times strong, sharp cumulus lumps, so the hurricanes looked like heaps of cotton balls with dark holes between them. The lumps are now blurred twice as much, lower in contrast, and modulate the cover far less: a smooth wound spiral round a clear eye.
+2. **Islands as diamonds.** Islands a few map pixels across took the map grid's diamond shape, half lit and half dark, and read as tan stickers. The land mask is blurred more, drawn at half strength in a paler sand, and barely shaded: a pale fleck in its turquoise lagoon.
+3. **Blooms nobody could find.** At half strength in a dark teal the blooms were invisible. Their material is now built mostly from its filaments at full strength, in a milky turquoise to chalky pale green that is lighter than the sea (it reads by brightness, not hue alone), at up to .9 alpha: bright swirls in the water, like a plankton bloom seen from orbit.
+4. **Deep cities removed.** A faint glow under the night side's water would read as a defect in the night, the same failure as Phantiri's ghosts.
+
+Check r33: PASS, 102 KB packaged.

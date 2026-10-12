@@ -19,8 +19,8 @@ Sandy Islands"):
   smaller blooms did occur from time to time" (p5): at four mid-latitude meetings of the waters, once a turn each while it faces
   the viewer, the soup thickens into a milky blue-green bloom that spreads through the eddies (a growing window onto bloom.png,
   the soup's own material), then dies back.
-- the night: "its underwater cities now serve as centers of commerce and science" (p12), built "deeper and deeper beneath the
-  ocean" (p11): faint blue-green light rising through the water over the drowned shelves, dimmed where cloud passes over.
+Not drawn: the underwater cities (p11, p12): their light, faint through the water on the night side, read as a defect in the
+night, not as cities.
 
 Run from the repo root after textures.py: python art/planets/poseidas/build.py
 """
@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.join(HERE, '..'))
 from svgkit import (C, HT, R, TILE_X, TILE_Y, WT, Kit, f, spin, stars, tiles)  # noqa: E402
 
 KIT = Kit(HERE)
-SEA, CLOUDS = 127.9, 93.7  # seconds per turn: the ocean (with its islands, soup, blooms and cities), the cloud over it
+SEA, CLOUDS = 127.9, 93.7  # seconds per turn: the ocean (with its islands, soup and blooms), the cloud over it
 BLOOMS = [tuple(float(v) for v in ln.split()) for ln in open(os.path.join(KIT.out, 'blooms.txt')) if ln.strip()]
 BLOOM_XY = [(lo / (2 * math.pi) * WT, (la / math.pi + .5) * HT, la) for lo, la in BLOOMS]
 
@@ -53,7 +53,6 @@ def planet(p, width=None):
     d.append(KIT.map_image(p, 'bloom', 'bloom.png', 80, width, 1.25 if small else 1.0))
     d.append(KIT.map_image(p, 'clouds', 'clouds.png', 82, width, 1.1 if small else 1.0))
     d.append(KIT.map_image(p, 'cshadow', 'cloudshadow.png', 72, small=True))
-    d.append(KIT.map_image(p, 'cities', 'cities.png', 76, width=1024 if not small else None, small=small))
     d.append(KIT.map_image(p, 'gsea', 'glintsea.png', 70, small=True))
     d.append(KIT.map_image(p, 'bdark', 'bloomdark.png', 70, small=True))
     d.append('<radialGradient id="%s-bw"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
@@ -107,9 +106,8 @@ def planet(p, width=None):
     # the kit's night image, clipped to the disc so its aliased alpha edge never steps along the limb
     o.append('<g class="lyr-sun" clip-path="url(#%s-disc)"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></g>' % (
         p, KIT.uri('night.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
-    # the underwater cities' light, deep night only, dimmed under passing cloud, faded before the limb
-    o.append('<g class="lyr-cities" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
-        p, p, KIT.lensed(p, spin(tiles(p, 'cities'), SEA) + spin(tiles(p, 'cshadow') + tiles(p, 'cshadow'), CLOUDS))))
+    # the deep cities' light is left out (2026-10-12): a faint glow under the night side's water read as a defect in the night, the
+    # same as Phantiri's ghosts
     # the limb: only a dark night-side stroke; the kit's crisp bright hairline read as a cut-out edge, and the air glow outside
     # the disc already gives the edge
     o.append('<circle cx="%s" cy="%s" r="%s" fill="none" stroke="#05060d" stroke-width="3.6" mask="url(#%s-ln)"/>' % (f(C), f(C), f(R - .3), p))

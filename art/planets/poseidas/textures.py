@@ -71,7 +71,7 @@ SEA = np.percentile(h, 99.95)  # only a fourteenth of a percent still stands abo
 # the coast broken by fine noise near the waterline, so no shore runs in straight facets
 coastn = fblur(fbm(*S(48), octaves=3) * .006 + fbm(*S(110), octaves=2) * .0025, 1.2 * K)  # blurred: fine value noise draws straight facets
 hn = h + coastn * smooth(SEA - .02, SEA, h)
-land = np.clip(fblur(smooth(SEA, SEA + .003, hn), 1.1 * K), 0, 1) * .9  # soft-edged, and the shallows show through the beach  # the islands
+land = np.clip(fblur(smooth(SEA, SEA + .003, hn), 1.8 * K), 0, 1) * .5  # half strength, so an island is a pale fleck in its lagoon; blurred enough to round off: islands a few map pixels across took the grid's diamond shape  # soft-edged, and the shallows show through the beach  # the islands
 depth = np.clip((SEA - hn) / (SEA - np.percentile(h, 2)), 0, 1)  # 0 at the shore, 1 in the deepest abyss
 reefn = fbm(*S(70), octaves=3) * .5 + .5
 lagoon = fblur(smooth(.13, .0, depth + (reefn - .5) * .03) ** 1.7, 2.6 * K)  # the shallows round each island, fading out gradually
@@ -122,10 +122,10 @@ col = col + (lerpc(hexc('#1d6a78'), hexc('#2f8a86'), fil) - col) * (soup * .38)[
 # old "flora ... almost miraculously compatible", p2), under the same upper-left relief light as the sea floor
 ih = np.clip((hn - SEA) / .01, 0, 1)
 grit = fbm(*S(90), octaves=3) * .5 + .5
-sand = lerpc(hexc('#6c6c64'), hexc('#858378'), smooth(.0, .5, ih) * (.6 + .4 * grit))
+sand = lerpc(hexc('#8e8c80'), hexc('#aaa696'), smooth(.0, .5, ih) * (.6 + .4 * grit))
 scrub = smooth(.35, .7, ih) * smooth(.5, .7, fbm(*S(40), octaves=3) * .5 + .5)
 sand = sand + (np.array(hexc('#5f6550'), float) - sand) * (scrub * .55)[..., None]
-sand *= np.clip(relief(fblur(hn, 2.2 * K) + fblur(grit, .6 * K) * .0012, 90), .84, 1.16)[..., None]  # smooth slopes, fine grit: no facets
+sand *= np.clip(relief(fblur(hn, 2.2 * K) + fblur(grit, .6 * K) * .0012, 90), .95, 1.05)[..., None]  # barely shaded: a few pixels lit on one half and dark on the other read as a faceted diamond
 col = col + (sand - col) * land[..., None]
 col += (fbm(*S(60), octaves=2) * 2.5)[..., None]  # a fine grain of wave texture, under a level a viewer can name
 if 'sea' in ONLY:
@@ -153,14 +153,14 @@ if 'sea' in ONLY:
         bd = smooth(.45, .8, fbm(XC[near] * 3 + 7 + o, YC[near] * 3, zs(ZC, 3, 5)[near], octaves=5) * .5 + .5)
         v = np.zeros_like(LAT)
         strength = smooth(.2, .8, fbm(XC[near] * 2.5 + o, YC[near] * 2.5, ZC[near] * 2.5, octaves=3) * .5 + .5)  # colour strength varies along it
-        v[near] = env[near] * np.clip(bd * .08 * strength + f2 * f2 * (.3 + .55 * strength) + f3 * .3 * strength, 0, 1)  # carried by its filaments: a solid core read as a flat leaf
+        v[near] = env[near] * np.clip(bd * .3 + f2 * (.55 + .45 * strength) + f3 * .4 * strength, 0, 1)  # bright swirls along its filaments, like a plankton bloom seen from orbit; still no solid core (it read as a flat leaf)
         ba = np.maximum(ba, v)
     ba = ba * (1 - land)
     ba = np.clip(fblur(ba, 1.2 * K) * .6 + fblur(ba, 3.5 * K) * .45, 0, 1)  # soft filaments inside a softer haze of colour  # soft filament edges: colour in the water, not paint on it
     b = np.zeros((H, W, 4))
     dense = smooth(.35, 1.0, ba)
-    b[..., :3] = lerpc(hexc('#2a7476'), hexc('#7a9878'), dense)  # a sickly algal green-teal, dull olive where thickest
-    b[..., 3] = np.clip(ba * .75, 0, .5) * 255  # under the cap almost everywhere, so its streaks stay in the alpha
+    b[..., :3] = lerpc(hexc('#3fb0aa'), hexc('#cfe4c0'), dense)  # milky: a pale algal teal, chalky olive where thickest, lighter than the sea so it reads by brightness, not hue alone
+    b[..., 3] = np.clip(ba * 1.8, 0, .9) * 255  # strong enough to see at a glance: at half strength nobody could find a bloom
     save('bloom.png', b, 'RGBA')
     # where the sun's glint may show: open water, roughened by slicks and wind lanes that follow the currents, dimmer over the
     # reefs, nothing on the islands (a luminance mask, so opaque grey); and the blooms as a dark layer that dims it further while
@@ -207,7 +207,7 @@ if 'clouds' in ONLY or 'night' in ONLY:
     # rest of the cloud, multiplied in: it is never wound, so it stays billowy and the spiral is carried only by where it lies.
     cu = fbm(CX * 30 + 3, CY * 30, CZ * 30, octaves=5) * .5 + .5
     cu2 = fbm(CX * 70 + 7, CY * 70, CZ * 70, octaves=3) * .5 + .5
-    lumps = smooth(.3, .78, fblur((cu * .75 + cu2 * .25).astype(np.float32), 1.3 * K))  # blurred in float: value noise thresholded raw read as faceted, low-poly cells
+    lumps = smooth(.2, .9, fblur((cu * .75 + cu2 * .25).astype(np.float32), 2.6 * K))  # soft and low in contrast: strong lumps made the storms look like cotton balls with holes  # blurred in float: value noise thresholded raw read as faceted, low-poly cells
     stormA = np.zeros_like(LAT)
     for lo, la, t, r, eyew, wind, cdow, side in CYC:
         a3 = np.array(axis(lo, la))
@@ -226,7 +226,7 @@ if 'clouds' in ONLY or 'night' in ONLY:
         env = np.clip(ring * (.75 + .25 * lop) + bands * (.35 + .65 * lop), 0, 1)
         # the storm's own cover, soft at every edge: the envelope times the lumps, not a threshold of them, so the bands feather
         # out into tufts instead of ending in a rope's edge
-        stormA = np.maximum(stormA, np.clip(env * (.45 + .75 * lumps) * (1.05 + cdow), 0, 1) ** 1.1)
+        stormA = np.maximum(stormA, np.clip(env * (.75 + .35 * lumps) * (1.05 + cdow), 0, 1) ** 1.1)
         quiet = smooth(2.8, 1.3, d)  # the base cloud gives way round the storm, so the spiral is what shows
         dens = dens * (1 - quiet * .3) + (env * .22 + ring * cdow * 1.2) * (.5 + .5 * lumps)  # colour: the ring brightest
         eye = eye * (1 - smooth(.16, .04, d) * eyew * .8)
