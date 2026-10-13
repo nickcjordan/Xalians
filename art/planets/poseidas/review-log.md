@@ -82,3 +82,7 @@ Rebuilt on the current kit. The hurricane lumps were value noise thresholded raw
 4. **Deep cities removed.** A faint glow under the night side's water would read as a defect in the night, the same failure as Phantiri's ghosts.
 
 Check r33: PASS, 102 KB packaged.
+
+## Round 6 (2026-10-12)
+
+The hurricane eye was fully clear with the cloud's shadow in it and read as a black pinhole, worst at map size. It is now a little wider and thinly clouded (clearing .55, was .8): a soft blue-gray dimple. Check r34: PASS, 103 KB. Nick approved Poseidas.

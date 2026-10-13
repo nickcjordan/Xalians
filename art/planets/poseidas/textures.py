@@ -229,7 +229,7 @@ if 'clouds' in ONLY or 'night' in ONLY:
         stormA = np.maximum(stormA, np.clip(env * (.75 + .35 * lumps) * (1.05 + cdow), 0, 1) ** 1.1)
         quiet = smooth(2.8, 1.3, d)  # the base cloud gives way round the storm, so the spiral is what shows
         dens = dens * (1 - quiet * .3) + (env * .22 + ring * cdow * 1.2) * (.5 + .5 * lumps)  # colour: the ring brightest
-        eye = eye * (1 - smooth(.16, .04, d) * eyew * .8)
+        eye = eye * (1 - smooth(.2, .05, d) * eyew * .55)  # a thin-clouded eye a little wider: fully clear, with the cloud's shadow in it, it read as a black pinhole
     for lo, la, s, r in LOWS:
         dens = dens + smooth(1.3, .2, ang_to(lo, la) / r) * .08
     ca = np.maximum(smooth(.47, .78, dens), stormA) * eye
