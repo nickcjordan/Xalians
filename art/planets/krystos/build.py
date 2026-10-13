@@ -21,8 +21,7 @@ What is drawn, from the history (packages/content/json/planets.json, Krystos):
 - blizzards: "callous blizzards, piercing ice storms" (p12): four times a turn, while the site faces the viewer, a storm of the
   cloud's own grain builds: a dense grey-blue core of billows at three sizes, softly lit, thinning to translucent streaming edges,
   a soft wall on the east, trails streaming west, a shadow on the ice; a window opened onto blizzard.png runs east over it, then it thins. Never a picture swelling.
-- the night: "several high-security prison complexes" (p8) and APEX's "warehouses in remote regions of the tundra" (p10), its
-  "massive cold storage facility" (p11): a few faint clusters of light on the dark tundra, the prisons warm, APEX's sites cold.
+Not drawn: the prisons' and APEX's lights (p8, p10, p11): on the narrow night side they could not be seen.
 
 Run from the repo root after textures.py: python art/planets/krystos/build.py
 """
@@ -56,7 +55,6 @@ def planet(p, width=None):
     d.append(KIT.map_image(p, 'clouds', 'clouds.png', 80, width))
     d.append(KIT.map_image(p, 'bliz', 'blizzard.png', 80, width))
     d.append(KIT.map_image(p, 'gloss', 'gloss.png', 80, width))
-    d.append(KIT.map_image(p, 'lights', 'lights.png', 80, width, 1.4 if small else 1.0))
     d.append('<radialGradient id="%s-bwg"><stop offset="0" stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)  # a firmer edge: the storm advances behind a front
     # the sheen: a soft spot at the sun's mirror point, a wider faint skirt round it
     mx, my = mirror_point()
@@ -66,8 +64,6 @@ def planet(p, width=None):
              '<circle cx="%s" cy="%s" r="%s" fill="url(#%s-spec)"/></mask>' % (p, f(mx), f(my), f(R * .62), p))
     d.append('<radialGradient id="%s-limbfade" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".84" stop-color="#fff"/><stop offset=".95" stop-color="#000"/></radialGradient>' % (p, f(C), f(C), f(R)))
     d.append('<mask id="%s-lf" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbfade)"/></mask>' % (p, f(C), f(C), f(R), p))
-    d.append('<mask id="%s-deep" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><image href="%s" x="%s" y="%s" width="%s" height="%s"/></mask>' % (
-        p, KIT.uri('deepnight.png', 'png'), f(C - R), f(C - R), f(2 * R), f(2 * R)))
     d.append('<radialGradient id="%s-limbdark" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".6" stop-color="#fff"/><stop offset=".92" stop-color="#e2e8f2"/><stop offset="1" stop-color="#cdd6e6"/></radialGradient>' % (p, f(C), f(C), f(R)))
 
     # the blizzards: four sites, each once a turn of the cloud, timed so the storm is at its height while its site faces the
@@ -109,7 +105,7 @@ def planet(p, width=None):
     o.append(KIT.night(p))
     o.append(KIT.air_rim(p))  # above the disc's layers: under them their antialiased edges left a dark gap before the glow
     # the night's faint lights: prisons and APEX's warehouses, on the ground, faded before the limb
-    o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (p, p, KIT.lensed(p, spin(tiles(p, 'lights'), SPIN))))
+    # the prisons' and APEX's lights are left out (2026-10-12): on this narrow night side they could not be seen at all
     # no limb stroke: the kit's night overlay now fades across the disc's last pixel (a stroke drew a dark ring inside the limb)
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 

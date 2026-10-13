@@ -396,10 +396,10 @@ for lo, la, rx, ry in BLIZ:
     bheight = np.maximum(bheight, head * (.6 + .4 * bil0) * lat_env)  # broad masses only: the fine grain stays in the tone
 bz = np.clip(bz * 1.1, 0, .94) * smooth(1.4, 1.2, np.abs(LAT))
 bh = fblur(bheight, .9 * K)
-bs = np.clip(relief(fblur(bheight, 2 * K), 7), .88, 1.07)  # gentle: strong relief made it quilted foam  # strong: the heaps must read as round tops with shadowed sides
-bc = shade_cold(lerpc(hexc('#bcc6d6'), hexc('#e6eaf0'), smooth(.3, .9, bil0 * .5 + fine * .5)), bs)  # grey-blue white, below the snow's brightness
+bs = np.clip(relief(fblur(bheight, 2 * K), 9), .84, 1.12)  # gentle: strong relief made it quilted foam  # strong: the heaps must read as round tops with shadowed sides
+bc = shade_cold(lerpc(hexc('#7e8ca6'), hexc('#ccd4e0'), smooth(.3, .9, bil0 * .5 + fine * .5)), bs)  # storm grey-blue, well below the snow's brightness: a white storm over white ice could not be found
 if want('blizzard'):
-    save('blizzard.png', with_shadow(bc, bz, 9, 6, .55, '#2e4274'), 'RGBA')
+    save('blizzard.png', with_shadow(bc, bz, 9, 6, .8, '#2e4274'), 'RGBA')
 with open(os.path.join(P.OUT, 'blizzards.txt'), 'w') as fh:
     for lo, la, rx, ry in BLIZ:
         fh.write('%.5f %.5f %.5f %.5f\n' % (lo % (2 * math.pi), la, rx, ry))

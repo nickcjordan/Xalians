@@ -54,3 +54,10 @@ Still weak: the central massif is a soft lump rather than a peak ring; the blizz
 ## Orchestrator finish (2026-10-10)
 
 Rebuilt on the current kit. The softened land (lower relief, albedo-led), the drowned rim and the gentler blizzard from round 4 were already in the source when the limit stopped the builder; at 1000 px the ring reads as low broken ranges round a refrozen floor and nothing reads as foam or a bevel. Passed validation.
+
+## Round 5 (my pass before Nick's review, 2026-10-12, under his rule that every feature must read plainly or go)
+
+1. **Blizzards white on white.** The storm was a grey-blue white just under the snow's brightness, so over white ice it could barely be found. It is now storm grey-blue (#7e8ca6 to #ccd4e0), with stronger relief and a stronger shadow (.8, was .55): a grey storm mass streaming over the ice.
+2. **Night lights removed.** On this narrow night side the prisons' and APEX's lights could not be seen in any frame across a turn.
+
+Check r20: PASS, 95 KB packaged.

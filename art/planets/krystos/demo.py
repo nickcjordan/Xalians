@@ -51,7 +51,7 @@ section { margin-top: 56px; }
 <div class="wrap">
   <p class="kicker">Living planet &middot; Krystos</p>
   <h1>Krystos</h1>
-  <p class="lede">The ice world, drawn as an animated SVG from its history: pack ice over a frozen ocean, buried islands and their dark ranges, the vast basin the asteroid left, thin snow cloud running before the wind, and now and then a blizzard building over a front and moving on. On the night side, the faint lights of its prisons and of APEX's warehouses.</p>
+  <p class="lede">The ice world, drawn as an animated SVG from its history: pack ice over a frozen ocean, buried islands and their dark ranges, the vast basin the asteroid left, thin snow cloud running before the wind, and now and then a blizzard building over a front and moving on.</p>
   <div class="stage">
     %(BIG)s
     <p class="motion-note">Your system asks for reduced motion, so it starts paused. Press Play to watch it turn.</p>
@@ -59,7 +59,6 @@ section { margin-top: 56px; }
       <label><input type="checkbox" id="l-cloud" data-l="cloud" checked>Snow cloud</label>
       <label><input type="checkbox" id="l-bliz" data-l="bliz" checked>Blizzards</label>
       <label><input type="checkbox" id="l-gloss" data-l="gloss" checked>Ice sheen</label>
-      <label><input type="checkbox" id="l-lights" data-l="lights" checked>Night lights</label>
       <label><input type="checkbox" id="l-sun" data-l="sun" checked>Night side</label>
       <label><input type="checkbox" id="l-air" data-l="air" checked>Atmosphere</label>
       <button type="button" id="pause" aria-pressed="false">Pause</button>
@@ -85,7 +84,6 @@ section { margin-top: 56px; }
       <div><b>The impact basin</b><p><q>A supermassive asteroid</q> <q>rammed into the planet</q>, and <q>the catastrophic impact event instantly shattered the once idyllic paradise</q>. One vast basin: a nearly complete ring of ranges round a smooth floor of refrozen sea, rays of debris thrown out beyond it, the pack round it shattered into small floes.</p></div>
       <div><b>Algae under the ice</b><p><q>An explosion of oxygen-producing algae deep beneath the ice of Krystos' frozen oceans.</q> A faint turquoise cast in the bare ice in some regions.</p></div>
       <div><b>Winter weather and blizzards</b><p><q>Winter storms</q> in <q>an eternal meteoric winter</q>: thin veils of snow cloud drawn out by the wind, turning faster than the ground. Four times a turn, <q>callous blizzards</q>: a storm of billowing snow cloud builds behind a leading edge, runs east trailing streamers, and thins again.</p></div>
-      <div><b>Lights in the dark</b><p><q>Several high-security prison complexes</q> and APEX's <q>warehouses in remote regions of the tundra</q>, its <q>massive cold storage facility</q>: a few faint clusters of light on the night side, the prisons warm, APEX's sites cold.</p></div>
     </div>
   </section>
 
