@@ -172,7 +172,8 @@ class Kit:
 def lens_filter(p, coarse, fine, scale):
     """The orthographic lens. With a fine map: first a tiny displacement of the flat map by lensfine.png (laid out in map space),
     then the coarse displacement by lens.png; the fine one puts back what 8-bit rounding lost, so fine streaks do not tear into
-    steps. The fine pass is marked so package.py can drop it for map-size planets, where a step is under a pixel."""
+    steps. The fine pass and the soft pass after the lens are marked so package.py can drop them for map-size planets, where a step
+    is under a pixel."""
     head = ('<filter id="%s-lens" filterUnits="userSpaceOnUse" x="%s" y="%s" width="%s" height="%s" color-interpolation-filters="sRGB">'
             % (p, f(C - 1.7 * R), f(C - 1.7 * R), f(3.4 * R), f(3.4 * R)))
     img = '<feImage href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none" result="%s"/>'
@@ -183,7 +184,13 @@ def lens_filter(p, coarse, fine, scale):
     return (head + '<!--fine-->' + img % (fine, f(C - h), f(C - h), f(2 * h), f(2 * h), 'fine')
             + '<feDisplacementMap in="SourceGraphic" in2="fine" scale="%s" xChannelSelector="R" yChannelSelector="G" result="lensA"/><!--/fine-->' % f(scale / 255)
             + img % (coarse, f(C - R), f(C - R), f(2 * R), f(2 * R), 'raw')
-            + '<feDisplacementMap in="lensA" in2="raw" scale="%s" xChannelSelector="R" yChannelSelector="G"/></filter>' % f(scale))
+            + '<feDisplacementMap in="lensA" in2="raw" scale="%s" xChannelSelector="R" yChannelSelector="G" result="bent"/>' % f(scale)
+            # the browser's displacement snaps each lookup to a whole source pixel, so wherever the displacement crosses a pixel the
+            # ground jumps one pixel: faint creases along the displacement's contours, a fine grid that densifies toward the limb and
+            # shows most on crisp relief (Stonera). Half a unit of blur after the lens hides them (measured: crease energy along rows
+            # 5.0 to 1.7, against 1.2 for the same texture with no lens) for 6% of the finest detail. Stripped at map size with the
+            # fine pass, where a pixel jump is under a pixel of the planet.
+            + '<!--soft--><feGaussianBlur in="bent" stdDeviation=".5"/><!--/soft--></filter>')
 
 
 def tiles(p, sym):

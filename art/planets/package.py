@@ -89,6 +89,7 @@ def extract(svg):
         files[name] = len(data)
         return 'href="a/%s"' % name
     svg = re.sub(r'<!--fine-->.*?<!--/fine-->', '', svg)  # a map-size planet needs no fine lens: its steps are under a pixel
+    svg = re.sub(r'<!--soft-->.*?<!--/soft-->', '', svg)  # nor the half-unit blur that hides the lens's pixel creases
     svg = svg.replace('in="lensA"', 'in="SourceGraphic"')
     LENS_URIS.clear()
     for m in re.finditer(r'<feImage href="(data:image/png;base64,[^"]+)"', svg):

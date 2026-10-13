@@ -63,3 +63,10 @@ Rebuilt on the current kit (the builder had added the long canyon systems). The 
 ## Round 5 (my pass before Nick's review, 2026-10-13)
 
 The Chasm's liquid metal had a narrow shore and a crisp glint mask, so a pale rim ran round the pool like a cut-out's edge. The shore is wider (METAL_L +.022/-.018, was +.012/-.01) and the glint's mask softer (blur 1.6, was .6): the dark metal now grades into the rubble. Impacts left as they are (a flash, a cooling glow, dust thrown out). Playback: the impact layer is the main cost (slowest tenth 20.7 ms, 12.5 ms without it), in the same range as Floria after its fix. Check r21: PASS, 98 KB. Floria approved by Nick the same day.
+
+## Round 6 (Nick, 2026-10-13: faint grid lines in the shell)
+
+1. **Creases (all worlds).** The browser's displacement snaps each lookup to a whole source pixel, so the ground jumps a pixel wherever the lens's displacement crosses one: faint creases along its contours, a grid that densifies toward the limb, worst on Stonera's crisp relief. Measured on a noise map through the same lens: crease energy along rows 5.0 with the fine pass, 1.7 with half a unit of blur after the lens, against 1.2 for the same texture with no lens. The kit now adds that blur (stripped at map size with the fine pass), and the fine lens map now corrects for the coarse map as the browser interpolates it, not for the bare rounding. On this frame: row crease energy 2.2 to 0.9; playback unchanged.
+2. **Lakes as holes.** The murky lakes were near black and read as holes; a fixed lighter tone then read as a pale coin where the ground round a lake lay in shadow. Each lake is now the ground round it, darker (.72) and tinted murky brown or grey.
+
+Check r25: PASS, 98 KB.

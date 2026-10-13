@@ -182,9 +182,23 @@ def lens():
     ok = xs * xs + ys * ys < 1
     tdx = np.where(ok, LOm - xs, 0) / (2 * MAXD) * 255 + 127.5
     tdy = np.where(ok, LAm - ys, 0) / (2 * MAXD) * 255 + 127.5
+    # what the coarse pass actually applies at that screen point is the rounded map as the browser samples it, interpolated
+    # bilinearly between the lens's pixels, not the rounded value itself. The difference between the two is continuous but the plain
+    # rounding error is not (it jumps by a whole step wherever the true value crosses a half), so correcting for the plain rounding
+    # error left faint creases along every step, a fine grid over the planet that showed most on Stonera's crisp relief. So the fine
+    # map holds the true displacement minus the interpolated coarse one.
+    def interp(ch):
+        px = np.clip((xs + 1) / 2 * N - .5, 0, N - 1)
+        py = np.clip((ys + 1) / 2 * N - .5, 0, N - 1)
+        x0 = np.floor(px).astype(int)
+        y0 = np.floor(py).astype(int)
+        x1, y1 = np.minimum(x0 + 1, N - 1), np.minimum(y0 + 1, N - 1)
+        fx, fy = px - x0, py - y0
+        c = q[..., ch]
+        return (c[y0, x0] * (1 - fx) * (1 - fy) + c[y0, x1] * fx * (1 - fy) + c[y1, x0] * (1 - fx) * fy + c[y1, x1] * fx * fy)
     fine = np.full((NF, NF, 3), 128.0)
-    fine[..., 0] = np.where(ok, np.clip(np.round((tdx - np.round(tdx) + .5) * 255), 0, 255), 128)
-    fine[..., 1] = np.where(ok, np.clip(np.round((tdy - np.round(tdy) + .5) * 255), 0, 255), 128)
+    fine[..., 0] = np.where(ok, np.clip(np.round((tdx - interp(0) + .5) * 255), 0, 255), 128)
+    fine[..., 1] = np.where(ok, np.clip(np.round((tdy - interp(1) + .5) * 255), 0, 255), 128)
     save('lensfine.png', fine, 'RGB')
 
     with open(os.path.join(OUT, 'lens.txt'), 'w') as fh:

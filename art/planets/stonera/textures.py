@@ -289,8 +289,12 @@ col = col * (1 - basin[..., None]) + w_col * basin[..., None]
 col = col * (shade * (1 + cav * .1) * (1 - shadow * .32))[..., None]
 # lakes: flat murky water in crater floors, brown or grey, with a faint sky sheen; drawn after the light (water is level)
 lk_hue = smooth(.3, .7, fbm(*S(3), octaves=2) * .5 + .5)
-lake_c = lerpc(hexc('#352b22'), hexc('#363634'), lk_hue) * (1 + .1 * fbm(*S(60), octaves=2))[..., None]
-col = col + (lake_c - col) * (lake * .85)[..., None]
+lake_c = lerpc(hexc('#5e4c3a'), hexc('#5a5852'), lk_hue) * (1 + .1 * fbm(*S(60), octaves=2))[..., None]  # murky brown or grey
+# taken from the ground round it, darker and tinted: near black the lakes read as holes, and a fixed tone read as a pale coin
+# wherever the ground round them lies in shadow
+around = np.stack([fblur(col[..., c].astype(np.float32), 4 * K) for c in range(3)], -1)
+lake_c = around * .72 * (lake_c / np.maximum(lake_c.mean(-1, keepdims=True), 1)) ** .5 / np.maximum((lake_c / np.maximum(lake_c.mean(-1, keepdims=True), 1)) ** .5, 1e-3).mean(-1, keepdims=True)
+col = col + (lake_c - col) * (lake * .8)[..., None]
 # the metal ocean: a near-black steel mirror sitting low in the wound; its shore darkened along the foot of the walls; the sky's
 # reflection, the sun's highlight and the ripple sheens are drawn by the build from metalglint.png
 X, Y, Z = S(30)
