@@ -32,6 +32,9 @@ import math
 import os
 import sys
 
+import numpy as np
+from PIL import Image
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 from svgkit import (C, HT, R, TILE_X, TILE_Y, WT, Kit, f, spin, stars, tiles)  # noqa: E402
@@ -45,12 +48,18 @@ SITE_XY = [(s_[0] / (2 * math.pi) * WT, (s_[1] / math.pi + .5) * HT, 0, 0) for s
 SHARP = 2.4  # how soft the spreading front is: it takes 1 / SHARP of the growth field to go from bare to taken
 
 
+def STAGES(until):
+    """The front's stages: the growth value it has reached, and when (seconds from the sweep's start), following the old sweep
+    (1.1 at 0, .72 at 5, .38 at 12, `until` at 19)."""
+    return [(.85, 3.4), (.6, 7.5), (.38, 12.0), (.2, 15.5), (until, 19.0)]
+
+
 def infestation_mask(p, mid='fum', lag=0.0, until=.03):
     """The infestations' reveal, one per site, each on its own clock once a turn so it is spreading while its site faces the viewer,
     then fading as the forest closes over it. Each site's growth field (grow<i>.png: 1 at the heart, 0 past its farthest runner)
     passes a threshold that sweeps from the heart outward: a color matrix turns it into SHARP * g + b, clamped, and b is animated.
     So the fungus spreads along its own fingers and hollows; nothing round grows. Times in seconds from the sweep's start."""
-    out, filt = [], []
+    out, filt = [], []  # filt stays empty: the stages need no filter
     for i, s_ in enumerate(SITES):
         sx, sy = SITE_XY[i][0], SITE_XY[i][1]
         u, v, gw, gh = s_[3:7]
@@ -65,16 +74,20 @@ def infestation_mask(p, mid='fum', lag=0.0, until=.03):
             return '<animate attributeName="%s" values="%s" keyTimes="%s" dur="%ss" %s repeatCount="indefinite" calcMode="spline" keySplines="%s"/>' % (
                 attr, ';'.join([vs[0]] + list(vs) + [vs[-1]]), kt, SPIN, beg, ';'.join(['.4 0 .6 1'] * (len(ts) + 1)))
 
-        def mat(g0):  # the front at growth value g0
-            b = '%.3f' % (-SHARP * g0)
-            k = '%.2f' % SHARP
-            return ' '.join([k, '0 0 0', b, k, '0 0 0', b, k, '0 0 0', b, '0 0 0 1 0'])
-        fid = '%s-%s%d' % (p, mid, i)
-        filt.append('<filter id="%s" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="%s">%s</feColorMatrix></filter>' % (
-            fid, mat(1.1), anim('values', [(0, mat(1.1)), (5, mat(.72)), (12, mat(.38)), (19, mat(until))])))
-        href = KIT.uri('grow%d.png' % i, 'png')
-        imgs = ''.join('<image href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"/>' % (href, f(x0 + x), f(TILE_Y + y), f(w_), f(h_)) for x0 in TILE_X)
-        out.append('<g opacity="1">%s<g filter="url(#%s)">%s</g></g>' % (anim('opacity', [(0, '1'), (33 - lag, '1'), (46 - lag, '0')]), fid, imgs))
+        # the front sweeping out from the heart, as a few pre-thresholded stages fading in one after another (each holds the last, so
+        # the taken ground only grows). An animated color-matrix threshold did the same exactly, but re-filtering eight growth fields
+        # every frame made this the one planet whose playback stuttered.
+        g = np.asarray(Image.open(os.path.join(KIT.out, 'grow%d.png' % i)).convert('L'), np.float32) / 255
+        stages = []
+        prev_t = 0.0
+        for g0, t_ in STAGES(until):
+            name = 'grow%d-%s.png' % (i, ('%.2f' % g0).replace('.', ''))
+            Image.fromarray((np.clip(SHARP * (g - g0), 0, 1) * 255).astype(np.uint8), 'L').save(os.path.join(KIT.out, name))
+            href = KIT.uri(name, 'webp', 60)
+            imgs = ''.join('<image href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"/>' % (href, f(x0 + x), f(TILE_Y + y), f(w_), f(h_)) for x0 in TILE_X)
+            stages.append('<g opacity="0">%s%s</g>' % (anim('opacity', [(prev_t, '0'), (t_, '1')]), imgs))
+            prev_t = t_
+        out.append('<g opacity="1">%s%s</g>' % (anim('opacity', [(0, '1'), (33 - lag, '1'), (46 - lag, '0')]), ''.join(stages)))
     return ''.join(filt) + '<mask id="%s-%s" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, mid, ''.join(out))
 
 
@@ -123,8 +136,6 @@ def planet(p, width=None):
     d.append(KIT.map_image(p, 'canopy', 'canopy.png', 90, width, 1.15 if small else 1.0))
     d.append(KIT.map_image(p, 'clouds', 'clouds.png', 92, width))
     d.append(KIT.map_image(p, 'cshade', 'cloudshade.png', 70, width))
-    d.append(KIT.map_image(p, 'fungus', 'fungus.png', 82, width))
-    d.append(KIT.map_image(p, 'rot', 'rot.png', 80, width))
     d.append(infestation_mask(p))
     d.append(infestation_mask(p, 'rom', 9.0, .2))
     d.append(clear_sky(p))
@@ -137,7 +148,7 @@ def planet(p, width=None):
 
     o = []
     # the lit world: the canopy with the infestations drawn into it (same turn), then the weather's shadow and the weather
-    o.append(KIT.lensed(p, spin(tiles(p, 'canopy') + '<g class="lyr-fungus"><g mask="url(#%s-fum)">%s</g><g mask="url(#%s-rom)">%s</g></g>' % (p, tiles(p, 'fungus'), p, tiles(p, 'rot')), SPIN)
+    o.append(KIT.lensed(p, spin(tiles(p, 'canopy') + '<g class="lyr-fungus">%s<g mask="url(#%s-fum)">%s</g><g mask="url(#%s-rom)">%s</g></g>' % (fungus_on(), p, patches('fungus', width), p, patches('rot', width)), SPIN)
                         + sh_layer
                         + '<g class="lyr-clouds" mask="url(#%s-csm)">%s%s</g>' % (p, spin(tiles(p, 'cshade'), CLOUD), spin(tiles(p, 'clouds'), CLOUD))))
     o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
@@ -156,6 +167,55 @@ def planet(p, width=None):
 
 def svg(p, cls, label, with_stars=True, width=None):
     return '<svg class="%s" viewBox="0 0 600 600" role="img" aria-label="%s">%s%s</svg>' % (cls, label, stars(90, 3) if with_stars else '', planet(p, width))
+
+
+def patches(name, width=None):
+    """The fungus (or rot) map cut down to the four sites: only there is it ever revealed, and as two whole map layers under masks it
+    was drawn over the entire planet every frame."""
+    src = Image.open(os.path.join(KIT.out, name + '.png'))
+    k = src.width / GW
+    out = []
+    for i, s_ in enumerate(SITES):
+        u, v, gw, gh = s_[3:7]
+        box = (int(u * k), int(v * k), int((u + gw) * k), int((v + gh) * k))
+        cname = '%s-site%d.png' % (name, i)
+        src.crop(box).save(os.path.join(KIT.out, cname))
+        cw = box[2] - box[0]
+        href = KIT.uri(cname, 'webp', 82, max(16, round(cw * (width or 2048) / 2048)) if width else None)
+        x, y = box[0] / k / GW * WT, box[1] / k / (GW / 2) * HT
+        w_, h_ = cw / k / GW * WT, (box[3] - box[1]) / k / (GW / 2) * HT
+        out.append(''.join('<image href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"/>' % (href, f(x0 + x), f(TILE_Y + y), f(w_), f(h_)) for x0 in TILE_X))
+    return ''.join(out)
+
+
+def fungus_on():
+    """The fungus and rot layers are two more full map layers, each under a mask: drawn every frame they made this the one planet
+    whose playback stuttered. They are switched off (display none) whenever no infestation is running."""
+    spans = []
+    for i, (sx, sy, rx, ry) in enumerate(SITE_XY):
+        t_face = ((1.25 - (sx + .25 * R) / WT) % 1.0) * SPIN
+        st = (t_face - 13 + i * 1.7 - .5) % SPIN
+        en = st + 47.0
+        spans += [(st, min(en, SPIN))] + ([(0.0, en - SPIN)] if en > SPIN else [])
+    spans.sort()
+    merged = []
+    for a_, b_ in spans:
+        if merged and a_ <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], b_))
+        else:
+            merged.append((a_, b_))
+    vals, kts, t = [], [], 0.0
+    for a_, b_ in merged:
+        if a_ > t:
+            vals.append('none'); kts.append(t)
+        vals.append('inline'); kts.append(a_)
+        t = b_
+    if t < SPIN:
+        vals.append('none'); kts.append(t)
+    if kts[0] != 0:
+        vals.insert(0, 'none'); kts.insert(0, 0.0)
+    return '<animate attributeName="display" calcMode="discrete" values="%s" keyTimes="%s" dur="%ss" repeatCount="indefinite"/>' % (
+        ';'.join(vals), ';'.join('%.5f' % (k / SPIN) for k in kts), SPIN)
 
 
 def event_times():

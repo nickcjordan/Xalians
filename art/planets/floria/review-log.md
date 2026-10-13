@@ -63,3 +63,12 @@ Rebuilt on the current kit, then: crown relief and gaps much gentler (they read 
 2. **Sandpaper canopy.** The crowns are about a map pixel across, so at full size they shimmered as a fine sandpaper grain. The per-crown tint and the gaps between crowns are at half strength, the marsh grain likewise, and the finest scale of the finished canopy is softened by 60% (groves, clumps and gaps kept).
 
 The infestations read as sickly grey-mauve stands spreading through the forest; left as they are. Check r20: PASS, 118 KB. Krystos approved by Nick the same day.
+
+## Round 6 (Nick, 2026-10-13: "the animation feels a little jumpy")
+
+Measured against the other worlds in Chrome (stepping the clock and timing each frame): Floria's slow frames were about twice Krystos's, and removing only the infestation layers brought it back in line. The fungus and rot were two whole map layers, each under an animated mask, drawn over the entire planet every frame though they only ever show at four sites. Now:
+1. **Patches, not map layers.** The fungus and rot maps are cut down to the four sites' boxes and drawn only there.
+2. **Stages, not a filter.** The spreading front was an animated color-matrix threshold on each site's growth field (eight filters re-run every frame). It is now five pre-thresholded stages per site fading in one after another, which looks the same.
+3. **Off between events.** The fungus group is switched off (display none) whenever no infestation is running.
+
+Frame times (slowest tenth): 16.7 ms before, 12.5 ms after; the look is unchanged at the event frames. Check r21: PASS.
