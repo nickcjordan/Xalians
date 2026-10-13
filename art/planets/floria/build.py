@@ -214,6 +214,7 @@ def fungus_on():
         vals.append('none'); kts.append(t)
     if kts[0] != 0:
         vals.insert(0, 'none'); kts.insert(0, 0.0)
+    vals.append(vals[-1]); kts.append(SPIN)  # end on keyTime 1 like every other animation (discrete: the last value holds anyway)
     return '<animate attributeName="display" calcMode="discrete" values="%s" keyTimes="%s" dur="%ss" repeatCount="indefinite"/>' % (
         ';'.join(vals), ';'.join('%.5f' % (k / SPIN) for k in kts), SPIN)
 
