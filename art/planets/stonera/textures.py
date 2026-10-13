@@ -226,7 +226,7 @@ fw = smooth(.3, .62, tW + qn * .15)
 h_w = np.minimum(wall_h, wall_h * (1 - fw) + floor_h * fw)
 METAL_L = np.percentile(h_w[tW > .45], 45)
 h_lev = fblur(h_w, 3 * K)  # the level found on the smoothed floor: one coherent body with a few islands, not a speckle of pools
-metal = smooth(METAL_L + .012, METAL_L - .01, h_lev) * basin  # liquid metal fills the wound's low ground to a level
+metal = smooth(METAL_L + .022, METAL_L - .018, h_lev) * basin  # a wider shore: the narrow one drew a pale rim round the pool  # liquid metal fills the wound's low ground to a level
 h_w = np.maximum(h_w, METAL_L)
 rimh = .08 * np.exp(-((wd - 1.0) / .07) ** 2) * (.4 + .8 * smooth(-.2, .5, fbm(*S(5.5), octaves=3)))  # broken raised lip
 outside = smooth(.98, 1.05, wd)
@@ -309,7 +309,7 @@ _sx, _sy = _px * np.cos(.3) + _py * np.sin(.3), -_px * np.sin(.3) + _py * np.cos
 sheen = smooth(.55, .85, fbm(_sx * 3 + 1, _sy * 22, swell * .6, octaves=3) * .5 + .5)
 gl = np.zeros((H, W, 4))
 gl[..., :3] = hexc('#a8a7a4')  # the grey sky, as a dark mirror shows it
-gl[..., 3] = smooth(.3, .9, fblur(metal, .6 * K)) * np.clip(.2 + .8 * sheen, 0, 1) * 255
+gl[..., 3] = smooth(.4, .95, fblur(metal, 1.6 * K)) * np.clip(.2 + .8 * sheen, 0, 1) * 255
 save('metalglint.png', gl, 'RGBA')
 
 # ---- the rubble over the Chasm: "nearly a quarter of Stonera's surface has been blasted into space, frozen in orbit like a great

@@ -59,3 +59,7 @@ Still weak after round 2:
 ## Orchestrator finish (2026-10-10)
 
 Rebuilt on the current kit (the builder had added the long canyon systems). The liquid metal is now found on a smoothed floor, so it is one coherent dark-steel body with a few islands instead of a speckle of blue-grey pools, with its own slow swell, and the mirror reflection is fainter and darker. The strike dust lost its strong rays (they drew a star) and its steep relief. Passed validation.
+
+## Round 5 (my pass before Nick's review, 2026-10-13)
+
+The Chasm's liquid metal had a narrow shore and a crisp glint mask, so a pale rim ran round the pool like a cut-out's edge. The shore is wider (METAL_L +.022/-.018, was +.012/-.01) and the glint's mask softer (blur 1.6, was .6): the dark metal now grades into the rubble. Impacts left as they are (a flash, a cooling glow, dust thrown out). Playback: the impact layer is the main cost (slowest tenth 20.7 ms, 12.5 ms without it), in the same range as Floria after its fix. Check r21: PASS, 98 KB. Floria approved by Nick the same day.
