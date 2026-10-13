@@ -56,3 +56,10 @@
 ## Orchestrator finish (2026-10-10)
 
 Rebuilt on the current kit, then: crown relief and gaps much gentler (they read as moss or bubble wrap), muted lime tops, marsh relief and mist lowered (a grey mist read as holes in the planet), firmer cloud edges (a wide thin veil read as grey fog over the basins), clouds off paper white, and the marsh sheen made faint (a broad bright sheen greyed every basin). At sheet scale it now reads as a forested world with dark wetlands, weather and sick stands. Passed validation.
+
+## Round 5 (my pass before Nick's review, 2026-10-13)
+
+1. **Glass rim.** The kit's limb haze in Floria's pale green on the dark canopy read as a glass rim round the lit edge. It is now a mid green (#8fb88a), so the haze softens the edge without drawing a band.
+2. **Sandpaper canopy.** The crowns are about a map pixel across, so at full size they shimmered as a fine sandpaper grain. The per-crown tint and the gaps between crowns are at half strength, the marsh grain likewise, and the finest scale of the finished canopy is softened by 60% (groves, clumps and gaps kept).
+
+The infestations read as sickly grey-mauve stands spreading through the forest; left as they are. Check r20: PASS, 118 KB. Krystos approved by Nick the same day.

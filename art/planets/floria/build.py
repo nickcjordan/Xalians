@@ -119,7 +119,7 @@ def sheen(p):
 
 def planet(p, width=None):
     small = width is not None
-    d = KIT.base_defs(p, air=('#cfeaa8', '#b4dea0', '#4e9a78'), haze=('#dcefc4', '#cfe8bc', '#e6f2d6'))
+    d = KIT.base_defs(p, air=('#cfeaa8', '#b4dea0', '#4e9a78'), haze=('#8fb88a', '#86b082', '#9cc294'))  # a mid green: the pale haze on the dark canopy read as a glass rim
     d.append(KIT.map_image(p, 'canopy', 'canopy.png', 90, width, 1.15 if small else 1.0))
     d.append(KIT.map_image(p, 'clouds', 'clouds.png', 92, width))
     d.append(KIT.map_image(p, 'cshade', 'cloudshade.png', 70, width))

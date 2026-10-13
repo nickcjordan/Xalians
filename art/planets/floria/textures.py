@@ -172,8 +172,8 @@ forest = lo_c + (mid_c - lo_c) * smooth(.12, .5, g)[..., None]
 clump = fbm(*S(34), octaves=3) * .5 + .5  # clumps of crowns between the grove and crown scales
 forest = forest + (top_c - forest) * (smooth(.4, .9, g) * (.6 + .25 * np.clip(dome, 0, 1) + .3 * (clump - .5)) * .75)[..., None]
 tint = np.random.default_rng(5).uniform(-1, 1, NC)[idC]  # each crown a shade apart, like a canopy of mixed trees
-forest = forest * (1 + .05 * tint * (1 - wet))[..., None]
-forest = forest * (1 - gaps)[..., None]
+forest = forest * (1 + .025 * tint * (1 - wet))[..., None]
+forest = forest * (1 - gaps * .5)[..., None]  # half strength: crown-sized speckle read as sandpaper at full size
 forest = forest + (np.array(hexc('#123a2e'), float) - forest) * (v_floor * .14)[..., None]  # the valley floors: wetter, darker growth
 # ---- the wetlands: "marshy wetlands" (p8): lower and darker than the forest, with moss flats and olive and bronze reed beds,
 # threaded by dark channels where the water runs hidden under the growth, the main ones continuing the valleys
@@ -193,7 +193,7 @@ marsh = marsh + (lerpc(hexc('#36703a'), hexc('#548a40'), mott) - marsh) * (algae
 marsh = marsh + (lerpc(hexc('#545a2e'), hexc('#6e6834'), mott) - marsh) * (reeds * (1 - algae) * .45 + margin_ * .25)[..., None]  # olive and bronze reed beds
 marsh = marsh + (np.array(hexc('#082a28'), float) - marsh) * (depth * smooth(.6, .2, lowl) * .5 + pools * .35)[..., None]  # deep wet hollows, dark teal
 marsh = marsh + (np.array(hexc('#06221f'), float) - marsh) * (np.clip(fblur(ch, 1.6 * K), 0, 1) * .35)[..., None]  # the hidden channels
-marsh = marsh * (.9 + .18 * smooth(.0, .7, edgeF) ** .7 * hF / 1.3)[..., None]  # tussocks and hollows: the marsh has a grain too
+marsh = marsh * (.95 + .09 * smooth(.0, .7, edgeF) ** .7 * hF / 1.3)[..., None]  # tussocks and hollows: the marsh has a grain too
 margin = smooth(.0, .5, wet) * smooth(1.0, .5, wet)
 col = forest * (1 - wet[..., None]) + marsh * wet[..., None]
 col = col + (np.array(hexc('#4c7a3a'), float) - col) * (margin * .12)[..., None]
@@ -211,6 +211,9 @@ col = col + (np.array(hexc('#9aa89a'), float) * (shade * hard)[..., None] - col)
 mistn = fbm(X * .5 + 3, Y * .5, Z * 1.2, octaves=5) * .5 + .5
 mist = fblur(wet, 4 * K) * smooth(.6, .9, mistn) * .03  # faint: a grey mist read as holes in the planet
 col = col + (np.array(hexc('#b8d0b0'), float) - col) * mist[..., None]
+# the crowns are about a map pixel across, so at full size they shimmered as a sandpaper grain: soften the finest scale by half,
+# keeping the groves, clumps and gaps
+col = col + (np.stack([fblur(col[..., i].astype(np.float32), .9 * K) for i in range(3)], -1) - col) * .6
 save('canopy.png', col, 'RGB')
 SHADE = shade * hard
 FOREST_COL = col.copy()
