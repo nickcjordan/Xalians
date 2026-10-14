@@ -54,3 +54,7 @@ Soloed each piece against Nick's rule that every feature reads plainly (2026-10-
 3. **Oil sheen** raised from .5 to .75 so the film on the swamps shows toward the sun's reflection.
 
 Bursts at 4.0, 40.5 and 78.2 s. Playback median 16.7 ms, slowest tenth 24.1 ms (was 21.1). Check r17: PASS, 92 KB.
+
+## Round 8 (Nick, 2026-10-13: "this one also feels jumpy")
+
+Two causes. The machine: another session's job (a Creature Studio face search, 44 Python workers plus Blender renders) had held the CPU at 100% since 19:45, and under it even Floria, smooth when the machine is idle, fell to about 20 frames a second. The code: Drainov did more per frame than Floria (12.5 ms against 8.3 at 120 Hz before the load started), from full-map layers drawn under masks that change every frame. Cut, with frames compared before and after (mean difference under 0.3 of 255, no visible change): the release maps cut down to their three sites; the fires' and the plants' glow on the smog are warm veils turning with the ground instead of the smog seen through a mask on another spin; the oil film carries the swamp mask in its own alpha and no longer drifts under it. Tried and reverted: a separate small mask per site and copy (18 masks) measured slower than one shared mask. Clean timing waits on the machine going quiet.

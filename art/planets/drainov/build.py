@@ -22,6 +22,9 @@ import math
 import os
 import sys
 
+import numpy as np
+from PIL import Image
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
 from svgkit import (C, HT, R, TILE_X, TILE_Y, WT, Kit, f, spin, stars, tiles)  # noqa: E402
@@ -32,6 +35,52 @@ SHEEN = 173.3  # the oil film's slow drift over the water, back and forth
 SITES = [[tuple(float(v) for v in pt.split(',')) for pt in ln.split()] for ln in open(os.path.join(KIT.out, 'sites.txt')) if ln.strip()]
 SITE_XY = [[(lo / (2 * math.pi) * WT, (la / math.pi + .5) * HT) for lo, la in pts] for pts in SITES]
 SUN = tuple(float(v) for v in open(os.path.join(KIT.out, 'sun.txt')).read().split())
+
+
+def derived_maps():
+    """Maps made here from the texture pass's output, so that no layer needs a full-map mask animated or turning against it
+    (Nick found the playback jumpy, 2026-10-13): the oil film with the swamp mask baked into its alpha (it was a film drifting
+    under a mask), the plants' glow on the smog as a warm veil (it was the smog lit through a mask on another spin), and the
+    fires' glow the same way. Returns the film's file name."""
+    def load(n, size=None):
+        im = Image.open(os.path.join(KIT.out, n))
+        return np.asarray(im.resize(size, Image.BILINEAR) if size else im, np.float32) / 255
+
+    film = load('film.png')
+    wet = load('wetmask.png', (film.shape[1], film.shape[0]))[..., 3]
+    Image.fromarray((np.dstack([film, wet]) * 255).astype(np.uint8), 'RGBA').save(os.path.join(KIT.out, 'filmwet.png'))
+    for src, dst, col, k in (('lighthalo.png', 'lightglow.png', (224, 160, 80), .8), ('firehalo.png', 'fireglow.png', (232, 150, 70), .85)):
+        a = load(src, (2048, 1024) if dst == 'fireglow.png' else None)[..., 3] * k
+        o = np.zeros(a.shape + (4,), np.uint8)
+        o[..., :3] = col
+        o[..., 3] = (a * 255).astype(np.uint8)
+        Image.fromarray(o, 'RGBA').save(os.path.join(KIT.out, dst))
+    return 'filmwet.png'
+
+
+def patches(name, width=None):
+    """A release map cut down to its three sites (only there is it ever revealed): drawn whole under its window masks, each was a
+    full map composited every frame. Returns, per site, (site, [(tile x, image, box in map units)])."""
+    src = Image.open(os.path.join(KIT.out, name + '.png'))
+    a = np.asarray(src)[..., 3]
+    out = []
+    for i, pts in enumerate(SITES):
+        lo = sum(q[0] for q in pts) / len(pts)
+        u0, u1 = int((lo - .45) / (2 * math.pi) * src.width), int((lo + 1.25) / (2 * math.pi) * src.width)
+        cols = np.nonzero(a[:, max(u0, 0):min(u1, src.width)].max(0) > 1)[0]
+        rows = np.nonzero(a[:, max(u0, 0):min(u1, src.width)].max(1) > 1)[0]
+        if not len(cols):
+            continue
+        box = (max(u0, 0) + cols[0] - 2, rows[0] - 2, max(u0, 0) + cols[-1] + 3, rows[-1] + 3)
+        cname = '%s-site%d.png' % (name, i)
+        src.crop(box).save(os.path.join(KIT.out, cname))
+        cw = box[2] - box[0]
+        href = KIT.uri(cname, 'webp', 82, max(16, round(cw * width / src.width)) if width else None)
+        x, y = box[0] / src.width * WT, box[1] / src.height * HT
+        w_, h_ = cw / src.width * WT, (box[3] - box[1]) / src.height * HT
+        out.append((i, [(x0, '<image href="%s" x="%s" y="%s" width="%s" height="%s" preserveAspectRatio="none"/>' % (href, f(x0 + x), f(TILE_Y + y), f(w_), f(h_)),
+                         (x0 + x, TILE_Y + y, w_, h_)) for x0 in TILE_X]))
+    return out
 
 
 def t_face(x):
@@ -89,12 +138,9 @@ def planet(p, width=None):
     d = KIT.base_defs(p, air=('#d8d090', '#c8c07a', '#6a6a3a'), haze=('#f0e8b8', '#e8e0a8', '#f4ecc0'))
     d.append(KIT.map_image(p, 'surface', 'surface.png', 84, width, 1.2 if small else 1.0))
     d.append(KIT.map_image(p, 'smog', 'smog.png', 80, width))
-    d.append(KIT.map_image(p, 'relgas', 'relgas.png', 80, width))
-    d.append(KIT.map_image(p, 'relfire', 'relfire.png', 84, width))
     d.append(KIT.map_image(p, 'lights', 'lights.png', 84, width))
-    d.append(KIT.map_image(p, 'smoglit', 'smoglit.png', 70, small=True))
-    d.append(KIT.map_image(p, 'film', 'film.png', 75, small=True))
-    d.append(KIT.map_mask(p, 'wetm', 'wetmask.png', small=True))
+    d.append(KIT.map_image(p, 'film', derived_maps(), 75, small=True))
+    d.append(KIT.map_image(p, 'lglow', 'lightglow.png', 75, small=True))
     d.append('<radialGradient id="%s-win"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".82"/><stop offset=".6" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' % p)
     # the gas window is all soft edge: it only lets the plume spread; the plume's own shape comes from the map
     d.append('<radialGradient id="%s-gwin"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#fff"/><stop offset=".6" stop-color="#999"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
@@ -108,8 +154,9 @@ def planet(p, width=None):
             flash.append(c_)
     d.append('<mask id="%s-firew" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(fire)))
     d.append('<mask id="%s-gasw" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(gas)))
-    d.append(ground_mask(p, 'lhalo', 'lighthalo.png'))
-    d.append(ground_mask(p, 'fhalo', 'firehalo.png', '<g mask="url(#%s-firew)">%%s</g>' % p))
+    allp = lambda name: ''.join(img for _, tl in patches(name, width) for _, img, _ in tl)  # noqa: E731
+    gas_ = '<g mask="url(#%s-gasw)">%s</g>' % (p, allp('relgas'))
+    fire_ = '<g mask="url(#%s-firew)">%s<g opacity=".9">%s</g></g>' % (p, allp('relfire'), allp('fireglow'))
     d.append('<radialGradient id="%s-limbfade" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset=".84" stop-color="#fff"/><stop offset=".95" stop-color="#000"/></radialGradient>' % (p, f(C), f(C), f(R)))
     d.append('<mask id="%s-lf" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-limbfade)"/></mask>' % (p, f(C), f(C), f(R), p))
     # the sun's light filtered through the smog: warm and yellowed, falling off toward the dusk
@@ -127,15 +174,14 @@ def planet(p, width=None):
     d.append('<radialGradient id="%s-glintg" cx="%s" cy="%s" r="%s" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#9a9a9a"/><stop offset="1" stop-color="#262626"/></radialGradient>' % (
         p, f(C + hx / hn * R), f(C + hy / hn * R), f(1.3 * R)))
     d.append('<mask id="%s-glint" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="600"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-glintg)"/></mask>' % (p, f(C), f(C), f(R), p))
-    drift = '<animateTransform attributeName="transform" type="translate" values="0 0;-36 10;0 0" dur="%ss" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1"/>' % SHEEN
 
     o = []
     # the lit world: the ground, the smog over it, the releases' plume carried along the smog's flow
     o.append(KIT.lensed(p, spin(tiles(p, 'surface'), GROUND)
                         + '<g class="lyr-smog">%s</g>' % spin(tiles(p, 'smog'), SMOG)
-                        + '<g class="lyr-release">%s</g>' % spin('<g mask="url(#%s-gasw)">%s</g>' % (p, tiles(p, 'relgas')), GROUND)))
+                        + '<g class="lyr-release">%s</g>' % spin(gas_, GROUND)))
     # the oil's sheen on the water, brightest toward the sun's reflection, the film drifting slowly over the swamps
-    o.append(KIT.lensed(p, spin('<g mask="url(#%s-wetm)"><g>%s%s</g></g>' % (p, drift, tiles(p, 'film')), GROUND),
+    o.append(KIT.lensed(p, spin(tiles(p, 'film'), GROUND),
                         'lyr-sheen', ' style="mix-blend-mode:screen" opacity=".75" mask="url(#%s-glint)"' % p))
     o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunhaze)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R - .5), p))
@@ -145,11 +191,10 @@ def planet(p, width=None):
     # the plants by deep night: small points on the ground, and the smog over them lit warm through a soft halo
     o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
         p, p, KIT.lensed(p, spin(tiles(p, 'lights'), GROUND)
-                         + '<g mask="url(#%s-lhalo)" opacity=".7">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
+                         + '<g opacity=".7">%s</g>' % spin(tiles(p, 'lglow'), GROUND))))
     # the releases' fires, above the night (they make their own light), and their glow on the smog
     o.append('<g class="lyr-release" style="mix-blend-mode:screen"><g mask="url(#%s-lf)">%s</g></g>' % (
-        p, KIT.lensed(p, spin('<g mask="url(#%s-firew)">%s</g>' % (p, tiles(p, 'relfire')) + ''.join(flash), GROUND)
-                      + '<g mask="url(#%s-fhalo)" opacity=".9">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
+        p, KIT.lensed(p, spin(fire_ + ''.join(flash), GROUND))))
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 
 
