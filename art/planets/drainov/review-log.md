@@ -44,3 +44,13 @@
 ## Orchestrator finish (2026-10-10)
 
 Rebuilt on the current kit, then: swamp shores frayed by a fine noise and blended over a wider margin, the swamp water raised to near the ground value at the shore and mottled, and the dark mud ring round every swamp replaced by a soft wet margin (together they read as camouflage cut-outs); night lights and the release fire chain made fewer and fainter (bead chains); the release head no longer a glowing oval, its gas softer and less saturated. Passed validation.
+
+## Round 7 (my pass before Nick's review, 2026-10-13)
+
+Soloed each piece against Nick's rule that every feature reads plainly (2026-10-12).
+
+1. **Toxic releases did not read.** The plume was an olive puff indistinguishable from the smog, and the fires were faint. Now: a white-hot meltdown flash at the head of the feedstock line (swells and dies in about five seconds), the fire running down the line behind it as one continuous burning line (separate points read as a ladder), and a paler, billowed chlorine plume. Fixed on the way: the fire windows' gradients ran to black, so each window's rim painted dark bands across its neighbor's fire; they now fade to transparent.
+2. **Plant lights were nearly invisible.** About twice as many, tighter in their districts, brighter, with a stronger glow on the smog above.
+3. **Oil sheen** raised from .5 to .75 so the film on the swamps shows toward the sun's reflection.
+
+Bursts at 4.0, 40.5 and 78.2 s. Playback median 16.7 ms, slowest tenth 24.1 ms (was 21.1). Check r17: PASS, 92 KB.

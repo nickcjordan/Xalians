@@ -172,8 +172,8 @@ save('smoglit.png', np.array(hexc('#e0a050'), float) * np.clip(s_alpha * 1.1 + .
 lr = np.random.default_rng(88)
 pts = []
 for q in CELLS:
-    for k in range(lr.integers(30, 55)):
-        v = q + lr.normal(0, .2, 3)
+    for k in range(lr.integers(70, 110)):
+        v = q + lr.normal(0, .15, 3)
         v /= np.linalg.norm(v)
         lo, la = math.atan2(v[1], v[0]) % (2 * math.pi), math.asin(v[2])
         if abs(la) > 1.0:
@@ -200,7 +200,7 @@ def points(plist, core, bloom, bloom_w):
     return out
 
 
-lp = points(pts, .8 * K, 4 * K, .3) * .55  # faint: bright cores read as beads
+lp = points(pts, 1.0 * K, 4 * K, .35) * .9  # scattered through the districts like a city's lights, bright enough to find
 lc = lerpc(hexc('#d08a40'), hexc('#ffe0a0'), smooth(.4, 1, lp))
 save('lights.png', rgba(lc, np.clip(lp, 0, 1) * POLE), 'RGBA')
 lh = np.zeros_like(base)
@@ -226,8 +226,10 @@ for j, lo0 in enumerate((.6, 2.75, 4.85)):
     lo = lo0 * .5 + lo * .5 if abs(np.angle(np.exp(1j * (lo - lo0)))) > .3 else lo
     ang = (.5, -.35, .2)[j]
     SITES.append([(lo + math.cos(ang) * t / max(math.cos(la), .3), la + math.sin(ang) * t) for t in np.linspace(-.16, .16, 10)])
-firepts = [(lo % (2 * math.pi), la, 1.0) for pts_ in SITES for lo, la in pts_]
-fire = points(firepts[::2], 1.0 * K, 5 * K, .3) * .7  # fewer, fainter: a row of bright points read as a bead chain
+# the fire is a continuous burning line along the feedstock (its windows light it in order); separate points read as a ladder
+firepts = [(lo % (2 * math.pi), la, 1.0) for pts_ in SITES for a, b in zip(pts_[:-1], pts_[1:])
+           for lo, la in ((a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s) for s in np.linspace(0, 1, 6, endpoint=False))]
+fire = points(firepts, 1.5 * K, 7 * K, .6) * .75  # fireballs; the windows light them one after another, so the fire runs down the line
 fh = np.zeros_like(base)
 for pts_ in SITES:
     for a, b in zip(pts_[:-1], pts_[1:]):
@@ -237,7 +239,7 @@ for pts_ in SITES:
             d2 = dlo ** 2 + (LAT - la) ** 2
             fh = np.maximum(fh, np.exp(-d2 / .045 ** 2))
 fire = fire * (.7 + .3 * grit)
-save('relfire.png', rgba(lerpc(hexc('#e0902c'), hexc('#fff0c0'), smooth(.4, 1, fire)), np.clip(fire, 0, 1)), 'RGBA')
+save('relfire.png', rgba(lerpc(hexc('#ff8a20'), hexc('#fffbe0'), smooth(.45, 1.1, fire)), np.clip(fire, 0, 1)), 'RGBA')
 small_mask('firehalo.png', fh)
 # the plume: a tracer on the smog's own streamlines (the swirled coordinates), so the eddies bend it like everything else
 SLAT = np.arcsin(np.clip(SZ, -1, 1))
@@ -252,16 +254,16 @@ for pts_ in SITES:
     dlo = np.angle(np.exp(1j * (SLON - slo))) * math.cos(sla)
     t = np.clip(dlo / .85, 0, 1)  # 0 at the source, 1 at the plume's end, downwind (east)
     across = (SLAT - sla) / (.07 + .2 * t ** .8)
-    tail = np.exp(-across ** 2) * smooth(-.08, .02, dlo) * (1 - t) ** 1.1
+    tail = np.exp(-across ** 2) * smooth(-.22, .04, dlo) * (1 - t) ** 1.1
     d2 = (np.angle(np.exp(1j * (LON - lc0))) * math.cos(lac)) ** 2 + (LAT - lac) ** 2
     head = np.exp(-d2 / .07 ** 2) * .6  # the source: a denser start, not a glowing oval
     g = np.maximum(tail, head)
-    fray = smooth(.25 + .4 * t, .5 + .35 * t, gb + (g - .5) * .3)  # thick near the source, fraying toward its east edge
+    fray = smooth(.3 + .35 * t, .62 + .3 * t, gb + (g - .5) * .3)  # thick near the source, fraying toward its east edge
     gas = np.maximum(gas, g * fray)
 gh = fblur(np.clip(gas, 0, 1), 1.2 * K)
-gsh = np.clip(relief(gh, 18), .82, 1.18)
-gcol = lerpc(hexc('#9a9c3c'), hexc('#c4c674'), smooth(.25, .85, gb * .6 + gas * .4)) * gsh[..., None]  # chlorine: yellow-green
-save('relgas.png', rgba(gcol, np.clip(fblur(gas, 1.5 * K) * 1.0, 0, .7)), 'RGBA')
+gsh = np.clip(relief(gh, 30), .72, 1.25)  # billows: a flat fill read as a pale patch
+gcol = lerpc(hexc('#c4ca5c'), hexc('#f2f4b4'), smooth(.25, .85, gb * .6 + gas * .4)) * gsh[..., None]  # chlorine: yellow-green
+save('relgas.png', rgba(gcol, np.clip(fblur(gas, 1.5 * K) * 1.15, 0, .82)), 'RGBA')
 with open(os.path.join(P.OUT, 'sites.txt'), 'w') as fh_:
     for pts_ in SITES:
         fh_.write(' '.join('%.5f,%.5f' % (lo % (2 * math.pi), la) for lo, la in pts_) + '\n')

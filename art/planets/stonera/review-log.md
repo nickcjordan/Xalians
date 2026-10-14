@@ -70,3 +70,5 @@ The Chasm's liquid metal had a narrow shore and a crisp glint mask, so a pale ri
 2. **Lakes as holes.** The murky lakes were near black and read as holes; a fixed lighter tone then read as a pale coin where the ground round a lake lay in shadow. Each lake is now the ground round it, darker (.72) and tinted murky brown or grey.
 
 Check r25: PASS, 98 KB.
+
+Approved by Nick, 2026-10-13 ("looks good").

@@ -12,13 +12,9 @@ Toxic Atmosphere", 0.49 x Earth):
 - the smog: "blanketed in a miasma of toxic smog" (p4), "toxic plumes of thick green smoke" (p4), "slow-drifting clouds of
   neurotoxic gases" (p6): olive-mustard banks and greyer veils over about a third of the world, rolled by slow eddies, on their
   own spin, faster than the ground.
-- the plants that still run: "abandoned processing facilities and chemical plants continued to chug along on automated
-  systems" (p4): by night, small hard points of light in the old districts, and their warm glow on the smog above them.
-- the toxic releases: "a catastrophic electric fire culminating in a plant-wide meltdown ... set off a chain reaction along
-  the entire feedstock system that vented hazardous chemicals across the grid" (p3), and still "annual meltdowns, explosions,
-  and leaks" (p4): three times a turn, as a district faces the viewer, the plants along a feedstock line catch one after
-  another (small fires, lighting the smog over them), and a chlorine plume, yellow-green, wells up over the line and is carried
-  off east along the smog's own flow, fraying as it goes (windows onto relfire.png and relgas.png).
+- the plants that still run: "abandoned processing facilities and chemical plants continued to chug along on automated systems" (p4): by night, the old districts' lights scattered like a city's, and their warm glow on the smog above them.
+- the toxic releases: "a catastrophic electric fire culminating in a plant-wide meltdown ... set off a chain reaction along the entire feedstock system that vented hazardous chemicals across the grid" (p3), and still "annual meltdowns, explosions, and leaks" (p4): three times a turn, as a district comes round, a meltdown flashes white-hot at the head of a feedstock line, the fire runs down the line behind it, and a pale chlorine plume billows up over the line and is carried off east along the smog's own flow, fraying as it goes. (windows onto relfire.png and
+  relgas.png, and a flash drawn as a gradient)
 
 Run from the repo root after textures.py: python art/planets/drainov/build.py
 """
@@ -59,16 +55,23 @@ def release(p, pts, x0):
             attr, ';'.join([vs[0]] + list(vs) + [vs[-1]]), kt, GROUND, beg, ';'.join(['.4 0 .6 1'] * (len(ts) + 1)))
     fire = []
     for i, (x, y) in enumerate(pts):
-        t0 = .2 + i * .42  # the chain reaction runs down the line
-        fire.append('<ellipse cx="%s" cy="%s" rx="14" ry="12" fill="url(#%s-win)" opacity="0">%s</ellipse>' % (
-            f(x0 + x), f(TILE_Y + y), p, anim('opacity', [(t0, '0'), (t0 + .4, '1'), (t0 + 4, '.75'), (t0 + 13, '0')])))
+        t0 = .2 + i * .6  # the chain reaction runs down the line: each plant flares, then burns down
+        fire.append('<ellipse cx="%s" cy="%s" rx="28" ry="24" fill="url(#%s-win)" opacity="0">%s</ellipse>' % (
+            f(x0 + x), f(TILE_Y + y), p, anim('opacity', [(t0, '0'), (t0 + .3, '1'), (t0 + 2.5, '.6'), (t0 + 9, '0')])))
     gas = '<ellipse cy="%s" fill="url(#%s-gwin)" cx="%s" rx="0" ry="0" opacity="0">%s%s%s%s</ellipse>' % (
         f(TILE_Y + ym), p, f(x0 + xm),
         anim('opacity', [(1.5, '0'), (4, '1'), (22, '.95'), (33, '0')]),
         anim('rx', [(1.5, '20'), (5, '50'), (12, '110'), (22, '170'), (33, '190')]),
         anim('ry', [(1.5, '18'), (5, '40'), (12, '70'), (22, '90'), (33, '96')]),
         anim('cx', [(1.5, f(x0 + xm)), (5, f(x0 + xm + 25)), (12, f(x0 + xm + 75)), (22, f(x0 + xm + 125)), (33, f(x0 + xm + 140))]))
-    return fire, gas
+    # the meltdown that sets it off: one blinding flash at the head of the line, swelling and dying in a few seconds
+    fx, fy = pts[0]
+    flash = '<ellipse cx="%s" cy="%s" rx="0" ry="0" fill="url(#%s-flash)" opacity="0">%s%s%s</ellipse>' % (
+        f(x0 + fx), f(TILE_Y + fy), p,
+        anim('opacity', [(0, '0'), (.25, '1'), (1.5, '.75'), (5, '0')]),
+        anim('rx', [(0, '8'), (.25, '30'), (1.5, '46'), (5, '56')]),
+        anim('ry', [(0, '7'), (.25, '26'), (1.5, '40'), (5, '48')]))
+    return fire, gas, flash
 
 
 def ground_mask(p, mid, name, inner=''):
@@ -92,15 +95,17 @@ def planet(p, width=None):
     d.append(KIT.map_image(p, 'smoglit', 'smoglit.png', 70, small=True))
     d.append(KIT.map_image(p, 'film', 'film.png', 75, small=True))
     d.append(KIT.map_mask(p, 'wetm', 'wetmask.png', small=True))
-    d.append('<radialGradient id="%s-win"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
+    d.append('<radialGradient id="%s-win"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".82"/><stop offset=".6" stop-color="#fff" stop-opacity=".3"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' % p)
     # the gas window is all soft edge: it only lets the plume spread; the plume's own shape comes from the map
-    d.append('<radialGradient id="%s-gwin"><stop offset="0" stop-color="#fff"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#888"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
-    fire, gas = [], []
+    d.append('<radialGradient id="%s-gwin"><stop offset="0" stop-color="#fff"/><stop offset=".2" stop-color="#fff"/><stop offset=".6" stop-color="#999"/><stop offset="1" stop-color="#000"/></radialGradient>' % p)
+    d.append('<radialGradient id="%s-flash"><stop offset="0" stop-color="#fffbea"/><stop offset=".25" stop-color="#ffd88a"/><stop offset=".55" stop-color="#e07a28" stop-opacity=".55"/><stop offset="1" stop-color="#a04010" stop-opacity="0"/></radialGradient>' % p)
+    fire, gas, flash = [], [], []
     for pts in SITE_XY:
         for x0 in TILE_X:
-            a_, b_ = release(p, pts, x0)
+            a_, b_, c_ = release(p, pts, x0)
             fire += a_
             gas.append(b_)
+            flash.append(c_)
     d.append('<mask id="%s-firew" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(fire)))
     d.append('<mask id="%s-gasw" maskUnits="userSpaceOnUse" x="-4000" y="-1000" width="8000" height="3000">%s</mask>' % (p, ''.join(gas)))
     d.append(ground_mask(p, 'lhalo', 'lighthalo.png'))
@@ -131,7 +136,7 @@ def planet(p, width=None):
                         + '<g class="lyr-release">%s</g>' % spin('<g mask="url(#%s-gasw)">%s</g>' % (p, tiles(p, 'relgas')), GROUND)))
     # the oil's sheen on the water, brightest toward the sun's reflection, the film drifting slowly over the swamps
     o.append(KIT.lensed(p, spin('<g mask="url(#%s-wetm)"><g>%s%s</g></g>' % (p, drift, tiles(p, 'film')), GROUND),
-                        'lyr-sheen', ' style="mix-blend-mode:screen" opacity=".5" mask="url(#%s-glint)"' % p))
+                        'lyr-sheen', ' style="mix-blend-mode:screen" opacity=".75" mask="url(#%s-glint)"' % p))
     o.append('<g class="lyr-sun"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sun)" style="mix-blend-mode:multiply"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append('<g class="lyr-air"><circle cx="%s" cy="%s" r="%s" fill="url(#%s-sunhaze)" style="mix-blend-mode:screen"/></g>' % (f(C), f(C), f(R - .5), p))
     o.append(KIT.haze(p))
@@ -140,11 +145,11 @@ def planet(p, width=None):
     # the plants by deep night: small points on the ground, and the smog over them lit warm through a soft halo
     o.append('<g class="lyr-lights" style="mix-blend-mode:screen" mask="url(#%s-deep)"><g mask="url(#%s-lf)">%s</g></g>' % (
         p, p, KIT.lensed(p, spin(tiles(p, 'lights'), GROUND)
-                         + '<g mask="url(#%s-lhalo)" opacity=".45">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
+                         + '<g mask="url(#%s-lhalo)" opacity=".7">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
     # the releases' fires, above the night (they make their own light), and their glow on the smog
     o.append('<g class="lyr-release" style="mix-blend-mode:screen"><g mask="url(#%s-lf)">%s</g></g>' % (
-        p, KIT.lensed(p, spin('<g mask="url(#%s-firew)">%s</g>' % (p, tiles(p, 'relfire')), GROUND)
-                      + '<g mask="url(#%s-fhalo)" opacity=".55">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
+        p, KIT.lensed(p, spin('<g mask="url(#%s-firew)">%s</g>' % (p, tiles(p, 'relfire')) + ''.join(flash), GROUND)
+                      + '<g mask="url(#%s-fhalo)" opacity=".9">%s</g>' % (p, spin(tiles(p, 'smoglit'), SMOG)))))
     return '<defs>%s</defs>%s' % (''.join(d), ''.join(o))
 
 
