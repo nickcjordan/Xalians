@@ -1031,6 +1031,27 @@ BONE_OF = {x[0]: x for x in B}
 
 def held_frame(rig, f):
     body, lift, feet, breath, info = held_loop_body(rig, f)
+    # Held pass 13: keep the entry and release on their accepted paths. Only
+    # the loop gets the chin accent, the recoil's extra hold, and the small
+    # extension of the trailing leg at each strain peak.
+    accent = 0.
+    leg = 0.
+    for st in HELD['strains']:
+        peak = st['t0']+st['ramp']
+        keys = [(st['t0'], 0.), (peak, 1.), (peak+3, 1.), (min(44, peak+5), 0.)]
+        accent = max(accent, _keys_smooth_periodic(keys, f, HELD['frames']))
+        leg = max(leg, _keys_smooth_periodic([(st['t0'], 0.), (peak, 1.), (peak+2, 0.)], f, HELD['frames']))
+        if f % HELD['frames'] == peak+3:
+            prev, plift, _, _, _ = held_loop_body(rig, f-1)
+            for bone in ('pelvis', 'spine', 'chest'):
+                body[bone] = list(prev[bone])
+            lift = plift.copy()
+    turn(body, 'head', [-16.*accent, 0., 0.])
+    lift = lift+np.array([0., 0., .00015*leg])
+    held_grip_arms(rig, body, lift, info['pry'])
+    held_ears_p10(rig, body, f, HELD['frames'])
+    info['chinAccent13'] = round(16.*accent, 3)
+    info['legRise13_mm'] = round(.15*leg, 4)
     full, targets = cb.solve_feet(rig, body, lift, feet)
     info.update(targets={sd: [round(float(x), 6) for x in targets[sd]] for sd in 'LR'},
                 feet={sd: dict(t=[float(x) for x in feet[sd]['t']], pitch=float(feet[sd]['pitch']), pivot=feet[sd]['pivot']) for sd in 'LR'})
@@ -1253,6 +1274,10 @@ HELD_OUT.update(ears=[0., .06, .42, .66, .9, .98, 1., 1., 1., 1.])
 # mark: at .12 back it went straight and fell 1 to 4 mm short of the mark)
 HELD['far_foot'] = [(f_, .113, z_, p_) for f_, _, z_, p_ in HELD['far_foot']]
 
+# Held pass 13: turn the far ear inward and a little lower at the glance,
+# keeping the accepted near ear and the distal ear bones unchanged.
+HELD['ear_p10'].update(far_hide13=(0., 15., -60.))
+
 
 def held_ears_p10(rig, pose, f, n):
     """Held fix pass 10: both ears set relative to the head (see above); returns the near ear's (below, splay, turn)."""
@@ -1285,8 +1310,14 @@ def held_ears_p10(rig, pose, f, n):
     # (on the way the far ear rises, far_look at the half-turn; at the held glance it sits far_hold further, so its root does not
     # show as a nub on the crown)
     fx_ = E_.get('far_look', 0.)*math.sin(math.pi*lb_)+E_.get('far_hold', 0.)*lb_
-    set_ear_head_params(rig, skin, pose, 'R', prm[0]+E_['far_below']+fx_, prm[1]-E_.get('far_look_in', 0.)*lb_,
-                        E_.get('far_turn', prm[2]))
+    far_prm = (prm[0]+E_['far_below']+fx_, prm[1]-E_.get('far_look_in', 0.)*lb_, E_.get('far_turn', prm[2]))
+    if lb_ and E_.get('far_hide13'):
+        # The small horn is the ear's root blend. Swing the far blade inward
+        # and turn its back toward the camera so that blend lies behind the
+        # skull. Reach the hidden pose before the glance's full hold.
+        wh = min(1., 1.4*lb_)
+        far_prm = tuple(x+(y-x)*wh for x, y in zip(far_prm, E_['far_hide13']))
+    set_ear_head_params(rig, skin, pose, 'R', *far_prm)
     return prm
 
 
@@ -2665,6 +2696,16 @@ KN_PX_PER_M = 424.7494605602601                  # side 720 px per metre (clipse
 KN_VIEW = np.array([.998629535, 0., .0523359562])  # the side camera's viewing direction (azimuth 90, elevation 3)
 
 
+# Faint pass 15: distribute the pre-contact head turn across the six intervals
+# after frame 13. The floor's frame-19 pitch is retained, as are all frames from
+# contact onward. Starting head_land at 17 halved the remaining pitch at 18,
+# adding a 27 degree turn before contact despite the head_pitch track.
+FAINT4['head_pitch'] = [k for k in FAINT4['head_pitch'] if k[0] <= 13] + [
+    (f, 'linear', 86.+(5.86328125-86.)*(f-13)/6.) for f in range(14, 19)
+] + [(19, 'smooth', 13.), (20, 'smooth', 10.)]
+FAINT4['head_land'] = [(18, 'linear', 0.), (19, 'smooth', 1.)]
+
+
 def _ear_frames(skin):
     """Per side: the ear's rest axis (root to tip) and its dish-facing normal (the blade's normal, signed toward the dish: rest
     vertex normals facing forward)."""
@@ -3922,6 +3963,16 @@ NECK_LOOK = dict(frames=(14,), radius=30., mush_share=1.)
 # frame 13: neck 18 and head 30 toward the near shoulder), radius 24 (light frame 14 is 28.1 from it)
 NECK_FAINT.update(radius=14.)
 NECK_LOOK.update(frames=(13,), radius=24.)
+# Held pass 13: soften the neck below the chin at the existing glance. The
+# jaw-hinge band and the eye protection mask exclude the eyes and ear blades.
+# Equal fine and smoothing rounds omit the rest-detail add-back, which would
+# otherwise restore the rigid jaw shelf that this local key needs to soften.
+CHIN_HELD13 = dict(name='neck_fold_chin13', group='neck_fold', side='C',
+                   centre_bones=['neck', 'head'], radius=24., target='mush_fill',
+                   rounds=600, fine=600, relax=0,
+                   allow_shrink_bones=['jaw'], shrink_max_mm=3.,
+                   mask=dict(r0=.012, r1=.05, band_bones=['head', 'jaw', 'chest'], band_min=.25,
+                             near=['jaw_hinge', .115], part_bones=['head', 'jaw', 'chest', 'spine']))
 # (mush_share: the share of the smoothing on top of the neck curve; at .5 the neck creases at 12 to 18 counted 7/20, 18/40, 91/171,
 # 60/171, 8/56, 7/48, 12/63 (turned over 90 and 60 degrees from the smoothed surface), at 1 0/0, 0/0, 0/0, 0/1, 7/15, 35/80, 4/9)
 
@@ -3999,6 +4050,8 @@ def rigpass_spec(rig, skin, grip_bake=None, faint_bake=None):
             spec.append(dict(name=f'neck_fold_look_{f}', group='neck_fold', side='C', sculpt=f'{Path(grip_bake)/"held"/"poses.json"}:{f}',
                              centre_bones=['neck', 'head'], radius=NECK_LOOK['radius'], target='neck_curve',
                              mush_share=NECK_LOOK['mush_share'], label=f'held loop frame {f} (the glance, pass 12 bake)'))
+        spec.append(dict(CHIN_HELD13, sculpt=f'{Path(grip_bake)/"held"/"poses.json"}:13',
+                         label='held pass 13 glance, neck below the chin'))
         hf = json.loads((Path(grip_bake)/'held'/'poses.json').read_text())
         for sd in 'LR':
             for f in grip_arm_frames(hf, sd):

@@ -31,7 +31,7 @@ head's skinning blend across a deep fold; the mush then smooths what is left. Ma
 (rig.json eyeCentres, eyeClear: the eyelids are fitted to that skin) and, for the ears and arms, on that side's half.
 
 The spec json lists the keys: [{name, group, side (L, R or C), sculpt: {pose, lift} or "poses.json:frame", centre_bones,
-radius, target ("mush", "neck_curve" or "cancel" with cancel_keys), mask (per group defaults below, overridable)}]. Writes the keys into
+radius, target ("mush", "mush_fill", "neck_curve" or "cancel" with cancel_keys), mask (per group defaults below, overridable)}]. Writes the keys into
 <rig dir>/correctives.json and .npz under <rig dir>/correctives.lock (waiting while another builder holds it; the files are
 re-read at that moment and only this run's groups are replaced; the first run keeps correctives-pre-posespace.json and .npz),
 and <rig dir>/pose-space-corrective.json (the spec, every key's centre, radius, vertex count and largest move, and the proof).
@@ -242,6 +242,29 @@ class Builder:
             target = P+m[:, None]*(Pc-P)
         else:
             target = self.mush(P, Rv, m, fine=spec.get('fine'), rounds=spec.get('rounds'), relax=spec.get('relax'))
+            if spec.get('target') == 'mush_fill':
+                # Fill a local concave crease while retaining the neck's volume.
+                # Inward smoothing would pinch the throat below the jaw.
+                normals = np.zeros_like(P)
+                faces = np.cross(P[self.tris[:, 1]]-P[self.tris[:, 0]], P[self.tris[:, 2]]-P[self.tris[:, 0]])
+                for corner in range(3):
+                    np.add.at(normals, self.tris[:, corner], faces)
+                normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-20)
+                amount = np.einsum('ij,ij->i', target-P, normals)
+                keep = np.zeros(len(P))
+                if spec.get('allow_shrink_bones'):
+                    # The underside of a jaw may round inward while the throat
+                    # keeps fill-only behavior. Face-facing jaw skin stays out.
+                    rn = np.zeros_like(self.rest)
+                    rf = np.cross(self.rest[self.tris[:, 1]]-self.rest[self.tris[:, 0]],
+                                  self.rest[self.tris[:, 2]]-self.rest[self.tris[:, 0]])
+                    for corner in range(3):
+                        np.add.at(rn, self.tris[:, corner], rf)
+                    rn /= np.maximum(np.linalg.norm(rn, axis=1, keepdims=True), 1e-20)
+                    keep = self.share(spec['allow_shrink_bones'])*rc.smoothstep(-rn[:, 2], .2, .7)
+                inward = np.maximum(np.minimum(amount, 0.), -spec.get('shrink_max_mm', 0.)/1000.)
+                amount = np.maximum(amount, 0.)+keep*inward
+                target = P+amount[:, None]*normals
             target = P+m[:, None]*(target-P)
         dR = np.einsum('nji,nj->ni', Rv, target-P)
         centre = {b: [float(x) for x in rc.quat_from_matrix(rc.euler_matrix(*pose.get(b, (0, 0, 0))))] for b in spec['centre_bones']}
