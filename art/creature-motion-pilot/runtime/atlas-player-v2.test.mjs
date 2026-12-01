@@ -217,6 +217,49 @@ test('frames draw at their offset from the anchor', () => {
   assert.deepEqual(calls[1], ['translate', 100 + (fr.offset[0] - 24) * 2, 200 + (fr.offset[1] - 36) * 2]);
 });
 
+test('smoothed drawing includes the transparent gutter without moving trimmed pixels or sampling outside the sheet', () => {
+  const m = fixture();
+  m.frameGapPx = 4;
+  const side = m.clips.idle.facings.side;
+  side.size = [128, 128];
+  const fr = side.frames[0];
+  fr.x = fr.y = 2;
+  for (const flip of [false, true]) {
+    const { ctx, calls } = recorder();
+    ctx.imageSmoothingEnabled = true;
+    drawFrame(ctx, { manifest: m, images: { 'idle-side.png': {} } }, 'idle', 'side', 0, 100, 200, 1.25, flip);
+    assert.deepEqual(calls[3], ['drawImage', 0, 0, fr.w + 4, fr.h + 4, -2, -2, fr.w + 4, fr.h + 4]);
+    const tx = calls[1][1], sx = calls[2][1];
+    for (const u of [0, 7, fr.w]) {
+      const cellX = flip ? mirrorX(m, fr.offset[0] + u) : fr.offset[0] + u;
+      assert.ok(Math.abs(tx + sx * u - (100 + (cellX - m.anchor[0]) * 1.25)) < 1e-9);
+    }
+  }
+  fr.x = fr.y = 0;
+  const { ctx, calls } = recorder();
+  ctx.imageSmoothingEnabled = true;
+  drawFrame(ctx, { manifest: m, images: { 'idle-side.png': {} } }, 'idle', 'side', 0, 100, 200);
+  assert.deepEqual(calls[3], ['drawImage', 0, 0, fr.w, fr.h, 0, 0, fr.w, fr.h]);
+  fr.x = 128 - fr.w - 1;
+  fr.y = 128 - fr.h - 1;
+  const one = recorder();
+  one.ctx.imageSmoothingEnabled = true;
+  drawFrame(one.ctx, { manifest: m, images: { 'idle-side.png': {} } }, 'idle', 'side', 0, 100, 200);
+  assert.deepEqual(one.calls[3], ['drawImage', fr.x - 1, fr.y - 1, fr.w + 2, fr.h + 2, -1, -1, fr.w + 2, fr.h + 2]);
+  fr.x = 128 - fr.w;
+  fr.y = 128 - fr.h;
+  side.size = [999, 999];
+  const edge = recorder();
+  edge.ctx.imageSmoothingEnabled = true;
+  drawFrame(edge.ctx, { manifest: m, images: { 'idle-side.png': { width: 128, height: 128 } } }, 'idle', 'side', 0, 100, 200);
+  assert.deepEqual(edge.calls[3], ['drawImage', fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h]);
+  side.size = { invalid: true };
+  const malformed = recorder();
+  malformed.ctx.imageSmoothingEnabled = true;
+  drawFrame(malformed.ctx, { manifest: m, images: { 'idle-side.png': {} } }, 'idle', 'side', 0, 100, 200);
+  assert.deepEqual(malformed.calls[3], ['drawImage', fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h]);
+});
+
 test("mirroring uses x' = 2*ax - x about the anchor, for frames and sockets", () => {
   const m = fixture();
   m.anchor = [24.37, 36.5];                           // a continuous anchor, as the ground socket
@@ -267,6 +310,105 @@ test('a head turn can expose the far eye without changing its anatomical socket'
 
 // The Akinza sprites pass 1 atlas, when it is on this machine (it lives under untracked/).
 const REAL = fileURLToPath(new URL('../../../untracked/species-construction/akinza/anim/sprites1/atlas/manifest.json', import.meta.url));
+const FULL = process.env.AKINZA_ATLAS_V2 || fileURLToPath(new URL('../../../untracked/species-construction/akinza/anim/sprites2/atlas/manifest.json', import.meta.url));
+const FULL_COUNTS = {
+  idle: 90, 'sig.night-stalk': 45, hurt: 15, evade: 18, 'guard.start': 7, guard: 27, 'guard.end': 8,
+  'move.start': 6, move: 24, 'move.end': 10, 'act.light': 27, 'act.heavy': 42, displaced: 21,
+  faint: 36, 'held.start': 6, held: 45, 'held.end': 10,
+};
+const fullOptions = { skip: !existsSync(FULL) && !process.env.AKINZA_ATLAS_V2 && 'full atlas not built here' };
+const fullManifest = () => validateManifest(JSON.parse(readFileSync(FULL, 'utf8')));
+
+test('the full Akinza atlas retains all 437 frames, exact frame durations and per-frame anatomical metadata', fullOptions, () => {
+  const m = fullManifest();
+  assert.deepEqual(Object.keys(m.clips).sort(), Object.keys(FULL_COUNTS).sort());
+  assert.deepEqual(m.cell, { w: 208, h: 192 });
+  assert.equal(m.fps, 30);
+  assert.equal(m.scale.pixelsPerMeter, 109.2635);
+  assert.equal(m.socketVisibilityPerFrame, true);
+  let total = 0;
+  for (const [name, n] of Object.entries(FULL_COUNTS)) {
+    const c = m.clips[name];
+    assert.equal(c.frameCount, n, name);
+    assert.ok(Math.abs(c.durationMs - n * 1000 / m.fps) < 1e-9, `${name}: frame-accurate duration`);
+    assert.deepEqual(Object.keys(c.facings), ['side']);
+    assert.ok(c.facings.side.size.every((v) => v > 0 && v <= 4096), name);
+    for (const fr of c.facings.side.frames) {
+      assert.deepEqual(Object.keys(fr.sockets).sort(), [...SOCKETS].sort());
+      assert.deepEqual(Object.keys(fr.socketVisibility).sort(), [...SOCKETS].sort());
+      for (const p of Object.values(fr.sockets)) assert.ok(p.every(Number.isFinite));
+    }
+    total += n;
+  }
+  assert.equal(total, 437);
+  assert.ok(m.clips.held.facings.side.frames.some((fr) => fr.socketVisibility.eye_r === 'visible'));
+});
+
+test('every full-set one-shot displays each frame once and then follows its declared link or hold', fullOptions, () => {
+  const m = fullManifest(), fd = 1000 / m.fps;
+  for (const [name, c] of Object.entries(m.clips)) {
+    if (c.loop) continue;
+    const seq = createSequencer(m, name);
+    for (let i = 0; i < c.frameCount; i++) {
+      assert.equal(seq.clip, name, `${name}:${i}`);
+      assert.equal(seq.frame(), i, `${name}:${i}`);
+      seq.advance(fd);
+    }
+    if (c.then) {
+      assert.equal(seq.clip, c.then.clip, name);
+      assert.equal(seq.frame(), c.then.frame, name);
+    } else {
+      assert.equal(c.terminal, 'hold');
+      assert.equal(seq.clip, name);
+      assert.equal(seq.frame(), c.frameCount - 1);
+      assert.deepEqual(seq.advance(2000).events, []);
+      assert.equal(seq.frame(), c.frameCount - 1);
+    }
+  }
+});
+
+test('full-set sustained entries and exits honor guard f7 and the first deferred loop boundary', fullOptions, () => {
+  const m = fullManifest(), fd = 1000 / m.fps;
+  for (const name of ['guard', 'move', 'held']) {
+    const start = m.clips[`${name}.start`], end = m.clips[`${name}.end`];
+    assert.deepEqual(start.entry, { clip: 'idle', frame: 0 });
+    assert.deepEqual(start.then, { clip: name, frame: name === 'guard' ? 7 : 0 });
+    assert.deepEqual(end.entry, { clip: name, frame: 0, boundary: 'nextLoop' });
+    assert.deepEqual(end.then, { clip: 'idle', frame: 0 });
+    const seq = createSequencer(m, `${name}.start`);
+    seq.advance(start.frameCount * fd);
+    assert.equal(seq.clip, name);
+    assert.equal(seq.frame(), start.then.frame);
+    seq.play(`${name}.end`, { atEntry: true });
+    const framesToBoundary = m.clips[name].frameCount - start.then.frame;
+    seq.advance((framesToBoundary - 1) * fd);
+    assert.equal(seq.clip, name);
+    assert.equal(seq.frame(), m.clips[name].frameCount - 1);
+    seq.advance(fd);
+    assert.equal(seq.clip, `${name}.end`);
+    assert.equal(seq.frame(), 0);
+  }
+});
+
+test('the full atlas preserves measured travel, reach and frame-quantized named markers', fullOptions, () => {
+  const m = fullManifest();
+  for (const [name, distanceM] of Object.entries({ move: 1.392, 'move.start': .232, 'move.end': .1901 })) {
+    assert.equal(m.clips[name].travel.distanceM, distanceM);
+  }
+  assert.equal(m.clips['act.light'].reachM, .4426);
+  assert.equal(m.clips['act.heavy'].reachM, .5567);
+  const expected = {
+    'sig.night-stalk': [['set', 18], ['recover', 29]], hurt: [['impact', 2]], evade: [['clear', 6]],
+    guard: [['set', 7]], move: [['foot_down', 0], ['foot_down', 12]],
+    'act.light': [['hit', 11], ['recover', 21]], 'act.heavy': [['hit', 19], ['recover', 33]],
+    displaced: [['impact', 2], ['settle', 18]], faint: [['down', 27]],
+  };
+  for (const [name, c] of Object.entries(m.clips)) {
+    assert.deepEqual(c.markers.map((marker) => [marker.name, marker.frame]), expected[name] || [], name);
+    for (const marker of c.markers) assert.ok(Math.abs(marker.timeMs - marker.frame * 1000 / m.fps) < 1e-9, name);
+  }
+});
+
 test('the Akinza atlas: idle, Night Stalk at idle frame 0, back to idle frame 0', { skip: !existsSync(REAL) && 'atlas not built here' }, () => {
   const m = validateManifest(JSON.parse(readFileSync(REAL, 'utf8')));
   const idle = m.clips.idle;

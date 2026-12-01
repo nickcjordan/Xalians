@@ -1,0 +1,190 @@
+<!doctype html>
+<!-- Tier: featured. Standalone asset review outside the site shell; atlas-2 requires an offline page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akinza sprite review</title>
+<style>
+:root{color-scheme:dark;--room:#101820;--panel:#1b2630;--ink:#edf1f3;--muted:#bcc6cc;--edge:#63727e;--blue:#80bdff;--amber:#ffca63}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--room);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:1000px;margin:auto;padding:16px;min-width:0}h1{font-size:24px;margin:0}h2{font-size:20px;margin:24px 0 8px}h3{font-size:17px;margin:0 0 8px}
+p{margin:4px 0 16px;color:var(--muted)}button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:0;min-height:48px;min-width:48px;padding:8px 12px;max-width:100%;touch-action:manipulation}
+button{cursor:pointer}button:disabled,select:disabled{opacity:.55}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.controls label{display:flex;flex-direction:column;gap:4px;min-width:0}.controls .wide{grid-column:1/-1}
+.toggle{min-height:48px;display:flex!important;flex-direction:row!important;align-items:center;gap:12px!important}.toggle input{width:24px;height:24px;margin:0}.transport{display:flex;gap:12px;flex-wrap:wrap}.transport button{flex:1}
+figure{margin:0;padding:12px 0;border-top:1px solid var(--edge);min-width:0}.viewport{width:100%;display:flex;justify-content:center;overflow:hidden;min-width:0;background:#18212a}
+body[data-background="light"] .viewport{background:#e8ecef}canvas{display:block;max-width:none;image-rendering:pixelated;touch-action:pan-y}.drag{cursor:ew-resize}
+figcaption{margin-top:8px;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,monospace;color:var(--ink)}.hint{font-size:14px}.sequences{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.sequence{padding:12px;border:1px solid var(--edge);min-width:0;background:var(--panel)}.sequence figure{border:0;padding:0}
+.skip{position:absolute;left:16px;top:-80px;background:var(--panel);color:var(--ink);padding:12px;z-index:1}.skip:focus{top:8px}.legend{font-size:14px}.blue{color:var(--blue)}.amber{color:var(--amber)}#loading{padding:8px 0;color:var(--amber)}
+@media(min-width:720px){.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.controls .wide{grid-column:span 2}.sequences{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body data-background="dark">
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" data-tier="featured">
+<h1>Akinza sprite review</h1>
+<p>17 clips, 437 frames, 30 fps. Akinza's approved light.</p>
+<div id="loading" role="status">Opening local sprite sheets...</div>
+<div class="controls">
+<label class="wide" for="clip">Clip<select id="clip" disabled></select></label>
+<div class="wide transport"><button id="pause" disabled>Pause</button><button id="step" disabled>Step frame</button></div>
+<label for="speed">Speed<select id="speed"><option value="1">1x</option><option value="0.25">0.25x</option></select></label>
+<label for="scale">Scale<select id="scale"><option value="1">1x, game size</option><option value="3">3x, nearest</option></select></label>
+<label for="facing">Facing<select id="facing"><option value="left">Left</option><option value="right">Mirrored right</option></select></label>
+<label for="background">Background<select id="background"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+<label class="toggle wide" for="overlay"><input id="overlay" type="checkbox">Anchor, sockets and markers</label>
+</div>
+<figure aria-label="Selected clip">
+<div class="viewport" id="main-view"><canvas id="preview" width="208" height="192" tabindex="0" aria-label="Sprite preview; arrow keys pan the 3x close view"></canvas></div>
+<figcaption id="status">Opening sheets...</figcaption>
+</figure>
+<p id="socket-readout" class="hint" hidden></p>
+<p id="pan-hint" class="hint" hidden>3x close view: drag sideways, or focus the picture and use the arrow keys to pan.</p>
+<p class="legend"><span class="blue">Blue: fixed ground anchor and ground socket.</span> <span class="amber">Amber: anatomical sockets and marker name. Hidden eye sockets are labeled.</span></p>
+<p class="hint">The clip preview repeats. Step pauses playback and advances one frame. Controls apply to the sequences below; sequences stay at actual game size.</p>
+<h2>Game sequences</h2>
+<p class="hint">Each sequence repeats from idle. Guard enters at frame 7, finishes that partial pass, then plays two full loops. Move and held play two full loops. All three exit at a loop boundary. Faint holds its last frame for 2 seconds.</p>
+<div id="sequences" class="sequences"></div>
+<p class="hint">All images are local packed sheets. The manifest and the v2 reader are included in this page. Keep the sheets folder beside index.html.</p>
+</main>
+<script>
+__READER__
+</script>
+<script>
+(async function(){
+'use strict';
+const manifest=__MANIFEST__;
+const $=id=>document.getElementById(id), fd=frameDurationMs(manifest);
+const state={playing:!matchMedia('(prefers-reduced-motion: reduce)').matches,clip:'idle',elapsed:0,speed:1,scale:1,flip:false,overlay:false,pan:0};
+const names=['idle','guard','move','held','hurt','evade','displaced','act.light','act.heavy','sig.night-stalk','faint'];
+
+// Use the production sequencer for every entry, loop-boundary exit and terminal hold.
+function makeSequence(name){
+  let seq=createSequencer(manifest), time=0;
+  const idle=manifest.clips.idle.durationMs, config=manifest.clips[name];
+  const sustained=['guard','move','held'].includes(name);
+  let commands=[],duration=idle;
+  if(sustained){
+    const start=manifest.clips[name+'.start'],end=manifest.clips[name+'.end'];
+    const remainder=(config.frameCount-start.then.frame)*fd;
+    const queueAt=idle+start.durationMs+remainder+(start.then.frame?config.durationMs:0);
+    commands=[{at:idle,clip:name+'.start'},{at:queueAt,clip:name+'.end'}];
+    duration=queueAt+config.durationMs+end.durationMs+idle;
+  }else if(name!=='idle'){
+    commands=[{at:idle,clip:name}];
+    duration=idle+config.durationMs+(name==='faint'?2000:idle);
+  }
+  let commandIndex=0;
+  function reset(){seq=createSequencer(manifest);time=0;commandIndex=0;}
+  return {
+    name,durationMs:duration,
+    get timeMs(){return time;},
+    get seq(){return seq;},
+    reset,
+    advance(dt){
+      let left=Math.max(0,dt),events=[];
+      if(left===0)return seq.advance(0);
+      while(left>1e-7){
+        const next=commandIndex<commands.length?commands[commandIndex].at:duration;
+        const amount=Math.min(left,Math.max(0,next-time));
+        events.push(...seq.advance(amount).events);time+=amount;left-=amount;
+        if(time>=next-1e-7){
+          if(commandIndex<commands.length){seq.play(commands[commandIndex++].clip,{atEntry:true});events.push(...seq.advance(0).events);}
+          else{reset();events.push(...seq.advance(0).events);}
+        }
+      }
+      return {clip:seq.clip,frame:seq.frame(),events};
+    }
+  };
+}
+
+function overlay(ctx,clip,index,x,y,scale){
+  const light=document.body.dataset.background==='light',blue=light?'#245ca8':'#80bdff',amber=light?'#815410':'#ffca63';
+  ctx.save();ctx.lineWidth=1;ctx.font='12px system-ui';ctx.strokeStyle=blue;ctx.fillStyle=blue;
+  ctx.beginPath();ctx.moveTo(x-6,y);ctx.lineTo(x+6,y);ctx.moveTo(x,y-6);ctx.lineTo(x,y+6);ctx.stroke();
+  ctx.fillText('anchor',Math.max(2,Math.min(ctx.canvas.width-50,x+8)),Math.max(14,y-8));
+  for(const [slot,socket] of manifest.sockets.entries()){
+    const [dx,dy]=socketAt(manifest,clip,'side',index,socket,{scale,flipX:state.flip});
+    const sx=x+dx,sy=y+dy,visible=socketVisible(manifest,'side',socket,{clip,index});
+    ctx.strokeStyle=ctx.fillStyle=socket==='ground'?blue:amber;
+    ctx.setLineDash(visible?[]:[2,2]);ctx.beginPath();ctx.arc(sx,sy,3,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    const text=socket+(visible?'':' (hidden)'),w=ctx.measureText(text).width;
+    const labelX=Math.max(2,ctx.canvas.width-w-8),labelY=32+slot*16;
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(labelX-3,labelY-4);ctx.stroke();
+    ctx.fillText(text,labelX,labelY);
+  }
+  const marker=manifest.clips[clip].markers.filter(m=>m.frame===index).map(m=>m.name).join(', ')||'none';
+  ctx.fillStyle=amber;ctx.fillText('marker: '+marker,8,16);ctx.restore();
+}
+
+let atlas;
+const records=names.map(name=>{
+  const section=document.createElement('section');section.className='sequence';
+  const heading=document.createElement('h3');heading.textContent=name;section.append(heading);
+  const figure=document.createElement('figure'),view=document.createElement('div');view.className='viewport';
+  const canvas=document.createElement('canvas');canvas.width=208;canvas.height=192;canvas.setAttribute('aria-label',name+' game sequence');
+  view.append(canvas);figure.append(view);const caption=document.createElement('figcaption');figure.append(caption);section.append(figure);$('sequences').append(section);
+  return {name,sequence:makeSequence(name),canvas,caption};
+});
+
+function paint(canvas,clip,index,scale=1,pan=0){
+  const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;
+  const x=canvas.width/2+(manifest.anchor[0]-manifest.cell.w/2)*scale+pan,y=manifest.anchor[1]*scale;
+  drawFrame(ctx,atlas,clip,'side',index,x,y,scale,state.flip);
+  if(state.overlay)overlay(ctx,clip,index,x,y,scale);
+}
+
+function resize(){
+  const c=$('preview'),w=Math.min(manifest.cell.w*state.scale,$('main-view').clientWidth);
+  c.width=Math.floor(w);c.height=manifest.cell.h*state.scale;c.style.width=c.width+'px';c.style.height=c.height+'px';
+  const limit=Math.max(0,(manifest.cell.w*state.scale-c.width)/2);
+  state.pan=Math.max(-limit,Math.min(limit,state.pan));
+  $('pan-hint').hidden=limit===0;c.classList.toggle('drag',limit>0);
+}
+
+function render(){
+  if(!atlas)return;
+  const clip=manifest.clips[state.clip],index=frameIndexAt(manifest,clip,state.elapsed%clip.durationMs);
+  paint($('preview'),state.clip,index,state.scale,state.pan);
+  $('status').textContent=state.clip+' | frame '+index+' / '+(clip.frameCount-1)+' | '+(state.playing?'playing':'paused');
+  $('socket-readout').hidden=!state.overlay;
+  if(state.overlay)$('socket-readout').textContent='Cell coordinates: '+manifest.sockets.map(socket=>{
+    const p=socketInCell(manifest,state.clip,'side',index,socket,{flipX:state.flip}).map(v=>Math.round(v*1000)/1000);
+    return socket+' ['+p.join(', ')+']';
+  }).join('; ')+'.';
+  for(const record of records){const {seq}=record.sequence;paint(record.canvas,seq.clip,seq.frame());record.caption.textContent=seq.clip+' | frame '+seq.frame()+' / '+(manifest.clips[seq.clip].frameCount-1);}
+  $('pause').textContent=state.playing?'Pause':'Play';
+}
+
+function advance(dt){state.elapsed+=dt;for(const record of records)record.sequence.advance(dt);render();}
+for(const name of Object.keys(manifest.clips)){const o=document.createElement('option');o.value=o.textContent=name;$('clip').append(o);}
+$('clip').onchange=()=>{state.clip=$('clip').value;state.elapsed=0;state.pan=0;render();};
+$('pause').onclick=()=>{state.playing=!state.playing;render();};
+$('step').onclick=()=>{state.playing=false;advance(fd);};
+$('speed').onchange=()=>{state.speed=Number($('speed').value);};
+$('scale').onchange=()=>{state.scale=Number($('scale').value);state.pan=0;resize();render();};
+$('facing').onchange=()=>{state.flip=$('facing').value==='right';render();};
+$('background').onchange=()=>{document.body.dataset.background=$('background').value;render();};
+$('overlay').onchange=()=>{state.overlay=$('overlay').checked;render();};
+let drag=null;
+$('preview').onpointerdown=e=>{if(state.scale!==3)return;drag=e.clientX;$('preview').setPointerCapture(e.pointerId);};
+$('preview').onpointermove=e=>{if(drag===null)return;state.pan+=e.clientX-drag;drag=e.clientX;resize();render();};
+$('preview').onpointerup=$('preview').onpointercancel=()=>{drag=null;};
+$('preview').onkeydown=e=>{if(state.scale===3&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();state.pan+=e.key==='ArrowLeft'?24:-24;resize();render();}};
+window.addEventListener('resize',()=>{resize();render();});
+document.addEventListener('visibilitychange',()=>{last=null;});
+let last=null;
+function tick(now){if(last!==null&&state.playing&&!document.hidden)advance((now-last)*state.speed);last=now;requestAnimationFrame(tick);}
+try{
+  atlas=await atlasFromSources(manifest,sheet=>'sheets/'+sheet);
+  $('loading').hidden=true;for(const id of ['clip','pause','step'])$(id).disabled=false;
+  resize();render();
+  window.__atlas2={ready:true,manifest,atlas,state,records,makeSequence,render,advance,resize,api:{createSequencer,drawFrame,socketAt,frameIndexAt,markersBetween}};
+  requestAnimationFrame(tick);
+}catch(error){$('loading').textContent='Could not open local sheets. Keep the sheets folder beside index.html. '+error.message;throw error;}
+})();
+</script>
+</body>
+</html>

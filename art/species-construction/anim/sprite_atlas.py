@@ -176,7 +176,7 @@ def cmd_pack(a):
         clip = dict(frameCount=n, durationMs=round(n*1000/FPS, 3), loop=name == 'idle', markers=[])
         if profile:
             contract = c['contract']
-            clip.update({k: contract[k] for k in ('loop', 'markers', 'entry', 'then', 'terminal', 'travel', 'reachM') if k in contract})
+            clip.update({k: contract[k] for k in ('durationMs', 'loop', 'markers', 'entry', 'then', 'terminal', 'travel', 'reachM') if k in contract})
         elif name != 'idle':
             clip.update(name='Night Stalk', act='akinza-defining',
                         archetype='focus',  # contract section 6: a self act (status on self) is the focus brace, events set and recover

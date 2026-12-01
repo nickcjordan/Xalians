@@ -151,10 +151,20 @@ export function drawFrame(ctx, atlas, clipName, facing, index, x, y, scale = 1, 
   if (!sheet) throw new Error(`Missing sheet for ${clipName}/${facing}`);
   const [ax, ay] = manifest.anchor;
   const left = flipX ? mirrorX(manifest, fr.offset[0]) : fr.offset[0];   // where the frame's own left column lands
+  const declaredSize = manifest.clips[clipName].facings[facing].size;
+  const imageSize = [sheet.naturalWidth || sheet.width, sheet.naturalHeight || sheet.height];
+  const validSize = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => isInt(n) && n > 0);
+  const size = validSize(imageSize) ? imageSize : validSize(declaredSize) ? declaredSize : null;
+  const gutter = ctx.imageSmoothingEnabled && isInt(manifest.frameGapPx) ? Math.min(2, Math.floor(manifest.frameGapPx / 2)) : 0;
+  const pad = gutter && size ? Math.max(0, Math.min(gutter, fr.x, fr.y, size[0] - fr.x - fr.w, size[1] - fr.y - fr.h)) : 0;
+  const inset = pad ? -pad : 0;
   ctx.save();
   ctx.translate(x + (left - ax) * scale, y + (fr.offset[1] - ay) * scale);
   ctx.scale(flipX ? -scale : scale, scale);
-  ctx.drawImage(sheet, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h);
+  // Canvas clamps filtering to the source rectangle. Include transparent gutter so
+  // a trimmed nonzero-alpha boundary samples empty space, as the original cell did.
+  ctx.drawImage(sheet, fr.x - pad, fr.y - pad, fr.w + 2 * pad, fr.h + 2 * pad,
+    inset, inset, fr.w + 2 * pad, fr.h + 2 * pad);
   ctx.restore();
   return fr;
 }
