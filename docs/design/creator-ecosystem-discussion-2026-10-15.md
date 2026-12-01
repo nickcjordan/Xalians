@@ -1,5 +1,7 @@
 # Creator ecosystem discussion record
 
+> Recovered 2026-12-01 from an uncommitted Codex worktree, where it had sat since 2026-10-15; it was never on main. The direction it records now feeds `platform-direction.md` (own the canon, open the sandbox).
+
 Date: 2026-10-15
 Status: Initial answer and follow-up delivered. Nick prefers creators working within Xalia. Specific publishing and canon rules remain proposals.
 
