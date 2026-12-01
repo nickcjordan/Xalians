@@ -1,5 +1,7 @@
 # Construction lessons applied during work
 
+> History, kept as evidence. Since 2026-12-01 briefs cite the twelve rules in [ACTIVE-RULES.md](ACTIVE-RULES.md), which were distilled from these lessons in the Akinza retro.
+
 Updated 2026-09-28. These are operational corrections within the authorized experiment. They do not ratify new creature facts or approve new artwork.
 
 ## Head method tests after hook verification

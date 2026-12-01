@@ -18,4 +18,7 @@ I open every image I post at full size, plus a crop of each point, and write one
 Stop building. Run a no-build diagnosis of the cause (setup overlays, rest mesh, weights, reference comparison) and show Nick the diagnosis before the next build. Log the miss in LESSONS.md with the cause.
 
 ## 6. Motion is judged in motion
-Anything that moves is posted as a playing clip from the views that matter, not only stills.
+Anything that moves is posted as a playing clip from the views that matter, not only stills. Before any mechanics check, the critic answers blind, from the clip alone: "what is happening to this creature?" If the answer is not the brief's in-world cause (what force acts, what state the creature is in), the build fails however clean its contacts and timing are. Added 2026-12-01: held and faint passed mechanical critics for 6 and 8 builds and still read to Nick as "a demon trying to escape" and "a wet noodle".
+
+## 7. No all-clear, no post
+A post to the review page names the critic report for the exact build shown, and that report ends in an all-clear. A partial pass, a reviewer's known defect or a builder's own grade is not an all-clear. What still is not perfect goes on the page as "what I see that is still not perfect", so Nick never finds a known defect first. Added 2026-12-01: 69 of Akinza's 72 change requests followed posts without an all-clear (akinza/retro-2026-12-01.md).
