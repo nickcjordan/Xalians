@@ -838,13 +838,14 @@ export function tickAmount(c: Condition, victim: Unit): number {
   then every condition spends one of the victim's opportunities and an exhausted one
   expires. A sustained condition ends when its source unit falls instead.
 */
-function openOpportunity(s: Run, u: Unit, emit: Emit) {
+function openOpportunity(s: Run, u: Unit, emit: Emit, ctx?: ActContext) {
   for (const c of [...u.conditions]) {
     if (u.hp <= 0) break;
     if (c.group === "degrading") {
       const amount = tickAmount(c, u);
       if (amount > 0) {
         u.hp = Math.max(0, u.hp - amount);
+        if (ctx) pruneCharges(s, ctx);
         emit(
           `${u.name} takes ${amount} damage from ${c.status}.${
             u.hp === 0 ? " Knocked out." : ""
@@ -878,7 +879,7 @@ function openOpportunity(s: Run, u: Unit, emit: Emit) {
   opportunities and an exhausted one expires. A sustained condition ends when its
   source unit falls instead (contract decision 12).
 */
-function spendOpportunity(s: Run, u: Unit, emit: Emit) {
+function spendOpportunity(s: Run, u: Unit, emit: Emit, ctx?: ActContext) {
   const standingIds = new Set(
     [...s.team, ...s.enemies].filter((t) => t.hp > 0).map((t) => t.id)
   );
@@ -896,7 +897,7 @@ function spendOpportunity(s: Run, u: Unit, emit: Emit) {
       survivors.push(c);
       continue;
     }
-    if (c.sustained && !standingIds.has(c.source)) {
+    if (c.sustained && !(ctx?.options.liveSourceSustain && c.sustainedFallback) && !standingIds.has(c.source)) {
       emit(`${u.name} is no longer ${c.status}: its source has fallen.`, {
         kind: "expired",
         targetId: u.id,
@@ -905,7 +906,8 @@ function spendOpportunity(s: Run, u: Unit, emit: Emit) {
       });
       continue;
     }
-    const remaining = c.remaining - 1;
+    const remaining = ctx?.options.liveSourceSustain && c.sustained && !c.sustainedFallback
+      ? c.remaining : c.remaining - 1;
     if (remaining <= 0) {
       emit(`${u.name} is no longer ${c.status}.`, {
         kind: "expired",
@@ -941,7 +943,8 @@ function applyStatus(
   target: Unit,
   e: MoveEffect,
   acted: Set<string>,
-  emit: Emit
+  emit: Emit,
+  ctx?: ActContext
 ): boolean {
   if (target.hp <= 0 || !e.group) return false;
   const status = e.status ?? "condition";
@@ -1027,8 +1030,10 @@ function applyStatus(
     );
     return false;
   }
-  const opportunities = e.opportunities ?? 1;
   const existing = target.conditions.find((c) => c.status === status);
+  const fallback = ctx?.options.liveSourceSustain && u.hp <= 0 &&
+    existing?.remaining !== Infinity && (existing ? existing.sustained : e.sustained);
+  const opportunities = fallback ? 1 : e.opportunities ?? 1;
   if (existing) {
     existing.remaining = Math.max(existing.remaining, opportunities);
     existing.intensity = Math.max(existing.intensity, intensity);
@@ -1045,6 +1050,16 @@ function applyStatus(
       removable: [...(e.removable ?? [])],
       ...(e.protection ? { protection: e.protection } : {}),
     });
+  }
+  if (ctx?.options.liveSourceSustain) {
+    const applied = target.conditions.find((c) => c.status === status)!;
+    if (fallback) {
+      applied.sustainedFallback = true;
+    } else delete applied.sustainedFallback;
+  }
+  if (ctx?.options.expiryAtClose) {
+    const applied = target.conditions.find((c) => c.status === status)!;
+    ctx.applied.set(applied, Math.max(ctx.applied.get(applied) ?? 0, opportunities));
   }
   if (status === "entranced") target.sinceEntranced = 0;
   if (e.group === "shock") target.sinceStunned = 0;
@@ -1070,7 +1085,7 @@ function applyStatus(
   // An acute shock disrupts what the body was doing: a charge in progress breaks
   // (contract decision 27), exactly as a pull breaks one.
   if (e.group === "shock" && target.charge !== null) {
-    breakCharge(target, acted.has(target.id));
+    breakCharge(target, acted.has(target.id), ctx);
     emit(`${target.name} is stunned: its charge is broken.`, {
       kind: "broken",
       actorId: u.id,
@@ -1160,6 +1175,8 @@ function enter(s: Run) {
     u.bound = 0;
     u.ward = false;
     u.passiveCooldowns = u.passives.map(() => 0);
+    if (u.passiveSignatureSpent) u.passiveSignatureSpent = u.passives.map(() => false);
+    delete u.canceledRelease;
     // Applied conditions do not carry between encounters; permanent ones (physiology
     // protections and ongoing passives) do, and an ongoing passive re-seeds its own at
     // entry so a condition a `remove` somehow reached is back (contract decision 21).
@@ -1231,9 +1248,16 @@ export function createRun(seed = 1, squad: Squad = "starter"): Run {
   enter(s);
   return s;
 }
-function breakCharge(u: Unit, acted: boolean) {
+function breakCharge(u: Unit, acted: boolean, ctx?: ActContext) {
   u.charge = null;
   u.chargeMove = -1;
+  if (ctx?.options.canceledRelease) {
+    // Binding/lapse discovered inside this actor's own execution already consumes
+    // the blocked release. An external interruption leaves the next one pending.
+    if (ctx.actorId !== u.id) u.canceledRelease = true;
+    u.recovery = 0;
+    return;
+  }
   // Recovery counts opportunities. A unit interrupted before its own opportunity this
   // round passes that one (its stale release order is blocked) and the next; one that
   // already acted passes just the next. An interruption costs the lever
@@ -1242,6 +1266,332 @@ function breakCharge(u: Unit, acted: boolean) {
   // chargers out for whole encounters when the two pauses were equal.
   u.recovery = INTERRUPTED_CHARGE_RECOVERY_OPPORTUNITIES + (acted ? 0 : 1);
 }
+/** Local one-act corrections. Every option is off for classic's round wrapper. */
+export type ActOptions = {
+  /** C01: old conditions remain effective until this act and its replies close. */
+  expiryAtClose?: boolean;
+  /** C03: finite sustained conditions persist while their source stands. */
+  liveSourceSustain?: boolean;
+  /** C07: triggered signature passives spend a separate encounter budget. */
+  passiveSignatures?: boolean;
+  /** T08: an interrupted charge leaves one explicit blocked release. */
+  canceledRelease?: boolean;
+};
+
+type ActContext = {
+  options: Readonly<ActOptions>;
+  actorId: string;
+  old: Map<Condition, number>;
+  applied: Map<Condition, number>;
+};
+type OpenAct = { wasBound: boolean; entranced: boolean; stunned: boolean; recovering: boolean; canceled: boolean };
+
+/**
+  Resolve exactly one supplied opportunity, including opening ticks and synchronous replies.
+  Does not collect joint orders, plan enemies, decrement passive round cooldowns, advance a
+  round, evaluate endings or project future orders. The caller supplies an admitted order
+  (classic admits all orders before initiative); current binding/targets are checked here.
+  `acted` is needed only for classic's interruption compensation. Inputs are never mutated.
+*/
+export function resolveAct(
+  previous: Run,
+  actorId: string,
+  order: Order,
+  options: Readonly<ActOptions> = {},
+  acted: readonly string[] = []
+): { state: Run; frames: Frame[] } {
+  const state = clone(previous);
+  const actor = [...state.team, ...state.enemies].find((u) => u.id === actorId);
+  if (!actor) throw new Error(`Unknown actor ${actorId}.`);
+  const frames: Frame[] = [];
+  transitionAct(state, actor, order, new Set(acted), frameEmitter(state, frames), options);
+  return { state, frames };
+}
+
+function frameEmitter(s: Run, frames: Frame[]): Emit {
+  return (text, event) => {
+    s.log.push(text);
+    frames.push({ text, team: clone(s.team), enemies: clone(s.enemies), event });
+  };
+}
+
+function transitionAct(s: Run, u: Unit, q: Order, acted: Set<string>, emit: Emit, options: Readonly<ActOptions> = {}) {
+  const ctx: ActContext = { options, actorId: u.id, old: new Map(), applied: new Map() };
+  cleanupSources(s, emit, ctx);
+  pruneCharges(s, ctx);
+  if (u.hp <= 0) return;
+  acted.add(u.id);
+  const opened = openAct(s, u, emit, ctx);
+  executeAct(s, u, q, acted, emit, ctx, opened);
+  closeAct(s, u, emit, ctx);
+  cleanupSources(s, emit, ctx);
+  pruneCharges(s, ctx);
+}
+
+function openAct(s: Run, u: Unit, emit: Emit, ctx: ActContext): OpenAct {
+  if (ctx.options.expiryAtClose) {
+    ctx.old = new Map(u.conditions.map((c) => [c, c.remaining]));
+    advanceControlCounters(u);
+  }
+  const wasBound = u.bound > 0;
+  const entranced = u.conditions.some((c) => c.status === "entranced");
+  const stunned = u.conditions.some((c) => c.group === "shock");
+  u.ward = false;
+  // Read before the decrement: a charge broken before this opportunity leaves a stale
+  // release order that must still be blocked here, even when the interrupted-charge
+  // recovery lever is 0.
+  const recovering = u.recovery > 0;
+  if (u.recovery) u.recovery--;
+  u.cooldowns = u.cooldowns.map((n) => Math.max(0, n - 1));
+  // The start of this unit's opportunity: degrading and mending ticks
+  // (contract decisions 13 and 17).
+  openOpportunity(s, u, emit, ctx);
+  return { wasBound, entranced, stunned, recovering, canceled: !!u.canceledRelease };
+}
+
+function executeAct(s: Run, u: Unit, q: Order, acted: Set<string>, emit: Emit, ctx: ActContext, opened: OpenAct) {
+  const { wasBound, entranced, stunned, recovering, canceled } = opened;
+  if (ctx.options.canceledRelease && canceled) {
+    delete u.canceledRelease;
+    if (!ctx.options.expiryAtClose) spendOpportunity(s, u, emit, ctx);
+    if (u.hp > 0) emit(`${u.name}'s charge was broken; its release is canceled.`, {
+      kind: "blocked", actorId: u.id, cause: "recovery",
+    });
+    return;
+  }
+  if (u.hp <= 0) return;
+  if (stunned) {
+    // Shock takes the opportunity like a trance (contract decision 27); its charge
+    // was already broken when the shock landed.
+    emit(`${u.name} is stunned and loses its opportunity.`, {
+      kind: "lost",
+      actorId: u.id,
+      status: "stunned",
+      group: "shock",
+    });
+    if (!ctx.options.expiryAtClose) spendOpportunity(s, u, emit, ctx);
+    return;
+  }
+  if (entranced) {
+    // Its committed order is not executed and not charged; a charge in progress
+    // stands (contract decision 15). The lost opportunity is the one the trance
+    // spends, so it is reported before the condition expires.
+    emit(`${u.name} is entranced and loses its opportunity.`, {
+      kind: "lost",
+      actorId: u.id,
+      status: "entranced",
+      group: "attention",
+    });
+    if (!ctx.options.expiryAtClose) spendOpportunity(s, u, emit, ctx);
+    return;
+  }
+  // A condition that ends with this opportunity is reported after what it stopped, so a bind
+  // reads "stopped by binding", then "no longer restrained" (audit run 1: the reverse order
+  // read as the bind wearing off before it blocked anything).
+  const ending: [string, BattleEvent | undefined][] = [];
+  if (!ctx.options.expiryAtClose)
+    spendOpportunity(s, u, (text, event) => ending.push([text, event]), ctx);
+  const reportEnding = () => {
+    for (const [text, event] of ending.splice(0)) emit(text, event);
+  };
+  if (q.move === -2) {
+    emit(`${u.name} cannot act while bound.`, {
+      kind: "blocked",
+      actorId: u.id,
+      cause: "binding",
+    });
+    reportEnding();
+  } else {
+    const m = moveAt(u, q.move);
+    const release = prolonged(m) && u.charge !== null;
+    if (wasBound && m.approach === "closing") {
+      if (release) breakCharge(u, true, ctx);
+      emit(
+        `${u.name}'s ${m.name} is stopped by binding.${
+          release ? " Charge dispersed; recovery begins." : ""
+        }`,
+        { kind: "blocked", actorId: u.id, moveName: m.name, cause: "binding" }
+      );
+      reportEnding();
+    } else if (prolonged(m) && !release && recovering) {
+      reportEnding();
+      // A stale release order after the charge was broken this round.
+      emit(`${u.name}'s charge was broken; it cannot begin another yet.`, {
+        kind: "blocked",
+        actorId: u.id,
+        moveName: m.name,
+        cause: "recovery",
+      });
+    } else {
+      reportEnding();
+      // An order names a foe or, since pass 5, a squadmate (contract decision 39). A
+      // redirect never switches sides (decision 41): an ally-aimed order walks its own
+      // line, the performer left out, and concealment does not hide a unit from its own
+      // side.
+      const ordered = [...s.team, ...s.enemies].find((t) => t.id === q.target);
+      const towardAlly = !!ordered && squadmateOf(u, ordered);
+      const targets = towardAlly
+        ? (u.enemy ? s.enemies : s.team).filter((t) => t.id !== u.id)
+        : u.enemy
+        ? s.team
+        : s.enemies;
+      let target = targets.find((t) => t.id === q.target);
+      // Retargeting walks the fixed row order and skips a concealed unit while
+      // another one stands (contract decision 16).
+      const open = new Set(
+        (towardAlly
+          ? targets.filter((t) => t.hp > 0)
+          : selectableTargets(targets)
+        ).map((t) => t.id)
+      );
+      // A move whose every effect lands on its performer (Ground Anchor) still
+      // carries a target id from the order, but nothing about it is aimed, so a
+      // fallen or concealed target changes nothing and is not announced. Seen on
+      // the live site 2026-09-22: "Graviclaw redirects Ground Anchor to Shield unit".
+      const aimed = m.effects.some((e) => e.recipient !== "self");
+      // Beginning a charge delivers nothing yet; only an execution can stumble.
+      const executes = !(prolonged(m) && !release);
+      if (aimed && executes && has(u, "disoriented") && open.size) {
+        // Disoriented: the aimed order goes to a uniformly drawn standing legal
+        // target from the run rng, announced as a stumble (contract decision 31).
+        const pool = targets.filter((t) => open.has(t.id));
+        target = pool[Math.floor(random(s) * pool.length)];
+        emit(
+          `${u.name} is disoriented: ${m.name} stumbles toward ${target.name} (${target.id}).`,
+          {
+            kind: "stumble",
+            actorId: u.id,
+            targetId: target.id,
+            moveName: m.name,
+            status: "disoriented",
+            group: "senses",
+          }
+        );
+      } else if (!target || target.hp <= 0 || !open.has(target.id)) {
+        const skipped =
+          aimed && target && target.hp > 0 && !open.has(target.id);
+        const index = target ? targets.indexOf(target) : -1;
+        const next = Array.from(
+          { length: targets.length },
+          (_, i) => targets[(index + i + 1) % targets.length]
+        ).find((t) => open.has(t.id));
+        if (skipped && next)
+          emit(`${target!.name} is concealed; ${m.name} cannot find it.`, {
+            kind: "hidden",
+            actorId: u.id,
+            targetId: target!.id,
+            moveName: m.name,
+          });
+        target = next;
+        if (target && aimed)
+          emit(
+            `${u.name} redirects ${m.name} to ${target.name} (${target.id}).`,
+            {
+              kind: "redirect",
+              actorId: u.id,
+              targetId: target.id,
+              moveName: m.name,
+            }
+          );
+      }
+      if (target) {
+        if (prolonged(m) && !release) {
+          u.charge = target.id;
+          u.chargeMove = q.move;
+          emit(
+            `${u.name} begins ${m.name}. A powerful release is coming at its next opportunity.`,
+            { kind: "charge", actorId: u.id, moveName: m.name }
+          );
+        } else {
+          if (q.move >= 0) {
+            u.cooldowns[q.move] = COOLDOWN_ROUNDS[m.recovery];
+            if (m.signature) u.signatureSpent = true;
+          }
+          if (release) {
+            u.charge = null;
+            u.chargeMove = -1;
+            u.recovery = CHARGE_RECOVERY_OPPORTUNITIES;
+          }
+          const outcome = apply(s, u, m, target, acted, emit, ctx);
+          // Reactions resolve after the triggering move finishes (contract decision 22).
+          cleanupSources(s, emit, ctx);
+          reactions(s, u, m, outcome, acted, 0, emit, ctx);
+        }
+      } else if (towardAlly) {
+        // No squadmate stands to receive it: the order lapses (contract decision 41).
+        // Nothing was delivered, so no cooldown starts and a signature is not spent; a
+        // release that lapses disperses its charge like an interruption.
+        if (release) breakCharge(u, true, ctx);
+        emit(
+          `${u.name}'s ${m.name} lapses: no squadmate stands to receive it.`,
+          { kind: "lapsed", actorId: u.id, moveName: m.name }
+        );
+      }
+    }
+  }
+}
+
+function advanceControlCounters(u: Unit) {
+  u.sinceEntranced = Math.min(u.sinceEntranced + 1, ENTRANCE_IMMUNITY_OPPORTUNITIES + 1);
+  u.sinceStunned = Math.min(u.sinceStunned + 1, ENTRANCE_IMMUNITY_OPPORTUNITIES + 1);
+}
+
+function expired(u: Unit, c: Condition, emit: Emit) {
+  emit(`${u.name} is no longer ${c.status}.`, {
+    kind: "expired", targetId: u.id, status: c.status, group: c.group,
+  });
+}
+
+function closeAct(s: Run, u: Unit, emit: Emit, ctx: ActContext) {
+  if (!ctx.options.expiryAtClose || u.hp <= 0) return;
+  const survivors: Condition[] = [];
+  for (const c of u.conditions) {
+    const old = ctx.old.get(c);
+    if (c.remaining !== Infinity && c.sustained &&
+        !(ctx.options.liveSourceSustain && c.sustainedFallback) &&
+        ![...s.team, ...s.enemies].some((source) => source.id === c.source && source.hp > 0)) {
+      emit(`${u.name} is no longer ${c.status}: its source has fallen.`, {
+        kind: "expired", targetId: u.id, status: c.status, group: c.group,
+      });
+      continue;
+    }
+    if (c.remaining === Infinity || old === undefined ||
+        (ctx.options.liveSourceSustain && c.sustained && !c.sustainedFallback)) {
+      survivors.push(c);
+      continue;
+    }
+    const remaining = Math.max(old - 1, ctx.applied.get(c) ?? 0);
+    if (remaining > 0) survivors.push({ ...c, remaining });
+    else expired(u, c, emit);
+  }
+  u.conditions = survivors;
+  syncBound(u);
+}
+
+/** Shared source-loss phase, also available to later prompt/projection callers. */
+export function cleanupSustained(s: Run, emit: Emit = () => {}) {
+  const standingIds = new Set([...s.team, ...s.enemies].filter((u) => u.hp > 0).map((u) => u.id));
+  for (const u of [...s.team, ...s.enemies]) {
+    const removed = u.conditions.filter((c) => c.remaining !== Infinity && c.sustained && !c.sustainedFallback && !standingIds.has(c.source));
+    u.conditions = u.conditions.filter((c) => !removed.includes(c));
+    syncBound(u);
+    for (const c of removed) emit(`${u.name} is no longer ${c.status}: its source has fallen.`, {
+      kind: "expired", targetId: u.id, status: c.status, group: c.group,
+    });
+  }
+}
+function cleanupSources(s: Run, emit: Emit, ctx: ActContext) {
+  if (ctx.options.liveSourceSustain) cleanupSustained(s, emit);
+}
+function pruneCharges(s: Run, ctx: ActContext) {
+  if (!ctx.options.canceledRelease) return;
+  for (const u of [...s.team, ...s.enemies]) if (u.hp <= 0) {
+    u.charge = null;
+    u.chargeMove = -1;
+    delete u.canceledRelease;
+  }
+}
+
 export function resolveRound(
   previous: Run,
   orders: Record<string, Order>
@@ -1261,15 +1611,7 @@ export function resolveRound(
   }
   const s = clone(previous);
   const frames: Frame[] = [];
-  const emit = (text: string, event?: BattleEvent) => {
-    s.log.push(text);
-    frames.push({
-      text,
-      team: clone(s.team),
-      enemies: clone(s.enemies),
-      event,
-    });
-  };
+  const emit = frameEmitter(s, frames);
   emit(`Encounter ${s.room + 1} · Round ${s.round}`, { kind: "round" });
   // A passive's recovery counts rounds, and a reaction fires at whatever moment in the
   // round the triggering move happens, so its cooldown is spent and refunded at the
@@ -1286,190 +1628,10 @@ export function resolveRound(
   for (const u of sequence) {
     if (!standing(s.team).length || !standing(s.enemies).length) break;
     if (u.hp <= 0) continue;
-    acted.add(u.id);
     const q = (u.enemy ? s.orders : orders)[u.id];
-    const wasBound = u.bound > 0;
-    const entranced = u.conditions.some((c) => c.status === "entranced");
-    const stunned = u.conditions.some((c) => c.group === "shock");
-    u.ward = false;
-    // Read before the decrement: a charge broken before this opportunity leaves a stale
-    // release order that must still be blocked here, even when the interrupted-charge
-    // recovery lever is 0.
-    const recovering = u.recovery > 0;
-    if (u.recovery) u.recovery--;
-    u.cooldowns = u.cooldowns.map((n) => Math.max(0, n - 1));
-    // The start of this unit's opportunity: degrading and mending ticks
-    // (contract decisions 13 and 17).
-    openOpportunity(s, u, emit);
-    if (u.hp <= 0) continue;
-    if (stunned) {
-      // Shock takes the opportunity like a trance (contract decision 27); its charge
-      // was already broken when the shock landed.
-      emit(`${u.name} is stunned and loses its opportunity.`, {
-        kind: "lost",
-        actorId: u.id,
-        status: "stunned",
-        group: "shock",
-      });
-      spendOpportunity(s, u, emit);
-      continue;
-    }
-    if (entranced) {
-      // Its committed order is not executed and not charged; a charge in progress
-      // stands (contract decision 15). The lost opportunity is the one the trance
-      // spends, so it is reported before the condition expires.
-      emit(`${u.name} is entranced and loses its opportunity.`, {
-        kind: "lost",
-        actorId: u.id,
-        status: "entranced",
-        group: "attention",
-      });
-      spendOpportunity(s, u, emit);
-      continue;
-    }
-    // A condition that ends with this opportunity is reported after what it stopped, so a bind
-    // reads "stopped by binding", then "no longer restrained" (audit run 1: the reverse order
-    // read as the bind wearing off before it blocked anything).
-    const ending: [string, BattleEvent | undefined][] = [];
-    spendOpportunity(s, u, (text, event) => ending.push([text, event]));
-    const reportEnding = () => {
-      for (const [text, event] of ending.splice(0)) emit(text, event);
-    };
-    if (q.move === -2) {
-      emit(`${u.name} cannot act while bound.`, {
-        kind: "blocked",
-        actorId: u.id,
-        cause: "binding",
-      });
-      reportEnding();
-    } else {
-      const m = moveAt(u, q.move);
-      const release = prolonged(m) && u.charge !== null;
-      if (wasBound && m.approach === "closing") {
-        if (release) breakCharge(u, true);
-        emit(
-          `${u.name}'s ${m.name} is stopped by binding.${
-            release ? " Charge dispersed; recovery begins." : ""
-          }`,
-          { kind: "blocked", actorId: u.id, moveName: m.name, cause: "binding" }
-        );
-        reportEnding();
-      } else if (prolonged(m) && !release && recovering) {
-        reportEnding();
-        // A stale release order after the charge was broken this round.
-        emit(`${u.name}'s charge was broken; it cannot begin another yet.`, {
-          kind: "blocked",
-          actorId: u.id,
-          moveName: m.name,
-          cause: "recovery",
-        });
-      } else {
-        reportEnding();
-        // An order names a foe or, since pass 5, a squadmate (contract decision 39). A
-        // redirect never switches sides (decision 41): an ally-aimed order walks its own
-        // line, the performer left out, and concealment does not hide a unit from its own
-        // side.
-        const ordered = [...s.team, ...s.enemies].find((t) => t.id === q.target);
-        const towardAlly = !!ordered && squadmateOf(u, ordered);
-        const targets = towardAlly
-          ? (u.enemy ? s.enemies : s.team).filter((t) => t.id !== u.id)
-          : u.enemy
-          ? s.team
-          : s.enemies;
-        let target = targets.find((t) => t.id === q.target);
-        // Retargeting walks the fixed row order and skips a concealed unit while
-        // another one stands (contract decision 16).
-        const open = new Set(
-          (towardAlly
-            ? targets.filter((t) => t.hp > 0)
-            : selectableTargets(targets)
-          ).map((t) => t.id)
-        );
-        // A move whose every effect lands on its performer (Ground Anchor) still
-        // carries a target id from the order, but nothing about it is aimed, so a
-        // fallen or concealed target changes nothing and is not announced. Seen on
-        // the live site 2026-09-22: "Graviclaw redirects Ground Anchor to Shield unit".
-        const aimed = m.effects.some((e) => e.recipient !== "self");
-        // Beginning a charge delivers nothing yet; only an execution can stumble.
-        const executes = !(prolonged(m) && !release);
-        if (aimed && executes && has(u, "disoriented") && open.size) {
-          // Disoriented: the aimed order goes to a uniformly drawn standing legal
-          // target from the run rng, announced as a stumble (contract decision 31).
-          const pool = targets.filter((t) => open.has(t.id));
-          target = pool[Math.floor(random(s) * pool.length)];
-          emit(
-            `${u.name} is disoriented: ${m.name} stumbles toward ${target.name} (${target.id}).`,
-            {
-              kind: "stumble",
-              actorId: u.id,
-              targetId: target.id,
-              moveName: m.name,
-              status: "disoriented",
-              group: "senses",
-            }
-          );
-        } else if (!target || target.hp <= 0 || !open.has(target.id)) {
-          const skipped =
-            aimed && target && target.hp > 0 && !open.has(target.id);
-          const index = target ? targets.indexOf(target) : -1;
-          const next = Array.from(
-            { length: targets.length },
-            (_, i) => targets[(index + i + 1) % targets.length]
-          ).find((t) => open.has(t.id));
-          if (skipped && next)
-            emit(`${target!.name} is concealed; ${m.name} cannot find it.`, {
-              kind: "hidden",
-              actorId: u.id,
-              targetId: target!.id,
-              moveName: m.name,
-            });
-          target = next;
-          if (target && aimed)
-            emit(
-              `${u.name} redirects ${m.name} to ${target.name} (${target.id}).`,
-              {
-                kind: "redirect",
-                actorId: u.id,
-                targetId: target.id,
-                moveName: m.name,
-              }
-            );
-        }
-        if (target) {
-          if (prolonged(m) && !release) {
-            u.charge = target.id;
-            u.chargeMove = q.move;
-            emit(
-              `${u.name} begins ${m.name}. A powerful release is coming at its next opportunity.`,
-              { kind: "charge", actorId: u.id, moveName: m.name }
-            );
-          } else {
-            if (q.move >= 0) {
-              u.cooldowns[q.move] = COOLDOWN_ROUNDS[m.recovery];
-              if (m.signature) u.signatureSpent = true;
-            }
-            if (release) {
-              u.charge = null;
-              u.chargeMove = -1;
-              u.recovery = CHARGE_RECOVERY_OPPORTUNITIES;
-            }
-            const outcome = apply(s, u, m, target, acted, emit);
-            // Reactions resolve after the triggering move finishes (contract decision 22).
-            reactions(s, u, m, outcome, acted, 0, emit);
-          }
-        } else if (towardAlly) {
-          // No squadmate stands to receive it: the order lapses (contract decision 41).
-          // Nothing was delivered, so no cooldown starts and a signature is not spent; a
-          // release that lapses disperses its charge like an interruption.
-          if (release) breakCharge(u, true);
-          emit(
-            `${u.name}'s ${m.name} lapses: no squadmate stands to receive it.`,
-            { kind: "lapsed", actorId: u.id, moveName: m.name }
-          );
-        }
-      }
-    }
+    transitionAct(s, u, q, acted, emit);
   }
+
   if (!standing(s.team).length) {
     s.phase = "lost";
     emit("The squad has fallen. Previously earned practice XP is retained.");
@@ -1537,7 +1699,8 @@ function apply(
   m: Move,
   target: Unit,
   acted: Set<string>,
-  emit: (text: string, event?: BattleEvent) => void
+  emit: (text: string, event?: BattleEvent) => void,
+  ctx?: ActContext
 ): Outcome {
   const outcome: Outcome = { harmed: [], afflicted: [] };
   // What lands depends on the aim (contract decision 40). Aimed at a squadmate, only the
@@ -1596,6 +1759,7 @@ function apply(
     }
     if (m.fallback && reach === "target")
       u.hp = Math.max(0, u.hp - DESPERATE_STRIKE_RECOIL);
+    if (ctx) pruneCharges(s, ctx);
     emit(
       reach === "target"
         ? `${u.name} uses ${m.name} on ${victim.name} (${victim.id}): ${damage} damage.${
@@ -1619,7 +1783,7 @@ function apply(
     );
     const pulls = landing.some((e) => e.support === "displace");
     if (victim.hp > 0 && victim.charge !== null && !displaceImmune && pulls) {
-      breakCharge(victim, acted.has(victim.id));
+      breakCharge(victim, acted.has(victim.id), ctx);
       emit(
         `${victim.name} is pulled off its footing: its charge is broken.`,
         {
@@ -1694,7 +1858,7 @@ function apply(
       if (e.support === "bind" || e.support === "status") {
         // Binding writes the pass 1 counter through its condition, so the accepted Snare
         // rule is unchanged while the badge can name the status (contract decision 11).
-        if (applyStatus(s, u, m, victim, e, acted, emit)) {
+        if (applyStatus(s, u, m, victim, e, acted, emit, ctx)) {
           succeeded.add(e.key);
           // A helpful status is not an affliction: only a hostile one can provoke a
           // contact reaction.
@@ -1781,11 +1945,13 @@ function reactions(
   outcome: Outcome,
   acted: Set<string>,
   depth: number,
-  emit: Emit
+  emit: Emit,
+  ctx?: ActContext
 ) {
   if (depth >= REACTION_DEPTH) return;
   const all = [...s.team, ...s.enemies];
   for (const owner of all) {
+    if (ctx) cleanupSources(s, emit, ctx);
     if (owner.hp <= 0) continue;
     if (!owner.passives.length) continue;
     // A sedated unit's passives do not react while it lasts (contract decision 29).
@@ -1812,10 +1978,15 @@ function reactions(
       if (passive.kind !== "triggered" || passive.support !== "supported") continue;
       if (!passive.trigger || !available.includes(passive.trigger)) continue;
       if (owner.passiveCooldowns[i] > 0) continue;
+      if (ctx?.options.passiveSignatures && passive.signature && owner.passiveSignatureSpent?.[i]) continue;
       // The trigger supplies the target: the attacker, or the harmed ally
       // (contract decisions 22 and 26 - this is the one place an effect reaches an ally).
       const target = passive.trigger === "ally-harmed" ? ally : attacker;
       if (!target) continue;
+      if (ctx?.options.passiveSignatures && passive.signature) {
+        owner.passiveSignatureSpent ??= owner.passives.map(() => false);
+        owner.passiveSignatureSpent[i] = true;
+      }
       owner.passiveCooldowns[i] = passive.cooldown;
       fired++;
       emit(
@@ -1828,7 +1999,8 @@ function reactions(
         }
       );
       // A reaction is an action for the resolver: same effects, same rolls, same events.
-      apply(s, owner, asMove(passive), target, acted, emit);
+      apply(s, owner, asMove(passive), target, acted, emit, ctx);
+      if (ctx) cleanupSources(s, emit, ctx);
       if (owner.hp <= 0) break;
     }
   }
