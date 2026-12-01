@@ -177,6 +177,8 @@ export type Condition = {
   /** The unit that applied it; "innate" for a physiology protection. A sustained condition ends when its source falls. */
   source: string;
   sustained?: boolean;
+  /** C03 opt-in fallback application whose source was already absent. */
+  sustainedFallback?: true;
   removable: RemovalMethod[];
   protection?: Protection;
 };
@@ -196,6 +198,8 @@ export type Unit = {
   cooldowns: number[];
   /** Rounds remaining per passive, in passives order; an ongoing passive never cools. */
   passiveCooldowns: number[];
+  /** C07 opt-in encounter budget, absent on classic units. */
+  passiveSignatureSpent?: boolean[];
   signatureSpent: boolean;
   bound: number;
   ward: boolean;
@@ -208,6 +212,8 @@ export type Unit = {
   charge: string | null;
   /** Index of the move being charged, -1 when none. Kept beside `charge` so a unit with two prolonged moves releases the one it began. */
   chargeMove: number;
+  /** T08 opt-in blocked release, consumed by the next own opportunity. */
+  canceledRelease?: true;
   recovery: number;
 };
 
