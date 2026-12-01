@@ -70,10 +70,12 @@ try {
       const rects = [...document.querySelectorAll('button,select,label.toggle')].map((el) => el.getBoundingClientRect());
       return { width: innerWidth, scrollWidth: document.documentElement.scrollWidth,
         smallestTarget: { width: Math.min(...rects.map((r) => r.width)), height: Math.min(...rects.map((r) => r.height)) },
-        canvas: [$('preview').width, $('preview').height], status: $('status').textContent };
+        canvas: [$('preview').width, $('preview').height], status: $('status').textContent,
+        selectedClip: $('clip').value, displayedClip: window.__atlas2.state.clip };
       function $(id) { return document.getElementById(id); }
     });
     assert.equal(proof.scrollWidth, width, `${name}: horizontal overflow`);
+    assert.equal(proof.selectedClip, proof.displayedClip, `${name}: picker and displayed clip disagree`);
     assert.ok(proof.smallestTarget.width >= 44 && proof.smallestTarget.height >= 44, `${name}: tap targets`);
     result.views[name] = proof;
     await page.screenshot({ path: join(out, `${name}.png`), fullPage: true });
@@ -150,6 +152,7 @@ try {
   await page.selectOption('#scale', '1');
   await page.selectOption('#facing', 'left');
   await page.uncheck('#overlay');
+  await page.selectOption('#clip', 'act.heavy');
   result.sequenceSnapshots = await page.evaluate(() => {
     const a = window.__atlas2, m = a.manifest, fd = 1000 / m.fps;
     const picks = { idle: 46, guard: 7, move: 6, held: 12, hurt: 3, evade: 5, displaced: 5,
@@ -161,7 +164,7 @@ try {
       const time = name === 'idle' ? frame * fd : m.clips.idle.durationMs + (start ? start.durationMs + (frame - start.then.frame) * fd : frame * fd);
       record.sequence.advance(time);shown[name] = { clip: record.sequence.seq.clip, frame: record.sequence.seq.frame() };
     }
-    a.state.clip = 'act.heavy';a.state.elapsed = 19 * fd;a.render();
+    a.state.elapsed = 19 * fd;a.render();
     return shown;
   });
   for (const [name, shown] of Object.entries(result.sequenceSnapshots)) assert.equal(shown.clip, name, `${name}: sequence snapshot`);
