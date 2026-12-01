@@ -338,8 +338,10 @@ def mouthrebuild(spec):
     # cheeks pushed up by the smile beside each corner
     # sculpt-84: full round cheeks from under the eye to the mouth corner, so the muzzle grows out of a round face
     # instead of standing off it as a tube (Nick on sculpt-80: the side profile is lumpy and not intentional)
+    # Sculpt-152: round the upper cheek support toward the lower eye edge. Its lower extent stays at
+    # the smile corners, while the accepted aperture still carves the full front eye opening.
     P.append({'part': 'mouth', 'kind': 'mass', 'mirror': 'x', 'blend': 0.024, 'params': {
-        'center': [0.046, -0.222, 0.394], 'radii': [0.028, 0.030, 0.024], 'exponent': 2.0}})
+        'center': [0.046, -0.222, 0.397], 'radii': [0.030, 0.030, 0.028], 'exponent': 2.0}})
     # the opening: one smooth D carved back to the corners, its top under the pads
     half = [[0.0, 0.3810], [0.008, 0.3775], [0.016, 0.3760], [0.024, 0.3775], [0.031, 0.3805], [0.0350, 0.3840],
             [0.0368, 0.3855], [0.0375, 0.3820], [0.0358, 0.3745], [0.0322, 0.3645], [0.0262, 0.3525],
@@ -384,7 +386,23 @@ def mouthrebuild(spec):
         'center': [0, -0.24053914, 0.36169093], 'radii': [0.0018, 0.0150, 0.0035], 'exponent': 2.0,
         'rotation': [45, 0, 0]}})
     spec['parts'] = P
-    return open_jaw(compact_muzzle(spec))
+    return clear_nose(open_jaw(compact_muzzle(spec)))
+
+
+def clear_nose(spec):
+    """Sculpt-144: bring the nose button and its socket forward 4 mm so it stands clear of the muzzle pads."""
+    for part in spec['parts']:
+        if part['part'] == 'nose':
+            part['params']['center'][1] -= 0.004
+    # Sculpt-146: a short center crease joins the button underside to the split between the pads.
+    # The path follows the actual curved skin so it does not drill an isolated hole below the nose.
+    spec['parts'].append({'part': 'nose', 'kind': 'sweep', 'op': 'carve-after', 'blend': 0.0006,
+        'params': {'points': [{'p': [0, -0.2733, 0.3820], 'r': 0.0008},
+                              {'p': [0, -0.2723, 0.3810], 'r': 0.0011},
+                              {'p': [0, -0.2710, 0.3800], 'r': 0.0011},
+                              {'p': [0, -0.2685, 0.3790], 'r': 0.0011},
+                              {'p': [0, -0.2635, 0.3780], 'r': 0.0008}]}})
+    return spec
 
 
 def open_jaw(spec):
@@ -660,7 +678,8 @@ def smooth(spec):
 # Sculpt-103: locally soften the reconstructed jaw underside, keeping the chin and throat undercut rather
 # than adding a connecting mass beneath the jaw.
 # Sculpt-117: retain the softened reconstruction and locally open its jaw with the same map as open_jaw.
-FACE_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-8a.npz'
+# Sculpt-150: soften only forehead and crown bumps in the retained reconstruction.
+FACE_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-9d.npz'
 FACE_BOX = ([-0.12, 0.12], [-0.32, -0.12], [0.27, 0.40])
 FACE_RAMP = (0.03, 0.03, 0.02)
 

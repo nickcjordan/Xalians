@@ -141,3 +141,23 @@ python art/studio/recon/grid_soften.py --grid $R/grid-skin-7b.npz --out $R/grid-
 # open_jaw maps every authored lower-face part and cavity together instead of carving away the cheek walls.
 python art/studio/recon/grid_warp.py --grid $R/grid-skin-7c.npz --out $R/grid-skin-8a.npz \
     --warps art/studio/blockout/hypnopet/warps/side2-jaw-117.json
+
+# 9a (sculpt-143, face2): narrow the mouth and retained lower face together, preserving the chin undercut.
+python art/studio/recon/grid_warp.py --grid $R/grid-skin-8a.npz --out $R/grid-skin-9a.npz \
+    --warps art/studio/blockout/hypnopet/warps/face2-smile-143.json
+
+# 9b (sculpt-147, face2): deepen the upper muzzle and carry authored roof, pads and button with it.
+python art/studio/recon/grid_warp.py --grid $R/grid-skin-8a.npz --out $R/grid-skin-9b.npz \
+    --warps art/studio/blockout/hypnopet/warps/face2-muzzle-147.json
+
+# 9c (sculpt-148, face2): gentler upper-muzzle depth with a longer transition below the pads.
+python art/studio/recon/grid_warp.py --grid $R/grid-skin-8a.npz --out $R/grid-skin-9c.npz \
+    --warps art/studio/blockout/hypnopet/warps/face2-muzzle-148.json
+
+# 9d (sculpt-150, face2): soften forehead bumps without moving eyes, ears or the authored horn.
+python art/studio/recon/grid_soften.py --grid $R/grid-skin-8a.npz --out $R/grid-skin-9d.npz \
+    --at 0,-0.18,0.500,0.060,0.008
+
+# 9e (sculpt-151, face2): taper only the lower jaw below the eye band after forehead softening.
+python art/studio/recon/grid_warp.py --grid $R/grid-skin-9d.npz --out $R/grid-skin-9e.npz \
+    --warps art/studio/blockout/hypnopet/warps/face2-jaw-151.json
