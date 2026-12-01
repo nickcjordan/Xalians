@@ -464,12 +464,14 @@ export default function PowerworksTurnsPage() {
   }
 
   function finishPlayback(beats: Beat[]) {
+    // Claim the pending command before scheduling updates. StrictMode can repeat an
+    // immediate reduced-motion completion, but its beats belong in the Record once.
+    const settled = nextRun.current;
+    if (!settled) return;
+    nextRun.current = null;
     // Every beat's sentence joins the Record, filed under the sector it was played in.
     setRecord((prev) => [...prev, ...recordEntries(run.room, beats)].slice(-RECORD_CAP));
-    if (nextRun.current) {
-      setRun(nextRun.current);
-      nextRun.current = null;
-    }
+    setRun(settled);
     setPendingBeats(null);
     setHold(null);
     setBeatIndex(0);
