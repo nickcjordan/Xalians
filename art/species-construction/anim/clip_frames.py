@@ -67,6 +67,7 @@ p.add_argument('bake', type=Path)
 p.add_argument('out', type=Path)
 p.add_argument('--clips', default='idle,stalk')
 p.add_argument('--look', choices=['clay', 'fur'], default='clay')
+p.add_argument('--lighting', choices=['old', 'studio'], default='old')
 p.add_argument('--views', default='side,sprite')
 p.add_argument('--size', type=int, default=720)
 p.add_argument('--sprite', type=int, default=192)
@@ -218,6 +219,13 @@ if a.look == 'fur':
 to_m = lambda X: s*(X-off)
 from_m = lambda X: X/s+off
 REST_M = to_m(skin_rest)
+STUDIO = None
+if a.lighting == 'studio':
+    if a.look != 'fur':
+        raise ValueError('The studio adapter is calibrated for the fur path')
+    import atlas_studio
+    STUDIO = dict(centerMeters=((REST_M.min(0)+REST_M.max(0))/2).tolist(),
+                  ground=atlas_studio.ground(s, off))
 SHAPES = ac.load_shapes(a.bake)          # pass 2: the breath key, driven by each frame's shapes['breath']
 SQUASH = None
 if a.tail_floor_squash > 0 and binding is not None:
@@ -515,14 +523,9 @@ if a.sockets:
 
 
 def project(X):
-    """World points -> [u, v] shares of the square sprite image from its top-left, for the ortho camera as set."""
-    assert sc.render.resolution_x == sc.render.resolution_y and cam.data.type == 'ORTHO'
-    M = np.array(cam.matrix_world.inverted())
-    Xc = np.atleast_2d(X)@M[:3, :3].T+M[:3, 3]
-    osc = cam.data.ortho_scale
-    u = Xc[:, 0]/osc+.5-cam.data.shift_x
-    v = .5-(Xc[:, 1]/osc-cam.data.shift_y)
-    return np.stack([u, v], 1)
+    """World points -> normalized top-left coordinates of the actual rectangular image."""
+    from atlas_projection import project as ortho_project
+    return ortho_project(sc, cam, X)
 
 
 def socket_row(fr):
@@ -561,7 +564,7 @@ def socket_row(fr):
 
 log = dict(look=a.look, views=views, size=a.size, sprite=a.sprite, samples=a.samples, box=box.tolist(), spriteBox=sbox.tolist(),
            cycles=CYCLES if a.look == 'fur' or a.seed is not None else None, variants=VARIANTS, alpha=a.alpha, renderSeconds={},
-           applySeconds={})
+           applySeconds={}, lighting=a.lighting, studio=STUDIO, lightViews={})
 for clip in clips:
     frames = json.loads((a.bake/clip/'poses.json').read_text())
     if clip == 'idle':
@@ -579,11 +582,13 @@ for clip in clips:
             frame_camera('sprite')
             sock_rows.append(socket_row(fr))
             (a.out/clip).mkdir(parents=True, exist_ok=True)
-            (a.out/clip/'sockets.json').write_text(json.dumps(dict(sprite=a.sprite, spriteBox=sbox.tolist(), rows=sock_rows), indent=0))
+            (a.out/clip/'sockets.json').write_text(json.dumps(dict(sprite=a.sprite, imageSize=[sc.render.resolution_x, sc.render.resolution_y], spriteBox=sbox.tolist(), rows=sock_rows), indent=0))
         if a.no_render:
             continue
         for v in views:
             frame_camera(v)
+            if STUDIO is not None:
+                log['lightViews'][v] = atlas_studio.apply(sc, STUDIO['centerMeters'], s, off)
             if a.ground and binding is not None:
                 # Project the actual tail envelope and the floor at those same depths.
                 pts = LAST['fur_points']

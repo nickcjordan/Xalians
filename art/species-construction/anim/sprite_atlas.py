@@ -33,6 +33,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+import atlas_profile
 
 CELL = 192
 FPS = 30
@@ -72,11 +73,13 @@ def bleed(tile, border):
     return Image.fromarray(out, 'RGBA')
 
 
-def shelf(sizes):
+def shelf(sizes, limit=4096):
     """Shelf packing in frame order: rows left to right, wrapped at a width near the square root of the total area;
     each size here already includes its GAP/2 px border, so frame rects end up GAP px apart."""
     area = sum(w*h for w, h in sizes)
-    width = max(max(w for w, _ in sizes), int(math.ceil(math.sqrt(area)*1.05)))
+    width = min(limit, max(max(w for w, _ in sizes), int(math.ceil(math.sqrt(area)*1.05))))
+    if any(w > limit or h > limit for w, h in sizes):
+        raise ValueError('A tile exceeds the texture limit')
     x = y = row_h = 0
     out = []
     for w, h in sizes:
@@ -85,13 +88,15 @@ def shelf(sizes):
         out.append((x, y))
         x += w
         row_h = max(row_h, h)
+    if y+row_h > limit:
+        raise ValueError('Sheet exceeds the texture limit; paging is not supported')
     return out, width, y+row_h
 
 
 def status_point(A, head_x):
     """Bottom-center of a status icon STATUS_W px wide at head_x, STATUS_CLEAR px above the highest drawn pixel (alpha
     > 0) under it; and the clearance from that point to the nearest drawn pixel anywhere (pixel boxes)."""
-    cols = np.arange(CELL)+.5
+    cols = np.arange(A.shape[1])+.5
     band = np.abs(cols-head_x) <= STATUS_W/2
     rows = np.nonzero((A[:, band] > 0).any(1))[0]
     top = int(rows.min())
@@ -104,37 +109,42 @@ def status_point(A, head_x):
 
 def cmd_pack(a):
     S = Path(a.sprites)
+    profile = atlas_profile.load(getattr(a, 'inventory', None))
+    clip_map = atlas_profile.clips(profile) if profile else CLIPS
+    cell = (profile['cell']['w'], profile['cell']['h']) if profile else (CELL, CELL)
     spec = json.loads(Path(a.spec).read_text())
     rig = json.loads((Path(a.rig)/'rig.json').read_text())
     eyes = json.loads((S/'eyes/eye-sockets.json').read_text())
     out = S/'atlas'
     out.mkdir(parents=True, exist_ok=True)
-    for f in out.iterdir():
-        if f.is_file():
-            f.unlink()                               # this pass's own output folder, rebuilt each run
-    socks, eye = {}, {}
-    for name, c in CLIPS.items():
-        rows = json.loads((S/'frames-raw'/c['src']/'sockets.json').read_text())['rows']
+    if any(out.iterdir()):
+        raise ValueError('Atlas output must be empty; archive superseded outputs before rebuilding')
+    socks, eye, image_sizes = {}, {}, {}
+    for name, c in clip_map.items():
+        raw = json.loads((S/'frames-raw'/c['src']/'sockets.json').read_text())
+        rows = raw['rows']
+        image_sizes[name] = raw.get('imageSize', [raw['sprite'], raw['sprite']])
         socks[name] = {r['frame']: r for r in rows}
         eye[name] = {r['frame']: r for r in eyes['clips'][c['src']]}
         assert sorted(socks[name]) == list(range(c['frames'])) == sorted(eye[name]), name
-    px = lambda uvp: [round(v*CELL, 3) for v in uvp]
-    anchor = px(socks['idle'][0]['uv']['ground'])
+    px = lambda uvp, name: atlas_profile.cell_point(uvp, image_sizes[name], cell)
+    anchor = px(socks['idle'][0]['uv']['ground'], 'idle')
     # scale: the sprite camera's ortho width (source units: the sprite box's larger side seen from side_left, plus the
     # 6 percent margin each side, as lookdev.place_camera) in meters through the rig's source-to-meters scale
     box = np.array([float(v) for v in a.sprite_box.split(',')])
     ortho = max(box[4]-box[1], box[5]-box[2])*1.12
     assert abs(ortho-eyes['orthoSource']) < 1e-9
-    m_per_px = ortho*rig['transform']['scale']/CELL
-    ev = {e['name']: e['frame'] for e in spec['nightStalk']['events']}
+    m_per_px = ortho*rig['transform']['scale']/cell[1]
+    ev = {e['name']: e['frame'] for e in spec['nightStalk']['events']} if not profile else {}
     clips, files, report = {}, {}, {}
-    for name, c in CLIPS.items():
+    for name, c in clip_map.items():
         n = c['frames']
-        assert spec['idle' if name == 'idle' else 'nightStalk']['frames'] == n
+        if not profile:
+            assert spec['idle' if name == 'idle' else 'nightStalk']['frames'] == n
         tiles, offs, alphas = [], [], []
         for f in range(n):
             im = Image.open(S/'frames'/c['src']/f'{f:04d}.png')
-            assert im.mode == 'RGBA' and im.size == (CELL, CELL), (name, f, im.mode, im.size)
+            assert im.mode == 'RGBA' and im.size == cell, (name, f, im.mode, im.size)
             alphas.append(np.asarray(im)[..., 3])
             t, o = trim(im)
             tiles.append(bleed(t, GAP//2))
@@ -145,18 +155,29 @@ def cmd_pack(a):
         for f, (t, o, p) in enumerate(zip(tiles, offs, pos)):
             sheet.paste(t, p)
             r = socks[name][f]
-            sk = {k: px(r['uv'][k]) for k in ('ground', 'head', 'emitter', 'carry')}
-            sk['eye_l'], sk['eye_r'] = px(eye[name][f]['eye_l']), px(eye[name][f]['eye_r'])
-            sk['status'], st = status_point(alphas[f], r['uv']['head'][0]*CELL)
+            sk = {k: px(r['uv'][k], name) for k in ('ground', 'head', 'emitter', 'carry')}
+            if profile:
+                sk['eye_l'], sk['eye_r'] = [[round(v*q, 3) for v, q in zip(eye[name][f][key], cell)] for key in ('eye_l', 'eye_r')]
+            else:
+                sk['eye_l'], sk['eye_r'] = px(eye[name][f]['eye_l'], name), px(eye[name][f]['eye_r'], name)
+            sk['status'], st = status_point(alphas[f], sk['head'][0])
             srows.append(st)
-            frames.append(dict(x=p[0]+GAP//2, y=p[1]+GAP//2, w=t.size[0]-GAP, h=t.size[1]-GAP, offset=[o[0], o[1]],
-                               sockets={k: sk[k] for k in SOCKETS}))
+            frame_row = dict(x=p[0]+GAP//2, y=p[1]+GAP//2, w=t.size[0]-GAP, h=t.size[1]-GAP, offset=[o[0], o[1]],
+                             sockets={k: sk[k] for k in SOCKETS})
+            if profile:
+                frame_row['socketVisibility'] = {k: 'visible' for k in SOCKETS}
+                for socket in ('eye_l', 'eye_r'):
+                    frame_row['socketVisibility'][socket] = 'visible' if eye[name][f][socket+'_towardCamera'] > 0 else 'hidden'
+            frames.append(frame_row)
         fname = f'{name}-side.png'
         sheet.save(out/fname, optimize=True)
         files[fname] = sha(out/fname)
         top = min(int(np.nonzero((A > 0).any(1))[0].min()) for A in alphas)
         clip = dict(frameCount=n, durationMs=round(n*1000/FPS, 3), loop=name == 'idle', markers=[])
-        if name != 'idle':
+        if profile:
+            contract = c['contract']
+            clip.update({k: contract[k] for k in ('loop', 'markers', 'entry', 'then', 'terminal', 'travel', 'reachM') if k in contract})
+        elif name != 'idle':
             clip.update(name='Night Stalk', act='akinza-defining',
                         archetype='focus',  # contract section 6: a self act (status on self) is the focus brace, events set and recover
                         markers=[dict(name=CONTRACT_EVENT.get(k, k), frame=ev[k], timeMs=round(ev[k]*1000/FPS, 3)) for k in ('conceal', 'recover')],
@@ -173,8 +194,8 @@ def cmd_pack(a):
     vis = {k: 'visible' for k in SOCKETS}
     vis['eye_r'] = 'hidden'
     manifest = dict(
-        format='xalians-frame-atlas-v2', species='akinza', profile='slice-side-192',
-        cell=dict(w=CELL, h=CELL), anchor=anchor, anchorFrom=dict(clip='idle', frame=0, socket='ground'), fps=FPS,
+        format='xalians-frame-atlas-v2', species='akinza', profile='full-side-208' if profile else 'slice-side-192',
+        cell=dict(w=cell[0], h=cell[1]), anchor=anchor, anchorFrom=dict(clip='idle', frame=0, socket='ground'), fps=FPS,
         scale=dict(pixelsPerMeter=round(1/m_per_px, 4), metersPerPixel=round(m_per_px, 7),
                    referenceHeightCm=rig['transform']['heightCm'], referenceHeightPx=round(rig['transform']['heightCm']/100/m_per_px, 2),
                    rule='cell pixels per meter of the creature at its reference size (rig.json heightCm, the middle of the record band); '
@@ -207,6 +228,14 @@ def cmd_pack(a):
                     clips='anim/clips4 (akinza_clips.py, clip_frames.py at 8e3286ad), approved F40',
                     render=info.get('render'), camera='clips4 sprite camera: look-dev side_left, azimuth 90, elevation 0, '
                     "ortho, fitted to the union of both clips' skin bounds 6 cm out, 6 percent margin"))
+    if profile:
+        manifest['socketVisibilityPerFrame'] = True
+        manifest['socketVisibilityRule'] = 'Per-frame overrides facing defaults; an eye whose forward axis points away from the camera is hidden. Anatomical cornea positions remain available under lids.'
+        manifest['facings']['side']['note'] = 'The creature faces left. Head turns can expose either eye; use each frame socketVisibility instead of the default facing visibility.'
+        manifest['socketRules']['eye_r'] = "The right eye's anatomical cornea front, projected per pose. Its head-facing visibility is recorded on each frame."
+        manifest['source']['clips'] = f"Frozen approved full set ({len(clip_map)} clips): "+', '.join(clip_map)
+        manifest['source']['inventorySha256'] = sha(a.inventory)
+        manifest['source']['camera'] = 'Fixed approved side_left sprite projection, azimuth 90, elevation 0; unchanged physical scale. Square images are padded once on the left; widened faint already uses the common cell.'
     (out/'manifest.json').write_bytes((json.dumps(manifest, indent=1)+'\n').encode())
     lines = [f'{sha(out/f)}  {f}' for f in sorted(p.name for p in out.iterdir() if p.is_file() and p.name != 'sha256.txt')]
     (out/'sha256.txt').write_bytes(('\n'.join(lines)+'\n').encode())
@@ -367,7 +396,7 @@ function draw() {
       for (const name of MANIFEST.sockets) {
         const [sx, sy] = socketAt(MANIFEST, clip, 'side', frame, name, { scale: st.scale, flipX });
         const r = st.scale === 1 ? 2.5 : 3.5;
-        if (socketVisible(MANIFEST, 'side', name)) mark(ctx, MARKS[name], ax + sx, ay + sy, r);
+        if (socketVisible(MANIFEST, 'side', name, { clip, index: frame })) mark(ctx, MARKS[name], ax + sx, ay + sy, r);
         else { ctx.beginPath(); ctx.arc(ax + sx, ay + sy, r + 1, 0, Math.PI * 2); ctx.lineWidth = 1.5; ctx.strokeStyle = '#101418'; ctx.stroke(); }
       }
     }
@@ -436,7 +465,7 @@ def cmd_player(a):
              f"Scale {m['scale']['pixelsPerMeter']} px per meter ({m['scale']['referenceHeightCm']} cm reference height = "
              f"{m['scale']['referenceHeightPx']} px). Anchor {m['anchor']} (the ground socket at idle frame 0); mirrored x' = 2*ax - x. "
              'Straight alpha, edge colors spread into transparent pixels, frames 4 px apart. Manifest <code>atlas/manifest.json</code>.')
-    reader = READER.read_text()
+    reader = READER.read_text().replace("import { playbackIssue, frameVisibilityIssue } from './atlas-clip-rules.mjs';", (READER.parent/'atlas-clip-rules.mjs').read_text())
     html = (PAGE.replace('__READER__', reader).replace('__MANIFEST__', json.dumps(m))
             .replace('__SHEETS__', json.dumps(sheets)).replace('__VIEW2X__', json.dumps(view)).replace('__FACTS__', json.dumps(facts)))
     (S/'player.html').write_text(html, encoding='utf-8')
@@ -453,6 +482,7 @@ if __name__ == '__main__':
     k.add_argument('spec')
     k.add_argument('rig')
     k.add_argument('--sprite-box', required=True)
+    k.add_argument('--inventory', type=Path, help='Frozen full-set inventory; omitted preserves the slice profile')
     q = sub.add_parser('player')
     q.add_argument('sprites')
     a = p.parse_args()

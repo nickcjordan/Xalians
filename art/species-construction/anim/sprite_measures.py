@@ -41,6 +41,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import atlas_profile
 
 CELL = 192
 DARK = (24, 33, 42)          # the night-tundra-like flat background of the player
@@ -221,9 +222,42 @@ def cmd_down(a):
         im = load_rgba(p)
         d = Path(a.dst)/clip
         d.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(downsample(im, a.factor), 'RGBA').convert(mode).save(d/p.name)
+        reduced = Image.fromarray(downsample(im, a.factor), 'RGBA')
+        if a.cell:
+            size = tuple(map(int, a.cell.split(',')))
+            if reduced.height != size[1] or reduced.width > size[0]:
+                raise ValueError(f'{p}: reduced size {reduced.size} does not fit {size}')
+            padded = Image.new('RGBA', size)
+            padded.paste(reduced, (size[0]-reduced.width, 0))
+            reduced = padded
+        reduced.convert(mode).save(d/p.name)
         n += 1
     print('downsampled', n, 'frames in', round(time.time()-t0, 1), 's')
+
+
+def cmd_profile_checks(a):
+    """Check every inventory cell and reconstruct trimmed rectangles without changing approved files."""
+    from sprite_atlas import trim, bleed
+    profile = atlas_profile.load(a.inventory)
+    cell = (profile['cell']['w'], profile['cell']['h'])
+    rows = []
+    for name, config in profile['clips'].items():
+        for frame in range(config['frameCount']):
+            path = Path(a.sprites)/'frames'/config['source']/f'{frame:04d}.png'
+            im = Image.open(path)
+            assert im.mode == 'RGBA' and im.size == cell, (path, im.mode, im.size)
+            tile, offset = trim(im)
+            edge = bleed(tile, 2)
+            rebuilt = Image.new('RGBA', cell)
+            rebuilt.paste(edge.crop((2, 2, edge.width-2, edge.height-2)), offset)
+            src, dst = np.asarray(im), np.asarray(rebuilt)
+            assert np.array_equal(src[..., 3], dst[..., 3]), path
+            assert np.array_equal(src[src[..., 3] > 0], dst[src[..., 3] > 0]), path
+            alpha = src[..., 3]
+            ys, xs = np.nonzero(alpha)
+            rows.append(dict(clip=name, frame=frame, bounds=[int(xs.min()), int(ys.min()), int(xs.max())+1, int(ys.max())+1],
+                             touchesEdge=bool(alpha[0].any() or alpha[-1].any() or alpha[:, 0].any() or alpha[:, -1].any())))
+    (Path(a.sprites)/'profile-checks.json').write_text(json.dumps(dict(cell=cell, count=len(rows), rows=rows), indent=1))
 
 
 # ---------------------------------------------------------------- render test
@@ -609,6 +643,10 @@ if __name__ == '__main__':
     d.add_argument('src')
     d.add_argument('dst')
     d.add_argument('--factor', type=int, default=2)
+    d.add_argument('--cell', help='Final width,height; pad square clips once on the left')
+    v = sub.add_parser('profile-checks')
+    v.add_argument('sprites')
+    v.add_argument('--inventory', required=True, type=Path)
     t = sub.add_parser('test')
     t.add_argument('sprites')
     t.add_argument('clips4')
@@ -622,4 +660,5 @@ if __name__ == '__main__':
     b = sub.add_parser('bilinear')
     b.add_argument('sprites')
     a = p.parse_args()
-    {'down': cmd_down, 'test': cmd_test, 'checks': cmd_checks, 'report': cmd_report, 'bilinear': cmd_bilinear}[a.cmd](a)
+    {'down': cmd_down, 'test': cmd_test, 'checks': cmd_checks, 'report': cmd_report, 'bilinear': cmd_bilinear,
+     'profile-checks': cmd_profile_checks}[a.cmd](a)

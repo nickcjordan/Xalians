@@ -93,7 +93,7 @@ out.mirror = await pp.evaluate(() => {
     groundRelativeToAnchorMirrored: api.socketAt(m, clip, 'side', frame, socket, { flipX: true }),
     eyeLMirroredInCell: api.socketInCell(m, 'sig.night-stalk', 'side', 19, 'eye_l', { flipX: true }),
     eyeLInCell: api.socketInCell(m, 'sig.night-stalk', 'side', 19, 'eye_l'),
-    eyeRVisible: api.socketVisible(m, 'side', 'eye_r'), statusBarY: api.statusBarY(m, 'sig.night-stalk', 'side'),
+    eyeRVisible: api.socketVisible(m, 'side', 'eye_r', { clip: 'sig.night-stalk', index: 19 }), statusBarY: api.statusBarY(m, 'sig.night-stalk', 'side'),
     scrollWidth: document.documentElement.scrollWidth,
   };
 });

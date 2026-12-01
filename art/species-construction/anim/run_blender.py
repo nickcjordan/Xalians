@@ -39,10 +39,10 @@ if __name__ == '__main__':
     LOGS.mkdir(parents=True, exist_ok=True)
     while subprocess.run(['wsl', '-e', 'pgrep', '-x', 'blender'], capture_output=True).returncode == 0:
         print('Waiting for the single Blender process slot', flush=True)
-        time.sleep(5)
+        time.sleep(30)
     t0 = time.time()
     with (LOGS/a.log).open('w', encoding='utf-8') as f:
-        r = subprocess.run(['wsl', '-e', BLENDER, '-b', '--factory-startup', '--python-exit-code', '1',
+        r = subprocess.run(['wsl', '-e', 'env', 'PYTHONDONTWRITEBYTECODE=1', BLENDER, '-b', '--factory-startup', '--python-exit-code', '1',
                             '--python', wsl(HERE/a.script), '--', *[wsl(x) if (':' in x[:3]) else x for x in args]],
                            stdout=f, stderr=subprocess.STDOUT)
     print((LOGS/a.log).read_text(encoding='utf-8')[-3000:])

@@ -30,6 +30,7 @@ import bpy
 import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -242,8 +243,8 @@ def lids_pre(scene, _depsgraph=None):
         fwd = cam.matrix_world.to_3x3()@Vector((0, 0, -1))
         cam.location = focus-fwd*10
     bpy.context.view_layer.update()
-    if a.masks and not a.no_lids:
-        write_masks(scene, G, clip, fr['frame'], view, st, place)
+    if (a.masks or G['a'].sockets) and not a.no_lids:
+        rows['projectionMaxErrorPx'] = write_masks(scene, G, clip, fr['frame'], view, st, place)
     STATE_LOG.append(rows)
 
 
@@ -261,6 +262,7 @@ def write_masks(scene, G, clip, frame, view, st, place):
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
     Mi = np.array(cam.matrix_world.inverted())
     out = {}
+    projection_error = 0.
     for e in ec.EYES:
         E = LIDS.eyes[e]
         s = st[e]
@@ -276,6 +278,13 @@ def write_masks(scene, G, clip, frame, view, st, place):
         Xc = X@Mi[:3, :3].T+Mi[:3, 3]
         px = (Xc[:, 0]-x0)/(x1-x0)*W
         py = (y1-Xc[:, 1])/(y1-y0)*H
+        # Closed lids keep their anatomical sockets. Validate the actual lid grid,
+        # independent of whether any blue iris pixels remain visible.
+        for i in np.linspace(0, len(X)-1, 9, dtype=int):
+            ref = world_to_camera_view(scene, cam, Vector(X[i]))
+            error = max(abs(ref.x*W-px[i]), abs((1-ref.y)*H-py[i]))
+            projection_error = max(projection_error, float(error))
+        assert projection_error < .001, projection_error
         pu, pl, _, _ = E.margins(T, cw, sq, wi)
         line = ((P <= pu+E.band_top(T, cw, sq, 'upper', wi)+0.3) & (P >= pl-E.band_top(T, cw, sq, 'lower', wi)-0.3)
                 & (T > E.thm) & (T < E.thl)) if not (cw == 0 and sq == 0 and wi == 0) else np.zeros(len(T), bool)
@@ -286,6 +295,7 @@ def write_masks(scene, G, clip, frame, view, st, place):
     d = G['a'].out/'masks'
     d.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(d/f'{clip}_{view}_{frame:04d}.npz', W=W, H=H, **{k.replace('-', 'm'): v for k, v in out.items()})
+    return projection_error
 
 
 bpy.app.handlers.load_post.append(add_lids)

@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
+import { playbackIssue, frameVisibilityIssue } from '../../creature-motion-pilot/runtime/atlas-clip-rules.mjs';
 
 const folder = process.argv[2];
 if (!folder) {
@@ -155,7 +156,8 @@ function main() {
       else if (mk.timeMs < 0 || mk.timeMs >= clip.durationMs) fail(at(`marker ${mk.name} at ${mk.timeMs} ms is outside the clip (0 to ${clip.durationMs})`));
       else if (isInt(mk.frame) && Math.abs(mk.frame * 1000 / m.fps - mk.timeMs) > 0.01) fail(at(`marker ${mk.name}: timeMs and frame disagree`));
     }
-    if (!clip.loop && !clip.then) fail(at('a clip that does not loop must say which clip and frame follow it (then)'));
+    const playbackError = playbackIssue(clip, m.clips);
+    if (playbackError) fail(at(playbackError));
     for (const key of ['then', 'entry']) {
       if (clip[key] === undefined) continue;
       const t = m.clips[clip[key]?.clip];
@@ -181,6 +183,8 @@ function main() {
       const rects = [];
       side.frames.forEach((fr, i) => {
         const fi = (s) => af2(`frame ${i}: ${s}`);
+        const visibilityIssue = frameVisibilityIssue(m, fr);
+        if (visibilityIssue) fail(fi(visibilityIssue));
         if (![fr.x, fr.y, fr.w, fr.h].every(isInt) || fr.w <= 0 || fr.h <= 0) return fail(fi('rect must be whole pixels'));
         if (fr.x < 0 || fr.y < 0 || fr.x + fr.w > hdr.w || fr.y + fr.h > hdr.h) return fail(fi(`outside its sheet (${fr.x},${fr.y} ${fr.w}x${fr.h} in ${hdr.w}x${hdr.h})`));
         if (!isPoint(fr.offset) || !fr.offset.every(isInt)) fail(fi('offset must be whole pixels'));

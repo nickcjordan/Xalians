@@ -12,6 +12,8 @@
  * straight; transparent pixels carry edge colors, so smoothed sampling of a sheet is safe.
  */
 
+import { playbackIssue, frameVisibilityIssue } from './atlas-clip-rules.mjs';
+
 export const FORMAT = 'xalians-frame-atlas-v2';
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -39,6 +41,8 @@ export function validateManifest(manifest) {
     if (!isInt(clip.frameCount) || clip.frameCount <= 0) fail(`${name}: frameCount`);
     if (!isNum(clip.durationMs) || Math.abs(clip.durationMs - clip.frameCount * 1000 / manifest.fps) > 0.01) fail(`${name}: durationMs`);
     if (typeof clip.loop !== 'boolean') fail(`${name}: loop`);
+    const issue = playbackIssue(clip, manifest.clips);
+    if (issue) fail(`${name}: ${issue}`);
     if (!Array.isArray(clip.markers)) fail(`${name}: markers`);
     for (const m of clip.markers) {
       if (typeof m.name !== 'string' || !isNum(m.timeMs) || m.timeMs < 0 || m.timeMs >= clip.durationMs) fail(`${name}: marker ${m?.name}`);
@@ -58,6 +62,8 @@ export function validateManifest(manifest) {
         if (!isPoint(fr.offset)) fail(`${name}/${facing} frame ${i}: offset`);
         if (fr.offset[0] < 0 || fr.offset[1] < 0 || fr.offset[0] + fr.w > cell.w || fr.offset[1] + fr.h > cell.h) fail(`${name}/${facing} frame ${i}: outside the cell`);
         for (const s of manifest.sockets) if (!isPoint(fr.sockets?.[s])) fail(`${name}/${facing} frame ${i}: socket ${s}`);
+        const visibilityIssue = frameVisibilityIssue(manifest, fr);
+        if (visibilityIssue) fail(`${name}/${facing} frame ${i}: ${visibilityIssue}`);
       }
     }
   }
@@ -84,7 +90,7 @@ export function markersBetween(clip, previousMs, currentMs) {
     if (clip.loop) at += Math.max(0, Math.floor((previousMs - at) / period)) * period;
     while (at <= currentMs) {
       if (at > previousMs) out.push({ ...marker, atMs: at });
-      if (!clip.loop || out.length >= 64) break;
+      if (!clip.loop) break;
       at += period;
     }
   }
@@ -120,9 +126,11 @@ export function socketAt(manifest, clipName, facing, index, socket, { scale = 1,
   return [(cx - manifest.anchor[0]) * scale, (cy - manifest.anchor[1]) * scale];
 }
 
-/** False when the facing marks the socket hidden (behind the body from that side); sockets not listed are visible. */
-export function socketVisible(manifest, facing, socket) {
-  return (manifest.facings[facing]?.socketVisibility?.[socket] ?? 'visible') !== 'hidden';
+/** Frame overrides take precedence over facing defaults. Head turns do not move or erase anatomical sockets. */
+export function socketVisible(manifest, facing, socket, { clip, index } = {}) {
+  if (manifest.socketVisibilityPerFrame && (clip === undefined || index === undefined)) throw new Error('This atlas requires clip and index for socket visibility');
+  const frame = clip === undefined ? null : frameOf(manifest, clip, facing, index);
+  return (frame?.socketVisibility?.[socket] ?? manifest.facings[facing]?.socketVisibility?.[socket] ?? 'visible') !== 'hidden';
 }
 
 /** One clip's steady status bar height for a facing (cell pixels), or null when the atlas has none. */
@@ -161,7 +169,7 @@ export function drawFrame(ctx, atlas, clipName, facing, index, x, y, scale = 1, 
 export function createSequencer(manifest, startClip = 'idle', startFrame = 0) {
   if (!manifest.clips[startClip]) throw new Error(`Unknown clip: ${startClip}`);
   const fd = frameDurationMs(manifest);
-  const st = { clip: startClip, t: startFrame * fd, fresh: true, queued: null };
+  const st = { clip: startClip, t: startFrame * fd, fresh: true, queued: null, queuedDuringEntry: false };
   const start = (name, t) => { st.clip = name; st.t = t; st.fresh = true; };
   const collect = (events, until) => {
     // markers of the current clip in (t, until]; a clip that has just started also fires one at exactly t
@@ -177,23 +185,28 @@ export function createSequencer(manifest, startClip = 'idle', startFrame = 0) {
     play(name, { atEntry = false } = {}) {
       const clip = manifest.clips[name];
       if (!clip) throw new Error(`Unknown clip: ${name}`);
-      if (atEntry && clip.entry && clip.entry.clip === st.clip) st.queued = name;
-      else { st.queued = null; start(name, 0); }
+      if (atEntry && clip.entry && (clip.entry.clip === st.clip || clip.entry.clip === manifest.clips[st.clip].then?.clip)) {
+        st.queued = name;
+        st.queuedDuringEntry = clip.entry.clip !== st.clip;
+      } else { st.queued = null; st.queuedDuringEntry = false; start(name, 0); }
     },
     advance(dtMs) {
       const events = [];
       let left = Math.max(0, dtMs);
       for (let guard = 0; guard < 1000; guard++) {
         const clip = manifest.clips[st.clip];
-        if (st.queued) {
-          let at = manifest.clips[st.queued].entry.frame * fd;
+        if (st.queued && manifest.clips[st.queued].entry.clip === st.clip) {
+          const entry = manifest.clips[st.queued].entry;
+          let at = entry.frame * fd;
           if (clip.loop) at += Math.max(0, Math.ceil((st.t - at) / clip.durationMs - 1e-9)) * clip.durationMs;
+          if (clip.loop && entry.boundary === 'nextLoop' && !st.queuedDuringEntry && at <= st.t + 1e-9) at += clip.durationMs;
           else if (at < st.t) at = st.t;
           if (at - st.t <= left + 1e-9) {
             collect(events, at - 1e-6);              // the entry frame itself is replaced by the new clip's first
             left = Math.max(0, left - (at - st.t));
             const next = st.queued;
             st.queued = null;
+            st.queuedDuringEntry = false;
             start(next, 0);
             continue;
           }
@@ -204,7 +217,11 @@ export function createSequencer(manifest, startClip = 'idle', startFrame = 0) {
         left -= step;
         if (!clip.loop && clip.then && st.t >= clip.durationMs - 1e-9) {
           start(clip.then.clip, clip.then.frame * fd);
-          if (left <= 1e-9) break;
+          if (left <= 1e-9) {
+            if (st.queued && manifest.clips[st.queued].entry.clip === st.clip) continue;
+            collect(events, st.t);
+            break;
+          }
           continue;
         }
         break;

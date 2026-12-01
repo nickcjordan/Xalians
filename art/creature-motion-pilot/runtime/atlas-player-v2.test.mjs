@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { playbackIssue, frameVisibilityIssue } from './atlas-clip-rules.mjs';
 import {
   createSequencer, drawFrame, frameIndexAt, markersBetween, mirrorX, socketAt, socketInCell, socketVisible, statusBarY,
   validateManifest,
@@ -37,6 +38,95 @@ function fixture() {
     },
   };
 }
+
+function stateFixture() {
+  const m = fixture();
+  m.cell = { w: 208, h: 192 };
+  m.anchor = [104.637, 176.517];
+  m.fps = 30;
+  const clip = (n, loop, extra = {}) => ({ frameCount: n, durationMs: n * 1000 / 30, loop, markers: [],
+    facings: { side: { sheet: 'test.png', frames: frames(n).map((fr) => ({ ...fr, offset: [16, 4] })) } }, ...extra });
+  m.clips = { idle: clip(90, true),
+    guard: clip(27, true, { markers: [{ name: 'set', frame: 7, timeMs: 7 * 1000 / 30 }] }),
+    'guard.start': clip(7, false, { then: { clip: 'guard', frame: 7 } }),
+    'guard.end': clip(8, false, { entry: { clip: 'guard', frame: 0, boundary: 'nextLoop' }, then: { clip: 'idle', frame: 0 } }),
+    move: clip(24, true, { markers: [0, 12].map((frame) => ({ name: 'foot_down', frame, timeMs: frame * 1000 / 30 })) }),
+    'move.start': clip(6, false, { then: { clip: 'move', frame: 0 } }),
+    'move.end': clip(10, false, { entry: { clip: 'move', frame: 0, boundary: 'nextLoop' }, then: { clip: 'idle', frame: 0 } }),
+    held: clip(45, true),
+    'held.start': clip(6, false, { then: { clip: 'held', frame: 0 } }),
+    'held.end': clip(10, false, { entry: { clip: 'held', frame: 0, boundary: 'nextLoop' }, then: { clip: 'idle', frame: 0 } }),
+    faint: clip(36, false, { terminal: 'hold', markers: [{ name: 'down', frame: 27, timeMs: 900 }] }),
+  };
+  return validateManifest(m);
+}
+
+test('explicit terminal hold agrees with the validator rule and never returns to idle or repeats events', () => {
+  const m = stateFixture();
+  assert.equal(playbackIssue(m.clips.faint), null);
+  assert.match(playbackIssue({ ...m.clips.faint, terminal: undefined }), /explicit terminal hold/);
+  assert.match(playbackIssue({ ...m.clips.faint, then: { clip: 'idle', frame: 0 } }), /cannot/);
+  assert.match(playbackIssue({ ...m.clips.faint, loop: true }), /cannot/);
+  assert.match(playbackIssue({ ...m.clips['move.end'], entry: { clip: 'move', frame: 1, boundary: 'nextLoop' } }, m.clips), /frame zero/);
+  assert.match(playbackIssue({ ...m.clips['move.end'], entry: { clip: 'faint', frame: 0, boundary: 'nextLoop' } }, m.clips), /frame zero/);
+  const seq = createSequencer(m, 'faint');
+  assert.deepEqual(seq.advance(100000).events.map((e) => e.name), ['down']);
+  assert.equal(seq.clip, 'faint');
+  assert.equal(seq.frame(), 35);
+  assert.deepEqual(seq.advance(100000).events, []);
+});
+
+test('guard entry targets f7 and set repeats once per loop, with a deferred boundary exit', () => {
+  const m = stateFixture(), fd = 1000 / 30;
+  const seq = createSequencer(m, 'guard.start');
+  const entry = seq.advance(7 * fd);
+  assert.deepEqual([entry.clip, entry.frame], ['guard', 7]);
+  assert.deepEqual(entry.events.map((e) => e.name), ['set']);
+  assert.deepEqual(seq.advance(27 * fd).events.map((e) => e.name), ['set']);
+  seq.play('guard.end', { atEntry: true });
+  assert.equal(seq.advance(19 * fd).frame, 26);
+  assert.equal(seq.advance(fd).clip, 'guard.end');
+  assert.equal(seq.advance(8 * fd).clip, 'idle');
+});
+
+test('a stop during entry takes the first eligible boundary without firing a replaced frame-zero event', () => {
+  const m = stateFixture(), fd = 1000 / 30;
+  const seq = createSequencer(m, 'move.start');
+  seq.advance(2 * fd);
+  seq.play('move.end', { atEntry: true });
+  const entry = seq.advance(4 * fd);
+  assert.deepEqual([entry.clip, entry.frame], ['move.end', 0]);
+  assert.deepEqual(entry.events, []);
+  assert.equal(seq.advance(10 * fd).clip, 'idle');
+  const active = createSequencer(m, 'move');
+  active.play('move.end', { atEntry: true });
+  assert.deepEqual([active.advance(0).clip, active.frame()], ['move', 0]);
+  assert.equal(active.advance(24 * fd).clip, 'move.end');
+  const guard = createSequencer(m, 'guard.start');
+  guard.play('guard.end', { atEntry: true });
+  assert.equal(guard.advance(7 * fd).frame, 7);
+  assert.equal(guard.advance(20 * fd).clip, 'guard.end');
+  const held = createSequencer(m, 'held.start');
+  held.play('held.end', { atEntry: true });
+  assert.deepEqual([held.advance(6 * fd).clip, held.frame()], ['held.end', 0]);
+  assert.equal(held.advance(10 * fd).clip, 'idle');
+  const loop = createSequencer(m, 'move');
+  assert.deepEqual(loop.advance(2400).events.map((e) => e.atMs), [0, 400, 800, 1200, 1600, 2000, 2400]);
+  const long = createSequencer(m, 'move').advance(100000);
+  assert.equal(long.events.length, 251);
+  assert.deepEqual(long.events.map((e) => e.atMs), Array.from({ length: 251 }, (_, i) => i * 400));
+});
+
+test('a rectangular cell reconstructs and mirrors relative to the shifted anchor', () => {
+  const m = stateFixture();
+  const sk = socketAt(m, 'move', 'side', 0, 'head');
+  const mirrored = socketAt(m, 'move', 'side', 0, 'head', { flipX: true });
+  assert.deepEqual(mirrored, [-sk[0], sk[1]]);
+  const calls = [];
+  const ctx = Object.fromEntries(['save', 'restore', 'translate', 'scale', 'drawImage'].map((n) => [n, (...args) => calls.push([n, ...args])]));
+  drawFrame(ctx, { manifest: m, images: { 'test.png': {} } }, 'move', 'side', 0, 0, 0);
+  assert.deepEqual(calls.find((c) => c[0] === 'translate').slice(1), [16 - m.anchor[0], 4 - m.anchor[1]]);
+});
 
 test('a well-formed v2 manifest validates', () => {
   assert.equal(validateManifest(fixture()).format, 'xalians-frame-atlas-v2');
@@ -155,6 +245,24 @@ test('socket visibility per facing and the steady status bar', () => {
   assert.equal(socketVisible(m, 'side', 'eye_l'), true);
   assert.equal(statusBarY(m, 'idle', 'side'), 3);
   assert.equal(statusBarY(m, 'sig.test', 'side'), null);
+});
+
+test('a head turn can expose the far eye without changing its anatomical socket', () => {
+  const m = fixture();
+  m.socketVisibilityPerFrame = true;
+  for (const clip of Object.values(m.clips)) for (const side of Object.values(clip.facings)) for (const frame of side.frames) {
+    frame.socketVisibility = Object.fromEntries(SOCKETS.map((socket) => [socket, socket === 'eye_r' ? 'hidden' : 'visible']));
+  }
+  m.clips.idle.facings.side.frames[1].socketVisibility.eye_r = 'visible';
+  validateManifest(m);
+  assert.equal(socketVisible(m, 'side', 'eye_r', { clip: 'idle', index: 0 }), false);
+  assert.equal(socketVisible(m, 'side', 'eye_r', { clip: 'idle', index: 1 }), true);
+  assert.deepEqual(socketInCell(m, 'idle', 'side', 1, 'eye_r'), [23, 11]);
+  assert.throws(() => socketVisible(m, 'side', 'eye_r'), /requires clip and index/);
+  const bad = structuredClone(m);
+  delete bad.clips.idle.facings.side.frames[1].socketVisibility.eye_r;
+  assert.match(frameVisibilityIssue(bad, bad.clips.idle.facings.side.frames[1]), /every declared socket/);
+  assert.throws(() => validateManifest(bad), /socketVisibility/);
 });
 
 // The Akinza sprites pass 1 atlas, when it is on this machine (it lives under untracked/).
