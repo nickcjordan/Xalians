@@ -68,6 +68,8 @@ p.add_argument('out', type=Path)
 p.add_argument('--clips', default='idle,stalk')
 p.add_argument('--look', choices=['clay', 'fur'], default='clay')
 p.add_argument('--lighting', choices=['old', 'studio'], default='old')
+p.add_argument('--exposure', type=float, default=None,
+               help='absolute scene exposure override after the pinned studio adapter; default: keep the pinned exposure')
 p.add_argument('--views', default='side,sprite')
 p.add_argument('--size', type=int, default=720)
 p.add_argument('--sprite', type=int, default=192)
@@ -102,6 +104,8 @@ p.add_argument('--tail-floor-squash', type=float, default=0., help='batch 2 fain
                'floor to this height, so the tail fur ends on the floor; strands of every other region, every point above the band '
                'and every frame whose tail fur stays over the floor are untouched. 0 (default) leaves the fur as before')
 a = p.parse_args(sys.argv[sys.argv.index('--')+1:])
+if a.exposure is not None and (a.lighting != 'studio' or not math.isfinite(a.exposure)):
+    p.error('--exposure requires --lighting studio and a finite value')
 BOX_VIEWS = {'side': (90., 3.), 'front': (0., 3.), 'threequarter': (45., 8.), 'back': (180., 8.)}   # fitted to --box, square --size px
 t0 = time.time()
 R = a.rig
@@ -589,6 +593,10 @@ for clip in clips:
             frame_camera(v)
             if STUDIO is not None:
                 log['lightViews'][v] = atlas_studio.apply(sc, STUDIO['centerMeters'], s, off)
+                if a.exposure is not None:
+                    sc.view_settings.exposure = a.exposure
+                    log['lightViews'][v]['exposureOverride'] = a.exposure
+                    log['lightViews'][v]['effectiveView']['exposure'] = sc.view_settings.exposure
             if a.ground and binding is not None:
                 # Project the actual tail envelope and the floor at those same depths.
                 pts = LAST['fur_points']
