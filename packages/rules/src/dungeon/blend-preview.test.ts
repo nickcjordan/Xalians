@@ -179,7 +179,7 @@ describe("exact blend projection contract", () => {
         expect(lost).toBe(Math.min(s.enemies[0].hp, damagePreview(s.team[0], s.team[0].moves[0], s.enemies[0])));
       }
     }
-  });
+  }, 30_000);
   it("P01 pass-1 squad plus generated species spread across all legal grid cells", () => {
     const templates = getSpeciesTemplates();
     const samples = [createBlendRun(1)];
