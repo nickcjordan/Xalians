@@ -4,7 +4,7 @@ import {
   finishActWindow, legalMoves, legalTargets, moveAt, openActWindow,
   readCompanion, unitIds, aimsAtFoe, aimsAtSquadmate, usable,
   type ActOptions, type ActWindow, type BattleEvent, type Frame,
-  type Move, type Order, type Run, type Unit,
+  type Move, type Order, type Run, type Unit, type EffectObservation,
 } from "./index.ts";
 import { readEffect } from "./reading.ts";
 import { generateXalian, getSpeciesTemplates } from "../generator/canonicalCreatureRelease.ts";
@@ -84,7 +84,13 @@ function nextLegal(u: Unit): Unit {
   next.cooldowns = next.cooldowns.map(n => Math.max(0, n - 1));
   return next;
 }
-function plan(s: BlendRun, u: Unit) {
+function branchChoice(s: BlendRun, probabilities: readonly number[], projection: ProjectionControl): number {
+  const index = projection.choose!(probabilities);
+  if (!Number.isInteger(index) || !probabilities[index]) throw new Error("Invalid blend planning branch.");
+  s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0;
+  return index;
+}
+function plan(s: BlendRun, u: Unit, projection?: ProjectionControl) {
   if (u.hp <= 0) { delete s.orders[u.id]; return; }
   if (u.canceledRelease) { s.orders[u.id] = { move: -2, target: u.charge ?? "" }; return; }
   const future = nextLegal(u);
@@ -92,7 +98,7 @@ function plan(s: BlendRun, u: Unit) {
   const charge = available.find(i => i >= 0 && u.moves[i].preparation === "prolonged");
   const guard = available.find(i => i >= 0 && u.moves[i].effects.some(e => e.support === "protect"));
   let index = charge ?? available.find(i => i !== guard) ?? available[0];
-  if (guard !== undefined && available.length > 1 && charge === undefined && draw(s) < 1 / 3) index = guard;
+  if (guard !== undefined && available.length > 1 && charge === undefined && (projection?.choose ? branchChoice(s, [1 / 3, 2 / 3], projection) === 0 : draw(s) < 1 / 3)) index = guard;
   if (index === undefined) { s.orders[u.id] = { move: -2, target: "" }; return; }
   const targets = legalTargets(s, future, index);
   if (!targets.length) throw new Error(`Invalid blend intent: no targets for ${u.id}.`);
@@ -100,8 +106,12 @@ function plan(s: BlendRun, u: Unit) {
   if (u.charge !== null) target = units(s).find(t => t.id === u.charge) ?? target;
   else {
     const weights = targets.map(t => Math.pow(t.max, TARGET_SIZE_WEIGHT));
-    let roll = draw(s) * weights.reduce((a, b) => a + b, 0);
-    for (let i = 0; i < targets.length; i++) if ((roll -= weights[i]) < 0) { target = targets[i]; break; }
+    const total = weights.reduce((a, b) => a + b, 0);
+    if (projection?.choose) target = targets[branchChoice(s, weights.map(w => w / total), projection)];
+    else {
+      let roll = draw(s) * total;
+      for (let i = 0; i < targets.length; i++) if ((roll -= weights[i]) < 0) { target = targets[i]; break; }
+    }
   }
   s.orders[u.id] = { move: index, target: target.id };
 }
@@ -133,7 +143,18 @@ export function createBlendRun(seed = 1): BlendRun {
   battle.phase = "camp"; battle.room = -1; battle.rng = seed >>> 0;
   return advanceBlend(seatBlendEncounter(command(battle, { kind: "advance" }))).state;
 }
-const options = (s: BlendRun): ActOptions => ({
+type ProjectionControl = {
+  choose?: ActOptions["choose"];
+  effects?: EffectObservation[];
+  opportunity: number;
+  actorId?: string;
+  closed: boolean;
+  boundary?: string;
+  remaining?: Set<string>;
+  acts?: DeclaredAct[];
+};
+const options = (s: BlendRun, projection?: ProjectionControl): ActOptions => ({
+  ...(projection ? { choose: projection.choose, ...(projection.effects ? { onEffect: (e: EffectObservation) => projection.effects!.push(e) } : {}) } : {}),
   expiryAtClose: true, liveSourceSustain: true, passiveSignatures: true, canceledRelease: true,
   recoveryAtOpen: true, elapsedTime: s.time,
   openWindows: [...s.preparing.map(p => p.window), ...(s.active ? [s.active.window] : [])],
@@ -201,9 +222,15 @@ function tie<T extends { actorId: string; due: number }>(s: BlendRun, entries: T
     ((s.tieOrder.indexOf(a.actorId) - s.tieCursor + s.tieOrder.length) % s.tieOrder.length) -
     ((s.tieOrder.indexOf(b.actorId) - s.tieCursor + s.tieOrder.length) % s.tieOrder.length))[0];
 }
-function finish(s: BlendRun, p: Preparation, frames: BlendFrame[]) {
+export type DeclaredAct = { actorId: string; before: BlendRun; after: BlendRun; frames: BlendFrame[]; effects: EffectObservation[] };
+function finish(s: BlendRun, p: Preparation, frames: BlendFrame[], projection?: ProjectionControl) {
+  const before = projection?.acts ? structuredClone(s) : undefined, start = frames.length, effectStart = projection?.effects?.length ?? 0;
+  finishCore(s, p, frames, projection);
+  if (before) projection!.acts!.push({ actorId: p.actorId, before, after: structuredClone(s), frames: frames.slice(start), effects: projection?.effects?.slice(effectStart) ?? [] });
+}
+function finishCore(s: BlendRun, p: Preparation, frames: BlendFrame[], projection?: ProjectionControl) {
   const u = actor(s, p.actorId), charged = u.charge !== null;
-  const next = finishActWindow(s, p.window, p.order, options(s));
+  const next = finishActWindow(s, p.window, p.order, options(s, projection));
   const traceStart = s.trace.length, frameStart = frames.length;
   append(s, frames, next);
   for (let i = traceStart; i < s.trace.length; i++) if (s.trace[i].kind === "redirect" && s.trace[i].actorId === u.id)
@@ -226,12 +253,20 @@ function finish(s: BlendRun, p: Preparation, frames: BlendFrame[]) {
   synchronize(s, frames);
   const close: BlendTrace = { kind: "close", actorId: u.id, time: s.time, room: s.room, opportunity: p.opportunity, order: p.order };
   s.trace.push(close);
+  if (projection && (p.opportunity === projection.opportunity || (projection.actorId && actor(s, projection.actorId).hp <= 0))) projection.closed = true;
+  if (projection?.remaining) {
+    projection.remaining.delete(u.id);
+    if (!projection.remaining.size) projection.closed = true;
+  }
   if (ending(s, frames)) return;
   if (u.hp > 0) {
     const interval = blendInterval(u);
     s.slots.push({ actorId: u.id, due: s.time + interval, interval });
     close.nextDue = s.time + interval;
-    if (u.enemy) plan(s, u);
+    if (u.enemy) {
+      if (projection?.remaining) delete s.orders[u.id];
+      else plan(s, u, projection);
+    }
   }
 }
 function validateIntent(s: BlendRun, u: Unit, order: Order) {
@@ -250,15 +285,23 @@ export function blendMoves(s: BlendRun): number[] {
   const u = actor(s, s.active.actorId), view = { ...u, recovery: s.active.window.opened.recovering ? 1 : 0 };
   return legalMoves(view, s);
 }
-function pump(s: BlendRun, frames: BlendFrame[]) {
-  while (s.phase === "planning" && !s.active) {
+function pump(s: BlendRun, frames: BlendFrame[], projection?: ProjectionControl) {
+  while (s.phase === "planning" && !s.active && !projection?.closed && !projection?.boundary) {
     synchronize(s, frames);
+    if (projection?.remaining) {
+      for (const id of projection.remaining) if (actor(s, id).hp <= 0) projection.remaining.delete(id);
+      if (!projection.remaining.size) break;
+    }
     if (ending(s, frames)) break;
     const execute = tie(s, s.preparing), ready = tie(s, s.slots);
     const nextTime = Math.min(execute?.due ?? Infinity, ready?.due ?? Infinity, s.windowEnd);
     s.time = Math.max(s.time, nextTime);
-    if (execute && execute.due <= s.time) { finish(s, execute, frames); continue; }
+    if (execute && execute.due <= s.time) { finish(s, execute, frames, projection); continue; }
     if (ready && ready.due <= s.time) {
+      if (projection && actor(s, ready.actorId).enemy && !s.orders[ready.actorId]) {
+        projection.boundary = `Undeclared next choice for ${ready.actorId}.`;
+        break;
+      }
       s.slots = s.slots.filter(slot => slot !== ready);
       const u = actor(s, ready.actorId);
       const opened = openActWindow(s, u.id, { ...options(s), openWindows: undefined });
@@ -272,11 +315,14 @@ function pump(s: BlendRun, frames: BlendFrame[]) {
       synchronize(s, frames);
       if (ending(s, frames)) break;
       const lost = u.hp <= 0 || opened.window.opened.canceled || opened.window.opened.stunned || opened.window.opened.entranced;
-      if (lost) finish(s, { ...opportunity, due: s.time, order: null }, frames);
+      if (lost) finish(s, { ...opportunity, due: s.time, order: null }, frames, projection);
       else if (u.enemy) {
         const order = s.orders[u.id];
         validateIntent(s, u, order);
         s.preparing.push({ ...opportunity, due: s.time + (order.move < -1 || moveAt(u, order.move).preparation === "immediate" ? 0 : BLEND_CLOCK.brief), order: order.move === -2 ? null : structuredClone(order) });
+      } else if (projection?.remaining) {
+        s.trace.push({ kind: "pass", actorId: u.id, time: s.time, room: s.room });
+        finish(s, { ...opportunity, due: s.time, order: null }, frames, projection);
       } else s.active = opportunity;
       if (s.active) windows(s, frames);
       continue;
@@ -289,6 +335,71 @@ export function advanceBlend(previous: BlendRun): BlendResult {
   pump(state, frames);
   return { state, frames };
 }
+/**
+ * Execute a decision through its close or the first unknown intervening decision.
+ * Uses the real scheduler and transition, including preparation, opening and replies.
+ * Planning before this close uses the same categorical source. No live inputs are changed.
+ */
+export function resolveBlendDecision(previous: BlendRun, order: Order | null, choose?: ActOptions["choose"]): BlendResult & { complete: boolean; boundary?: string; effects: EffectObservation[] } {
+  const s = structuredClone(previous), frames: BlendFrame[] = [];
+  if (s.phase !== "planning" || !s.active) throw new Error("Projection requires an open companion decision.");
+  const u = actor(s, s.active.actorId);
+  if (order && (!blendMoves(s).includes(order.move) || !legalTargets(s, u, order.move).some(t => t.id === order.target)))
+    throw new Error(`Choose a legal blend move and target for ${u.id}.`);
+  const effects: EffectObservation[] = [];
+  const projection: ProjectionControl = { choose, effects, opportunity: s.active.opportunity, actorId: u.id, closed: false };
+  const p: Preparation = { ...s.active, order, due: s.time + (!order || moveAt(u, order.move).preparation === "immediate" ? 0 : BLEND_CLOCK.brief) };
+  s.active = null; s.preparing.push(p);
+  if (!order) s.trace.push({ kind: "pass", actorId: u.id, time: s.time, room: s.room });
+  pump(s, frames, projection);
+  // Do not leave a callback in a public snapshot or an open preparation context.
+  const current = s.active as BlendOpportunity | null;
+  for (const w of [...s.preparing.map(p => p.window), ...(current ? [current.window] : [])]) {
+    const { choose: _choose, onEffect: _onEffect, ...stored } = w.context.options;
+    w.context.options = stored;
+  }
+  return { state: s, frames, effects, complete: projection.closed || s.phase !== "planning",
+    ...(!projection.closed && s.phase === "planning" ? { boundary: projection.boundary ?? `Unknown intervening companion decision for ${current?.actorId}.` } : {}) };
+}
+
+/** Hypothetical next own opening under frozen conditions; intervening choices remain assumptions. */
+export function openBlendRelease(previous: BlendRun, actorId: string) {
+  const state = structuredClone(previous), u = actor(state, actorId);
+  const slot = state.slots.find(slot => slot.actorId === actorId);
+  if (!slot || u.hp <= 0 || u.charge === null) throw new Error("No standing scheduled charge to project.");
+  state.time = slot.due;
+  state.slots = state.slots.filter(other => other !== slot);
+  const opened = openActWindow(state, actorId, { ...options(state), openWindows: undefined });
+  return { state, window: opened.window, opening: opened.frames.map(f => ({ ...f, time: state.time })), due: state.time };
+}
+/** Same close, replies, synchronization, ending and next-slot transition as a real release. */
+export function resolveBlendRelease(previous: BlendRun, actorId: string, order: Order, choose?: ActOptions["choose"]) {
+  const opened = openBlendRelease(previous, actorId), s = opened.state;
+  const frames: BlendFrame[] = [], effects: EffectObservation[] = [];
+  const p: Preparation = { actorId, window: opened.window, opportunity: s.nextOpportunity++, order, due: opened.due + BLEND_CLOCK.brief };
+  s.preparing.push(p); s.time = p.due;
+  finish(s, p, frames, { choose, effects, opportunity: p.opportunity, closed: false });
+  return { state: s, frames, effects, opening: opened.opening, due: opened.due, releaseAt: p.due };
+}
+
+/** Conditional forecast: existing orders execute, intervening companions pass, new enemy choices stay unknown. */
+export function resolveBlendIntents(previous: BlendRun, choose: NonNullable<ActOptions["choose"]>): BlendResult & { acts: DeclaredAct[]; effects: EffectObservation[]; boundary?: string } {
+  const s = structuredClone(previous), frames: BlendFrame[] = [];
+  const remaining = new Set([...s.enemies.filter(u => u.hp > 0 && s.orders[u.id]).map(u => u.id), ...s.preparing.map(p => p.actorId)]);
+  const current = s.active;
+  s.active = null;
+  const acts: DeclaredAct[] = [], effects: EffectObservation[] = [];
+  const projection: ProjectionControl = { choose, opportunity: -1, closed: false, remaining, acts, effects };
+  if (remaining.size && s.phase === "planning") {
+    if (current) {
+      s.trace.push({ kind: "pass", actorId: current.actorId, time: s.time, room: s.room });
+      finish(s, { ...current, due: s.time, order: null }, frames, projection);
+    }
+    pump(s, frames, projection);
+  }
+  return { state: s, frames, acts, effects, ...(projection.boundary ? { boundary: projection.boundary } : {}) };
+}
+
 export function blendCommand(previous: BlendRun, action: BlendCommand): BlendResult {
   const s = structuredClone(previous), frames: BlendFrame[] = [];
   if (action.kind === "act") {
