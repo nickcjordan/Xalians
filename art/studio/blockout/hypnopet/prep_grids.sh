@@ -136,3 +136,8 @@ python art/studio/recon/grid_warp.py --grid $R/grid-skin-7a.npz --out $R/grid-sk
 # 7c (sculpt-103, side1): soften only the reconstructed lower-jaw surface, preserving the chin undercut.
 python art/studio/recon/grid_soften.py --grid $R/grid-skin-7b.npz --out $R/grid-skin-7c.npz \
     --at 0,-0.213,0.342,0.053,0.006
+
+# 8a (sculpt-117, side2): open the retained jaw downward with a soft vertical warp. The chin undercut stays;
+# open_jaw maps every authored lower-face part and cavity together instead of carving away the cheek walls.
+python art/studio/recon/grid_warp.py --grid $R/grid-skin-7c.npz --out $R/grid-skin-8a.npz \
+    --warps art/studio/blockout/hypnopet/warps/side2-jaw-117.json

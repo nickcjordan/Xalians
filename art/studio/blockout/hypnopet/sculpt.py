@@ -368,15 +368,57 @@ def mouthrebuild(spec):
     P.append({'part': 'mouth', 'kind': 'mass', 'op': 'add-after', 'mirror': 'x', 'blend': 0.010, 'params': {
         'center': [0.0155, -0.257, 0.3870], 'radii': [0.0195, 0.0220, 0.0170], 'exponent': 2.0}})
     # the tongue on the floor of the mouth, its tip on the lower lip, and its root behind
+    # Sculpt-123: turn the tongue down toward the lower lip rather than leaving its tip as a separate
+    # profile bead. Rotate its groove around the same center so the front keeps that defining detail.
     P.append({'part': 'tongue', 'kind': 'mass', 'op': 'add-after', 'blend': 0.006, 'params': {
-        'center': [0, -0.231, 0.3570], 'radii': [0.0200, 0.0220, 0.0090], 'exponent': 2.0, 'rotation': [30, 0, 0]}})
+        'center': [0, -0.231, 0.3570], 'radii': [0.0200, 0.0220, 0.0090], 'exponent': 2.0, 'rotation': [45, 0, 0]}})
     P.append({'part': 'tongue', 'kind': 'mass', 'op': 'add-after', 'blend': 0.006, 'params': {
         'center': [0, -0.222, 0.3440], 'radii': [0.0150, 0.0180, 0.0080], 'exponent': 2.0}})
     # the tongue's center groove, cut into it after it is added (critic 11)
     P.append({'part': 'tongue', 'kind': 'mass', 'op': 'carve-after', 'blend': 0.002, 'params': {
-        'center': [0, -0.239, 0.3640], 'radii': [0.0018, 0.0150, 0.0035], 'exponent': 2.0, 'rotation': [30, 0, 0]}})
+        'center': [0, -0.24053914, 0.36169093], 'radii': [0.0018, 0.0150, 0.0035], 'exponent': 2.0,
+        'rotation': [45, 0, 0]}})
     spec['parts'] = P
-    return compact_muzzle(spec)
+    return open_jaw(compact_muzzle(spec))
+
+
+def open_jaw(spec):
+    """Sculpt-117: open the retained jaw downward with its cavity and tongue, preserving the chin undercut.
+
+    The sheet's profile jaw hangs below sculpt-107. A local vertical warp adds opening height without cutting
+    the cheek walls into the front slots and rear through-holes seen in sculpt-115 and sculpt-116.
+    """
+    warp = json.loads((Path(__file__).parent/'warps/side2-jaw-117.json').read_text())[0]
+
+    def mapped(point):
+        w = 1.0
+        for k, (lo, hi) in enumerate(warp['region']['box']):
+            for t in ((point[k]-lo)/warp['region']['ramp'][k],
+                      (hi-point[k])/warp['region']['ramp'][k]):
+                t = min(max(t, 0.0), 1.0)
+                w *= t*t*(3-2*t)
+        return [point[k]+w*(warp['factors'][k]-1)*(point[k]-warp['pivot'][k]) for k in range(3)]
+
+    for part in spec['parts']:
+        if part['part'] not in ('mouth', 'chin', 'tongue', 'bridge', 'nose'):
+            continue
+        prm = part['params']
+        if part['kind'] == 'mass':
+            c = prm['center']
+            h = 0.0001
+            local_z = (mapped([c[0], c[1], c[2]+h])[2]-mapped([c[0], c[1], c[2]-h])[2])/(2*h)
+            prm['center'] = mapped(c)
+            prm['radii'][2] *= local_z
+        elif part['kind'] == 'sweep':
+            for q in prm['points']:
+                q['p'] = mapped(q['p'])
+        elif part['kind'] == 'stencil':
+            if prm['plane'] == 'yz':
+                prm['outline'] = [[y, mapped([0, y, z])[2]] for y, z in prm['outline']]
+            elif prm['plane'] == 'xz':
+                y = sum(prm['depth'])/2
+                prm['outline'] = [[x, mapped([x, y, z])[2]] for x, z in prm['outline']]
+    return spec
 
 
 def compact_muzzle(spec):
@@ -612,7 +654,8 @@ def smooth(spec):
 # Sculpt-100: the same retained field after the soft muzzle-depth warp shared with compact_muzzle.
 # Sculpt-103: locally soften the reconstructed jaw underside, keeping the chin and throat undercut rather
 # than adding a connecting mass beneath the jaw.
-FACE_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-7c.npz'
+# Sculpt-117: retain the softened reconstruction and locally open its jaw with the same map as open_jaw.
+FACE_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-8a.npz'
 FACE_BOX = ([-0.12, 0.12], [-0.32, -0.12], [0.27, 0.40])
 FACE_RAMP = (0.03, 0.03, 0.02)
 
