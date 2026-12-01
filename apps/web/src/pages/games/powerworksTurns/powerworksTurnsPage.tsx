@@ -6,9 +6,13 @@
 // a spotlit actor and a turn rail answering "whose turn, is it mine, what just happened, what happens
 // next" throughout.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { powerworksAnalytics } from '@/lib/gameAnalytics';
 import { Link } from "react-router";
-import { ArrowLeft, BookOpen, Menu, ScrollText, RotateCcw, RotateCw, Smartphone, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Menu, ScrollText, RotateCcw, RotateCw, Smartphone, Volume2, VolumeX, X } from "lucide-react";
+import { createPowerworksSound } from "@/lib/sfx/powerworksSound";
+import { beatSounds } from "./sound";
+import { Button } from "@/components/ui/button";
 
 import {
   createTurnRun,
@@ -224,6 +228,18 @@ function writeSpeed(v: 1 | 2) {
 }
 
 export default function PowerworksTurnsPage() {
+  const [audio] = useState(createPowerworksSound);
+  const [muted, setMuted] = useState(audio.muted);
+  const [soundHost, setSoundHost] = useState<HTMLElement | null>(null);
+  const skippedSound = useRef(false);
+  const outcomeSounded = useRef(false);
+  useEffect(() => () => audio.dispose(), [audio]);
+  function toggleSound() {
+    const next = !audio.muted;
+    audio.setMuted(next);
+    setMuted(next);
+    if (!next) audio.play({ kind: "tap" });
+  }
   const [analytics] = useState(() => powerworksAnalytics('turn'));
   const [booted] = useState(boot);
   const [run, setRun] = useState<TRun>(booted.state);
@@ -315,6 +331,11 @@ export default function PowerworksTurnsPage() {
   const nextRun = useRef<TRun | null>(null);
   const view = useMemo(() => turnView(run), [run]);
   const gameBlocked = panel !== null || !!view.ending;
+  // Keep the same mute action inside the active dialog's focus boundary while play continues.
+  useLayoutEffect(() => {
+    const overlays = consoleRef.current?.querySelectorAll<HTMLElement>(".pwt-overlay");
+    setSoundHost(overlays?.[overlays.length - 1]?.querySelector<HTMLElement>(".pwt-panel-actions") ?? null);
+  }, [panel, briefing, view.phase, view.ending?.kind, !!pendingBeats]);
   const blockBackgroundClick = (e: React.MouseEvent) => {
     if (!gameBlocked) return;
     e.preventDefault();
@@ -416,6 +437,7 @@ export default function PowerworksTurnsPage() {
   function begin() {
     analytics.begin();
     setBriefing(false);
+    audio.play({ kind: "yourTurn" });
     if (run.phase === "turn") showCard(titleCard(view));
   }
 
@@ -449,6 +471,8 @@ export default function PowerworksTurnsPage() {
           // Hold the settled state until playback actually finishes (see nextRun above):
           // view.phase (and so the keybar/camp switch) must not change mid-animation.
           nextRun.current = result.state;
+          skippedSound.current = false;
+          outcomeSounded.current = false;
           setHold(knockoutHold(result.state));
           setPendingBeats(beats);
           setBeatIndex(0);
@@ -457,10 +481,24 @@ export default function PowerworksTurnsPage() {
           return;
         }
       }
+      if (command.kind === "revive" || (command.kind === "advance" && stationHeal(before, result.state))) audio.play({ kind: "heal" });
+      if (command.kind === "advance" && result.state.phase === "turn") audio.play({ kind: "yourTurn" });
       setRun(result.state);
     } catch {
       /* An illegal command from a stale key: ignore it, the view will not offer it again. */
     }
+  }
+
+  function playOutcome() {
+    if (skippedSound.current || outcomeSounded.current) return;
+    const phase = nextRun.current?.phase;
+    const kind = phase === "camp" ? "sectorCleared" : phase === "won" ? "victory" : phase === "lost" ? "defeat" : null;
+    if (kind) { audio.play({ kind }); outcomeSounded.current = true; }
+  }
+
+  function soundCue(i: number, phase: BeatPhase) {
+    if (skippedSound.current) return;
+    for (const event of beatSounds(moments[i]?.beats ?? [], phase)) audio.play(event);
   }
 
   function finishPlayback(beats: Beat[]) {
@@ -468,6 +506,11 @@ export default function PowerworksTurnsPage() {
     // immediate reduced-motion completion, but its beats belong in the Record once.
     const settled = nextRun.current;
     if (!settled) return;
+    playOutcome();
+    if (!skippedSound.current && settled.phase === "turn") {
+      if (JSON.stringify(run.intents) !== JSON.stringify(settled.intents)) audio.play({ kind: "intentChanged" });
+      audio.play({ kind: "yourTurn" });
+    }
     nextRun.current = null;
     // Every beat's sentence joins the Record, filed under the sector it was played in.
     setRecord((prev) => [...prev, ...recordEntries(run.room, beats)].slice(-RECORD_CAP));
@@ -512,7 +555,11 @@ export default function PowerworksTurnsPage() {
   // at the next companion's turn), so "finish this playback" and "reach the next hand-off to
   // you" are the same action here.
   function skipToHandoff() {
-    if (pendingBeats) setSkipPlayback(true);
+    if (pendingBeats) {
+      skippedSound.current = true;
+      audio.stop();
+      setSkipPlayback(true);
+    }
   }
 
   // Space or Enter during playback skips to the next hand-off (storyboard: same action as
@@ -1051,8 +1098,21 @@ export default function PowerworksTurnsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [holding, hold?.kind, holdCompact]);
 
+  const soundControl = (
+    <Button type="button" variant="secondary" size="icon" className="self-center" data-sound-toggle=""
+      aria-label={muted ? "Unmute sound" : "Mute sound"} aria-pressed={muted} title={muted ? "Unmute sound" : "Mute sound"} onClick={toggleSound}>
+      {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+      <span className="sr-only">{muted ? "Sound off" : "Sound on"}</span>
+    </Button>
+  );
+
   return (
-    <main className="pwt" data-tier="immersive" id="main" data-busy={busy ? "true" : "false"} data-pointer={pointerLive ? "live" : "idle"}>
+    <main className="pwt" data-tier="immersive" id="main" data-busy={busy ? "true" : "false"} data-pointer={pointerLive ? "live" : "idle"}
+      onClickCapture={(e) => {
+        audio.unlock();
+        const button = (e.target as Element).closest("button");
+        if (button && !button.disabled && !button.hasAttribute("data-sound-toggle") && button.textContent?.trim() !== "Skip") audio.play({ kind: "tap" });
+      }}>
       <div
         ref={consoleRef}
         className={`pwt-console${phone ? " phone" : ""}`}
@@ -1098,6 +1158,7 @@ export default function PowerworksTurnsPage() {
           ) : (
             <div className="pwt-top-fill" />
           )}
+          {!soundHost && soundControl}
           <div className={`pwt-top-right${!phone && busy && !holding && view.phase === "turn" ? " playing" : ""}`}>
             {/* Desktop: Speed and Skip sit here while beats play (the bottom bar is gone); the phone keeps them in its key column. */}
             {!phone && busy && !holding && view.phase === "turn" && (
@@ -1312,6 +1373,8 @@ export default function PowerworksTurnsPage() {
               setBeatIndex(i);
               setBeatPhase(phase);
             }}
+            onCue={soundCue}
+            onHold={playOutcome}
             onDone={() => finishPlayback(pendingBeats)}
           />
         )}
@@ -1398,6 +1461,8 @@ export default function PowerworksTurnsPage() {
                   setBeatIndex(i);
                   setBeatPhase(phase);
                 }}
+                onCue={soundCue}
+                onHold={playOutcome}
                 onDone={() => finishPlayback(pendingBeats)}
               />
             )}
@@ -1458,6 +1523,7 @@ export default function PowerworksTurnsPage() {
           />
         )}
         {briefing && <BriefingPanel briefing={briefingView(run)} onBegin={begin} phone={phone} />}
+        {soundHost && createPortal(soundControl, soundHost)}
       </div>
       <div className="pwt-rotate">
         <span className="pwt-rotate-art" aria-hidden="true">

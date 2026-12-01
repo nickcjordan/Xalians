@@ -346,7 +346,7 @@ describe("Powerworks turn by turn", () => {
     expect(root.getAttribute("data-busy")).toBe("false");
     const rail = container.querySelector("[data-rail]");
     expect(rail).toBeTruthy();
-    const slots = container.querySelectorAll("[data-slot]");
+    const slots = rail!.querySelectorAll("[data-slot]");
     expect(slots.length).toBeGreaterThan(0);
     slots.forEach((slot) => {
       expect(["now", "next", "done", "down", "later"]).toContain(slot.getAttribute("data-state"));
@@ -407,7 +407,7 @@ describe("Powerworks turn by turn", () => {
     mount();
     const camp = screen.getByRole("dialog", { name: "Camp" });
     const row = camp.querySelector(".pwt-camp-actions")!;
-    expect(Array.from(row.querySelectorAll("button")).map((b) => (b.textContent || "").trim().split(" ")[0])).toEqual(["Revive", "Continue"]);
+    expect(Array.from(row.querySelectorAll("button:not([data-sound-toggle])")).map((b) => (b.textContent || "").trim().split(" ")[0])).toEqual(["Revive", "Continue"]);
     const retreat = camp.querySelector(".pwt-camp-leave .pwt-danger")!;
     expect(retreat.textContent).toMatch(/Retreat/);
     expect(row.contains(retreat)).toBe(false);

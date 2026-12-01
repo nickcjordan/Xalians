@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { Beat } from "./view";
 
 /**
@@ -44,6 +44,8 @@ export function Playback({
   knockouts,
   holdMs = 0,
   onBeat,
+  onCue,
+  onHold,
   onDone,
 }: {
   beats: Beat[];
@@ -56,22 +58,36 @@ export function Playback({
   /** True to finish the whole sequence at once (the banner's Skip, or reduced motion). */
   skip: boolean;
   onBeat: (index: number, phase: BeatPhase) => void;
+  /** Audio shares each visual phase, but Skip never emits cues. */
+  onCue?: (index: number, phase: BeatPhase) => void;
+  onHold?: () => void;
   onDone: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  const sounded = useRef(new Set<string>());
+  const held = useRef(false);
   const { beatMs, impactMs } = beatTiming(speed, reducedMotion);
 
   useEffect(() => {
+    const cue = (i: number, phase: BeatPhase) => {
+      const key = `${i}:${phase}`;
+      if (!skip && !sounded.current.has(key)) { sounded.current.add(key); onCue?.(i, phase); }
+    };
     if (skip || reducedMotion) {
       // Report every remaining beat's impact (so health, deltas and the record all catch up)
       // before finishing, rather than jumping straight to onDone with the last beat unseen.
-      for (let i = index; i < beats.length; i++) onBeat(i, "impact");
+      for (let i = index; i < beats.length; i++) {
+        onBeat(i, "impact");
+        // Motion is collapsed here, but its corresponding sound events still occur.
+        cue(i, "approach"); cue(i, "impact"); cue(i, "settle");
+      }
       onDone();
       return;
     }
     if (index >= beats.length) {
       if (holdMs > 0 && beats.length > 0) {
         onBeat(beats.length - 1, "hold");
+        if (!held.current) { held.current = true; onHold?.(); }
         const toDone = window.setTimeout(onDone, holdMs / speed);
         return () => window.clearTimeout(toDone);
       }
@@ -80,8 +96,15 @@ export function Playback({
     }
     const thisMs = beatMs + (knockouts?.[index] ? KNOCKOUT_EXTRA_MS / speed : 0);
     onBeat(index, "approach");
-    const toImpact = window.setTimeout(() => onBeat(index, "impact"), impactMs);
-    const toSettle = window.setTimeout(() => onBeat(index, "settle"), Math.min(impactMs + SETTLE_AFTER_IMPACT_MS, beatMs - 50));
+    cue(index, "approach");
+    const toImpact = window.setTimeout(() => {
+      onBeat(index, "impact");
+      cue(index, "impact");
+    }, impactMs);
+    const toSettle = window.setTimeout(() => {
+      onBeat(index, "settle");
+      cue(index, "settle");
+    }, Math.min(impactMs + SETTLE_AFTER_IMPACT_MS, beatMs - 50));
     const toNext = window.setTimeout(() => setIndex((i) => i + 1), thisMs);
     return () => {
       window.clearTimeout(toImpact);
