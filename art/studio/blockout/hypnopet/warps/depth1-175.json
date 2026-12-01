@@ -1,0 +1,23 @@
+{
+  "source": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-10d",
+  "baseCache": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\base-field-1500.npz",
+  "restorePatches": [
+    {
+      "center": [
+        0,
+        0.331
+      ],
+      "radii": [
+        0.067,
+        0.01
+      ],
+      "fade": 0.7,
+      "yRange": [
+        -0.28,
+        -0.23
+      ],
+      "yFade": 0.008,
+      "mode": "add"
+    }
+  ]
+}

@@ -747,7 +747,26 @@ def tail(spec):
     return spec
 
 
-REPAIRS = {'headrebuild': headrebuild, 'mouthrebuild': mouthrebuild, 'lowerface': lowerface, 'chest': chest, 'smooth': smooth, 'toes': toes, 'lids': lids, 'bridge': bridge, 'details': details, 'tail': tail, 'proportions': proportions, 'horn': horn, 'crown': crown, 'skin': skin, 'face': face, 'mouth': mouth, 'nose': nose, 'eyes': eyes}
+DEPTH_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-10f'
+
+
+def sheetdepth(spec):
+    """Depth1: blend the approved sheet's calibrated mid-face relief into the retained final skin.
+
+    The paired grids contain the original field at their margins and behind the visible surface.
+    Original late face cuts are already baked into these grids, including the tongue root and cavity.
+    """
+    import hashlib
+    spec['parts'] = [p for p in spec['parts'] if p.get('op') != 'carve-after' or p['part'] == 'eyes']
+    for tag, op in [('add', 'add-after'), ('cut', 'carve-after')]:
+        path = DEPTH_GRID+'-'+tag+'.npz'
+        spec['parts'].append({'part': 'mouth', 'kind': 'grid', 'op': op, 'blend': 0.0,
+            'params': {'file': path, 'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest(),
+                'clip': {'center': [0, -0.2475, 0.3645], 'radii': [0.15, 0.18, 0.15], 'blend': 0.0}}})
+    return spec
+
+
+REPAIRS = {'sheetdepth': sheetdepth, 'headrebuild': headrebuild, 'mouthrebuild': mouthrebuild, 'lowerface': lowerface, 'chest': chest, 'smooth': smooth, 'toes': toes, 'lids': lids, 'bridge': bridge, 'details': details, 'tail': tail, 'proportions': proportions, 'horn': horn, 'crown': crown, 'skin': skin, 'face': face, 'mouth': mouth, 'nose': nose, 'eyes': eyes}
 
 
 def build(base, names):

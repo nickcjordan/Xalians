@@ -1,0 +1,26 @@
+{
+  "baseSpec": "C:/dev/art-data/studio/blockout/hypnopet/sculpt-152/spec.json",
+  "fit": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/front-fit-height.json",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "depth": "C:/dev/art-data/studio/blockout/hypnopet/targets/depth/depth-front.npy",
+  "voxel": 0.00075,
+  "baseCache": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/base-field-1500.npz",
+  "openMouth": true,
+  "blurPx": 1.0,
+  "maskCenter": [
+    0,
+    0.377
+  ],
+  "maskRadii": [
+    0.06,
+    0.05
+  ],
+  "fade": 0.3,
+  "lidStart": 0.408,
+  "lidFade": 0.01,
+  "behindStart": 0.008,
+  "behindPlane": -0.195,
+  "behindFade": 0.02,
+  "strength": 1.0,
+  "legacy171": true
+}

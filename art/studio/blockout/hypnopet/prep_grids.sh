@@ -161,3 +161,21 @@ python art/studio/recon/grid_soften.py --grid $R/grid-skin-8a.npz --out $R/grid-
 # 9e (sculpt-151, face2): taper only the lower jaw below the eye band after forehead softening.
 python art/studio/recon/grid_warp.py --grid $R/grid-skin-9d.npz --out $R/grid-skin-9e.npz \
     --warps art/studio/blockout/hypnopet/warps/face2-jaw-151.json
+
+# 10a (depth1, sculpt-171): fit the approved clay depth to the actual retained skin and transfer its mid-face.
+python art/studio/runner.py blender --log depth1-probe art/studio/recon/sheet_depth.py -- probe \
+    --blend $B/sculpt-152/build/blockout.blend --out $B/codex-runs/depth1/front-probe.npz
+python art/studio/recon/sheet_depth.py calibrate --probe $B/codex-runs/depth1/front-probe.npz \
+    --depth $B/targets/depth/depth-front.npy --scale art/studio/blockout/hypnopet/sheet_scale.json \
+    --height-bias --out $B/codex-runs/depth1/front-fit-height.json
+python art/studio/recon/sheet_depth.py transfer --config art/studio/blockout/hypnopet/warps/depth1-171.json \
+    --out $R/grid-skin-10a
+
+# 10c (sculpt-172): restore the retained cheek only at the two relief-edge punctures.
+python art/studio/recon/sheet_depth.py refine --config art/studio/blockout/hypnopet/warps/depth1-172.json --out $R/grid-skin-10c
+
+# 10d (sculpt-173): close the residual cheek tears with a wider local restoration.
+python art/studio/recon/sheet_depth.py refine --config art/studio/blockout/hypnopet/warps/depth1-173.json --out $R/grid-skin-10d
+
+# 10f (sculpt-175): add-only fill of the narrow chin valley.
+python art/studio/recon/sheet_depth.py refine --config art/studio/blockout/hypnopet/warps/depth1-175.json --out $R/grid-skin-10f
