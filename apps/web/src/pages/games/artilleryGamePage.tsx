@@ -1,5 +1,6 @@
 // Tier: immersive. Crater Command is active artillery play inside the Arcade shell.
 import * as React from 'react';
+import { track } from '@/lib/analytics';
 import {
   ARTILLERY_HEIGHT,
   ARTILLERY_BARREL_LENGTH,
@@ -1055,6 +1056,7 @@ export function ArtilleryBoard({ seed, mode, difficulty, mapSize, world, onStatu
   React.useEffect(() => {
     if (state.phase === 'finished' && state.winner && !completed.current) {
       completed.current = true;
+      void track('arcade_game_finished', { game_id: 'artillery', won: state.winner === 'left' });
       if (state.winner === 'left' && mode === 'bot') {
         sound.play('win');
         onComplete({ score: Math.max(0, 1000 - state.turn * 40), actions: actions.current });
@@ -2158,6 +2160,7 @@ export default function ArtilleryGamePage() {
   const sessionId = React.useRef(arcadeSessionId());
 
   const startGame = React.useCallback(() => {
+    void track('arcade_game_started', { game_id: 'artillery' });
     setSeed(practiceArcadeSeed('artillery'));
     setSetupOpen(false);
     window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'auto' }));

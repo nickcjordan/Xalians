@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { track } from '@/lib/analytics';
 import { CircleHelp } from 'lucide-react';
 import PropTypes from 'prop-types';
 import * as gameConstants from '@xalians/rules/duel/duelGameConstants';
@@ -81,6 +82,9 @@ class DuelBoard extends React.Component {
 	};
 	
 	componentDidMount() {
+		if (this.props.playerID == null || this.props.playerID === '0') {
+			void track('game_started', { game: 'duel' });
+		}
 		document.addEventListener('DOMContentLoaded', this.updateSize);
 		window.addEventListener('resize', this.updateSize);
 		this.updateSize();
@@ -139,6 +143,9 @@ class DuelBoard extends React.Component {
 		}
 		if (this.props.ctx.gameover && this.state.winnerText == undefined) {
 			let myPlayerId = this.props.playerID != null ? this.props.playerID : '0';
+			if (myPlayerId === '0') {
+				void track('game_finished', { game: 'duel', result: this.props.ctx.gameover.winner == null ? 'draw' : this.props.ctx.gameover.winner == 0 ? 'victory' : 'defeat' });
+			}
 			this.setState({ winnerText: this.props.ctx.gameover.winner !== undefined && this.props.ctx.gameover.winner == myPlayerId ? 'You Win!' : 'You Lose!' });
 		}
 

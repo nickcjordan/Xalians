@@ -1,5 +1,7 @@
 // Tier: immersive. Relay Merge is active slide-and-merge play inside the Arcade shell.
 import * as React from 'react';
+import { track } from '@/lib/analytics';
+import { useArcadeStart } from '@/lib/gameAnalytics';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Undo2 } from 'lucide-react';
 import { applyRelayMove, createRelayState, RELAY_TARGET, type RelayDirection, type RelayState } from '@xalians/rules/arcade';
 
@@ -20,6 +22,7 @@ function elementFor(value: number) {
 
 export default function RelayMergeGamePage() {
   const [seed, setSeed] = React.useState(() => dailyArcadeSeed('relay'));
+  useArcadeStart('relay', seed);
   const [state, setState] = React.useState<RelayState>(() => createRelayState(seed));
   const [undo, setUndo] = React.useState<RelayState | null>(null);
   const [status, setStatus] = React.useState(`Combine matching cells to reach ${RELAY_TARGET}.`);
@@ -69,6 +72,7 @@ export default function RelayMergeGamePage() {
     if (state.phase === 'playing' || recorded.current) return;
     recorded.current = true;
     const won = state.phase === 'won';
+    void track('arcade_game_finished', { game_id: 'relay', won });
     const timeMs = performance.now() - startedAt.current;
     if (won) {
       setStatus(`Relay stabilized at ${RELAY_TARGET}. Verifying the move log…`);

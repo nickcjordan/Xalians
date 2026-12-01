@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { TriangleAlert } from 'lucide-react';
 import XalianImage from '../../xalianImage';
 import * as svgUtil from '../../../utils/svgUtil';
@@ -733,6 +734,13 @@ function LongReturnGame({ initialExperiments = true, initialOpeningScene = true 
   const [objectiveReached, setObjectiveReached] = useState(false);
   const [lastResult, setLastResult] = useState(null);
   const [status, setStatus] = useState('playing');
+  const analyticsFinished = React.useRef(false);
+  React.useEffect(() => {
+    if (!started || status === 'playing' || analyticsFinished.current) return;
+    analyticsFinished.current = true;
+    const result = status === 'complete' ? 'completed' : status === 'extracted' ? 'retreat' : status === 'failed' ? 'defeat' : 'abandoned';
+    void track('game_finished', { game: 'expedition', result });
+  }, [started, status]);
   const [log, setLog] = useState([]);
   const [guidanceLevel, setGuidanceLevel] = useState('simple');
   const [detailMethodId, setDetailMethodId] = useState(null);
@@ -776,6 +784,7 @@ function LongReturnGame({ initialExperiments = true, initialOpeningScene = true 
     companion, runFlags, journal, fieldReceipt]);
 
   const resumeExpedition = () => {
+    analyticsFinished.current = false;
     setSimpleLeadChoice(null);
     const saved = savedCheckpoint;
     if (!saved) return;
@@ -968,6 +977,8 @@ function LongReturnGame({ initialExperiments = true, initialOpeningScene = true 
   };
 
   const startExpedition = () => {
+    analyticsFinished.current = false;
+    void track('game_started', { game: 'expedition' });
     setJournal([]); setActionTransition(null);
     const initialStrain = {};
     selectedCrew.forEach((id) => { initialStrain[id] = 0; });

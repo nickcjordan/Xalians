@@ -1,5 +1,6 @@
 // Terminal: field. Reclamation is survey work on the salvaged ECHELON unit.
 import React from 'react';
+import { track } from '@/lib/analytics';
 import '../../styles/legacy/immersive.css';
 import '../../styles/legacy/reclamation.css';
 import XalianNavbar from '../../components/navbar';
@@ -369,6 +370,8 @@ class ReclamationPage extends React.Component {
 		const rosterA = botDraft(poolA, frames, rival).map((id) => poolA.find((r) => r.id === id));
 		const rosterB = botDraft(poolB, frames, rival).map((id) => poolB.find((r) => r.id === id));
 		const match = createMatch({ rosterA, rosterB, worlds: getWorlds(), seed });
+		this.analyticsFinished = false;
+		void track('game_started', { game: 'reclamation' });
 		this.telemetry.beginMatch({ seed, rivalId, mode, draft: 'skipped', resumed: false });
 		this.setState((prev) => ({ seed, match, draft: null, resume: null, saved: null, matchKey: prev.matchKey + 1 }));
 	};
@@ -397,6 +400,8 @@ class ReclamationPage extends React.Component {
 		this.telemetry.beginMatch({
 			seed, rivalId, mode, draft: this.draftUsedAuto ? 'auto' : 'manual', resumed: false,
 		});
+		this.analyticsFinished = false;
+		void track('game_started', { game: 'reclamation' });
 		this.setState((prev) => ({ match, draft: null, matchKey: prev.matchKey + 1 }));
 	};
 
@@ -421,6 +426,7 @@ class ReclamationPage extends React.Component {
 		if (!saved) {
 			return;
 		}
+		this.analyticsFinished = false;
 		this.telemetry.beginMatch({
 			seed: saved.seed, rivalId: saved.rivalId || DEFAULT_RIVAL_ID, mode: saved.mode, draft: 'none', resumed: true,
 		});
@@ -441,11 +447,19 @@ class ReclamationPage extends React.Component {
 	};
 
 	abandonMatch = () => {
+		if (!this.analyticsFinished) {
+			this.analyticsFinished = true;
+			void track('game_finished', { game: 'reclamation', result: 'abandoned' });
+		}
 		clearMatch();
 		this.setState({ match: null, resume: null, saved: null });
 	};
 
 	discardSaved = () => {
+		if (this.state.saved && !this.analyticsFinished) {
+			this.analyticsFinished = true;
+			void track('game_finished', { game: 'reclamation', result: 'abandoned' });
+		}
 		clearMatch();
 		this.setState({ saved: null });
 	};
@@ -455,6 +469,10 @@ class ReclamationPage extends React.Component {
 	onEngineStep = ({ match, log, botRngState, squadIds, rosters }) => {
 		const { seed, rivalId, mode } = this.state;
 		if (match.phase === 'matchEnd') {
+			if (!this.analyticsFinished) {
+				this.analyticsFinished = true;
+				void track('game_finished', { game: 'reclamation', result: match.winner === 'A' ? 'victory' : match.winner === 'B' ? 'defeat' : 'draw' });
+			}
 			clearMatch();
 			recordResult({
 				rivalId,

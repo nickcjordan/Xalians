@@ -32,10 +32,12 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/sonner';
 import { ErrorBoundary } from '@/components/system/status';
 import { SiteFooter } from '@/components/system/site-footer';
+import { pageview } from '@/lib/analytics';
 
 Amplify.configure(awsconfig);
 
 const Home = lazy(() => import('./pages/home'));
+const PrivacyPage = lazy(() => import('./pages/privacyPage'));
 // The former home page, kept unlinked as a reusable overview.
 const OverviewPage = lazy(() => import('./pages/overviewPage'));
 // The style guide imports every design-system primitive and exists only as a
@@ -139,6 +141,17 @@ function SiteFooterGate() {
   return <SiteFooter />;
 }
 
+function RouteAnalytics() {
+  const location = useLocation();
+  const lastLocation = React.useRef(null);
+  React.useEffect(() => {
+    if (lastLocation.current === location) return;
+    lastLocation.current = location;
+    void pageview(location.pathname);
+  }, [location]);
+  return null;
+}
+
 export function AppRoutes() {
   return (
     // The footer is inside this Suspense boundary on purpose. It is a static
@@ -153,8 +166,10 @@ export function AppRoutes() {
     // jarring than a brief hold on the previous frame.
     <Suspense fallback={null}>
       <ErrorBoundary>
+        <RouteAnalytics />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/overview" element={<OverviewPage />} />
           <Route path="/generator" element={<GeneratorPage />} />
           {/* legacy lore pages retired in favor of the Encyclopedia (docs/design/xalian-encyclopedia-page.md) */}

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { track } from '@/lib/analytics';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import * as lore from '../../lore';
 import Prose from './Prose';
@@ -451,6 +452,7 @@ function StoryContentsPage() {
 }
 
 function StoryPart() {
+	const analyticsEra = useRef(null);
 	const { era: eraKey } = useParams();
 	const navigate = useNavigate();
 	const story = useMemo(() => lore.getStory(), []);
@@ -463,7 +465,13 @@ function StoryPart() {
 	useVisit(part ? { kind: 'era', key: part.era.key, name: part.era.name } : { kind: null, key: null });
 
 	useEffect(() => {
-		if (part) recordStoryPosition(part.era.key);
+		if (part) {
+			recordStoryPosition(part.era.key);
+			if (analyticsEra.current !== part.era.key) {
+				analyticsEra.current = part.era.key;
+				void track('story_part_opened', { era: part.era.key });
+			}
+		}
 	}, [part]);
 
 	useEffect(() => {

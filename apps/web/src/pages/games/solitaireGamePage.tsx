@@ -1,5 +1,7 @@
 // Tier: immersive. Archive Patience is active Klondike play inside the Arcade shell.
 import * as React from 'react';
+import { track } from '@/lib/analytics';
+import { useArcadeStart } from '@/lib/gameAnalytics';
 import { Lightbulb, RotateCcw, Undo2, Wand2 } from 'lucide-react';
 import {
   CARD_SUITS,
@@ -78,6 +80,7 @@ export default function SolitaireGamePage() {
   const saved = React.useMemo(loadSavedState, []);
   const [drawCount, setDrawCount] = React.useState<1 | 3>(saved?.state.drawCount ?? 1);
   const [seed, setSeed] = React.useState(saved?.state.seed ?? dailyArcadeSeed('patience'));
+  useArcadeStart('patience', seed, !saved);
   const [state, setState] = React.useState<SolitaireState>(saved?.state ?? createSolitaireState(seed, drawCount));
   const [history, setHistory] = React.useState<SolitaireState[]>([]);
   const [selected, setSelected] = React.useState<SolitaireSource | null>(null);
@@ -97,6 +100,7 @@ export default function SolitaireGamePage() {
   React.useEffect(() => {
     if (state.phase !== 'won' || recorded.current) return;
     recorded.current = true;
+    void track('arcade_game_finished', { game_id: 'patience', won: true });
     const score = Math.max(0, 2000 - state.moves * 5);
     const timeMs = performance.now() - startedAt.current;
     setStatus('All four archives complete. Verifying the deal…');

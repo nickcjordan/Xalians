@@ -1,5 +1,6 @@
 // Tier: immersive. Hazard Sweep is active Minesweeper play inside the Arcade shell.
 import * as React from 'react';
+import { track } from '@/lib/analytics';
 import { Flag, TriangleAlert } from 'lucide-react';
 import { applySweepAction, createSweepState, type SweepAction, type SweepState } from '@xalians/rules/arcade';
 
@@ -57,6 +58,7 @@ export default function HazardSweepGamePage() {
   React.useEffect(() => {
     if (state.phase === 'playing' || recorded.current) return;
     recorded.current = true;
+    void track('arcade_game_finished', { game_id: 'sweep', won: state.phase === 'won' });
     const timeMs = startedAt.current === null ? 0 : performance.now() - startedAt.current;
     setElapsed(timeMs);
     if (state.phase === 'won') {
@@ -70,7 +72,10 @@ export default function HazardSweepGamePage() {
   }, [level, seed, state.phase, state.revealed]);
 
   const act = (index: number, type: 'reveal' | 'flag') => {
-    if (startedAt.current === null && type === 'reveal') startedAt.current = performance.now();
+    if (startedAt.current === null && type === 'reveal') {
+      startedAt.current = performance.now();
+      void track('arcade_game_started', { game_id: 'sweep' });
+    }
     const next = applySweepAction(state, { type, index });
     if (next !== state) actions.current.push({ type, index });
     setState(next);
