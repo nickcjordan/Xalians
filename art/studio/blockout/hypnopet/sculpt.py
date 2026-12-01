@@ -308,6 +308,11 @@ def eyes(spec):
                 p['pivot'] = c
             else:
                 p['params']['radii'] = [0.0379]*3
+    # Sculpt-135: open the skin in front of the full eye, including the lower hemisphere that the muzzle
+    # additions covered. The eyeball stays at its accepted position and gaze; the aperture faces forward.
+    spec['parts'].append({'part': 'eyes', 'kind': 'mass', 'op': 'carve-after', 'mirror': 'x',
+        'blend': 0.003, 'params': {'center': [0.049, -0.224, 0.435],
+        'radii': [0.031, 0.042, 0.036], 'exponent': 2.0}})
     return spec
 
 
