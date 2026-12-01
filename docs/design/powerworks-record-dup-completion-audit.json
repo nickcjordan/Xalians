@@ -139,7 +139,11 @@
     },
     "work": {
       "path": "docs/design/powerworks-record-dup-work.md",
-      "sha256": "46ebfd8fff5a237d15b62060be0804ec153ab916d60714ec57d800691c84b0bb"
+      "sha256": "862555c534c10cd5509f5bfeb12fc2f5c92a68f7ad4dc8e77eae6ddf8512f653"
+    },
+    "pr.json": {
+      "path": "untracked/powerworks-record-dup/pr.json",
+      "sha256": "da132d469c2c155fdb57c4ec2e6ca395a77ba8a6105f32faa293e19477e81dce"
     }
   },
   "criteria": [
@@ -189,10 +193,11 @@
     {
       "id": "delivery",
       "expectation": "Commit explicit task paths, push, and open an unmerged PR with required final attribution line.",
-      "status": "pending",
-      "assessment": "Implementation and checks complete; publication remains the next authorized action.",
+      "status": "pass",
+      "assessment": "Explicit task paths committed and pushed as 5292078f; PR #825 is open and unmerged against main with the required final description line.",
       "evidence": [
-        "work"
+        "work",
+        "pr.json"
       ]
     }
   ],
@@ -222,21 +227,25 @@
     {
       "id": "D001",
       "criterion": "delivery",
-      "status": "open",
+      "status": "resolved",
       "observation": "Requested commit, push, and unmerged PR remain executable.",
-      "nextAction": "Commit explicit paths, push, open the PR, verify its body/state, and update delivery evidence and audit."
+      "resolution": "Committed explicit paths, pushed powerworks-record-dup, created PR #825, and verified open/unmerged state and final attribution line.",
+      "resolutionEvidence": [
+        "work",
+        "pr.json"
+      ]
     }
   ],
   "audit": {
     "reviewer": "Primary agent and independent record_dup_audit reviewer",
     "comparison": "Real browser runs and source establish a development StrictMode/reduced-motion frontend bug, not harness-injected state. Fixed records match actual engine beats, not just unique text.",
     "regressions": "All 2123 web tests pass, typecheck and build pass, normal and reduced-motion behavior covered, real touch and production runs match engine state and full records. Existing saved records retained.",
-    "scopeCheck": "Only turn-mode completion and its test plus required work/audit records. Existing separate B01 kept out of this patch. No rules or main-checkout source changed. Servers stopped; PR delivery pending.",
+    "scopeCheck": "Only turn-mode completion, its regression tests, and required task records changed. No rules, balance, classic mode, other routes, main source, or existing saves changed. Separate B01 remains in #824. Servers stopped. PR #825 open and unmerged.",
     "sessionId": "powerworks-record-dup-20261201",
     "requestId": "3a24b960-8f91-4b4e-b407-2fe6dd422d37",
-    "performedAt": "2026-12-01T18:24:31.591940+00:00"
+    "performedAt": "2026-12-01T18:25:31.606394+00:00"
   },
   "stop": {
-    "kind": "continue"
+    "kind": "complete"
   }
 }

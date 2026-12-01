@@ -34,4 +34,8 @@ An independent adversarial review checked the cause, source, failing test, saved
 
 Both the development server on 4321 and production-preview server on 4322 were stopped and their listeners verified absent. Browser contexts closed. Generated content noise was restored; only the turn page, regression test, and required work/audit records are changed. No rules, balance, classic mode, other routes, or main-checkout source changed.
 
-Next action: commit explicit task paths without AI or coauthor trailers, push, open the requested unmerged PR with its required final description line, and finalize the delivery audit. The orchestrator controls merging.
+## Delivery
+
+Implementation committed as 5292078f with explicit task paths and no AI or coauthor trailers, then pushed to powerworks-record-dup. PR: https://github.com/nickcjordan/Xalians/pull/825. Verified open and unmerged against main with the required final description line. The orchestrator controls merging.
+
+All requested cause, repair, verification, independent review, and PR delivery criteria are met. No in-scope repair remains executable. Final administrative follow-through: commit this delivery evidence, push, run the completion gate, preserve evidence externally, and remove the finished worktree.
