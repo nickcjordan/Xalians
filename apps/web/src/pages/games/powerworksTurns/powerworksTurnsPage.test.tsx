@@ -58,6 +58,8 @@ describe("Record completion under StrictMode", () => {
       vi.useRealTimers();
       vi.unstubAllGlobals();
     }
+  });
+});
 
 describe("turn overlays", () => {
   it.each(["Guide", "Record", "Restart"])("%s blocks background moves and restores the selection on close", (name) => {
