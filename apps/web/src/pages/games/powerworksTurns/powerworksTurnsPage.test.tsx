@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen, cleanup, waitFor } from "@testing-libra
 import { MemoryRouter } from "react-router";
 import PowerworksTurnsPage from "./powerworksTurnsPage";
 import { MarkChips } from "./plate";
-import { createTurnRun, DEFAULT_RULES, ENEMY_HP_FACTOR, PILLAR_SAVE_VERSION } from "@xalians/rules/dungeon/pillars";
+import { createTurnRun, turnCommand, DEFAULT_RULES, ENEMY_HP_FACTOR, PILLAR_SAVE_VERSION } from "@xalians/rules/dungeon/pillars";
+import { playback, recordEntries } from "./view";
 
 const SAVE_KEY = "xalians.powerworks.turns.v1";
 const RULES = { ...DEFAULT_RULES, rooms: "roles" as const, timeline: "round" as const, enemyHpFactor: ENEMY_HP_FACTOR };
@@ -21,6 +22,44 @@ const mount = () =>
       <PowerworksTurnsPage />
     </MemoryRouter>
   );
+
+describe("Record completion under StrictMode", () => {
+  it.each(["reduced motion", "Skip", "normal playback"])("records each command's beats once with %s", async (mode) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: mode === "reduced motion" && query === "(prefers-reduced-motion: reduce)",
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      render(<React.StrictMode><MemoryRouter><PowerworksTurnsPage /></MemoryRouter></React.StrictMode>);
+      fireEvent.click(screen.getByRole("button", { name: /begin/i }));
+      const expectedRecord: ReturnType<typeof recordEntries> = [];
+      // A later command can legitimately repeat the same words. Compare every entry to
+      // the command's actual beats, rather than removing matching lines from the Record.
+      for (let i = 0; i < 5; i++) {
+        const before = JSON.parse(localStorage.getItem(SAVE_KEY)!).state;
+        const result = turnCommand(before, { kind: "act", order: { move: -2, target: before.active } });
+        expectedRecord.push(...recordEntries(before.room, playback(before, result.events)));
+        await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^Pass$/ })); });
+        if (mode === "Skip") {
+          await act(async () => { fireEvent.click(screen.getByRole("button", { name: /skip to your next turn/i })); });
+        }
+        for (let beat = 0; beat < 20 && document.querySelector(".pwt")?.getAttribute("data-busy") === "true"; beat++) {
+          await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+        }
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY)!);
+        expect(saved.state).toEqual(result.state);
+        expect(saved.record).toEqual(expectedRecord);
+      }
+      expect(expectedRecord.filter((entry) => entry.words === expectedRecord[0].words).length).toBeGreaterThan(1);
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 /** The move keys the active companion can use now. */
 const keys = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLButtonElement>(".pwt-moves button.pwt-key, .pwt-keybar button.pwt-key")).filter((b) => !b.disabled);
