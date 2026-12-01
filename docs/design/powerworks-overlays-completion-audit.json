@@ -107,7 +107,11 @@
     },
     "work": {
       "path": "docs/design/powerworks-overlays-work.md",
-      "sha256": "93937a300e0cc27fc42dc281e47ba90f56cc3d3306ba767abace3241ddfc2b76"
+      "sha256": "f673527d0d8669c3bc32d39e613e4c5ed0bd96612e2270463b6e0938156c6d8f"
+    },
+    "pr.json": {
+      "path": "untracked/powerworks-overlays/pr.json",
+      "sha256": "3bb1cd9eaf3f3897180dce3b29a220f4753fbd8e5c700b93ce5e0fc61eb1aebf"
     }
   },
   "criteria": [
@@ -155,10 +159,11 @@
     {
       "id": "delivery",
       "expectation": "Commit explicit task paths, push, open the requested unmerged PR, and stop the dev server.",
-      "status": "pending",
-      "assessment": "Dev server stopped and listener absent. Commit, push, and PR are the next executable authorized actions.",
+      "status": "pass",
+      "assessment": "Explicit task paths committed and pushed as 6c0f1524; PR #824 is open and unmerged against main with the required description line. Dev server port 4319 has no listener.",
       "evidence": [
-        "work"
+        "work",
+        "pr.json"
       ]
     }
   ],
@@ -207,21 +212,25 @@
     {
       "id": "D001",
       "criterion": "delivery",
-      "status": "open",
+      "status": "resolved",
       "observation": "Requested commit, push, and unmerged PR remain to be created.",
-      "nextAction": "Commit the explicit task paths, push, create the PR, verify its state, update the work record, and rerun the audit."
+      "resolution": "Created and pushed the implementation commit, opened https://github.com/nickcjordan/Xalians/pull/824, and verified its open, unmerged state.",
+      "resolutionEvidence": [
+        "work",
+        "pr.json"
+      ]
     }
   ],
   "audit": {
     "reviewer": "Primary agent and independent overlay_audit reviewer",
     "comparison": "Compared actual interaction, ten final PNGs, and source diff against B01 and B03. All implementation and visual acceptance criteria pass.",
     "regressions": "2130 passing tests, clean typecheck and production build, actual run completion, saved-record preservation, phone tap selection, focus and click blocking.",
-    "scopeCheck": "Only turn-mode page, panels, CSS, tests and required task records changed. Main checkout and game rules untouched. Dev server stopped; delivery still pending.",
+    "scopeCheck": "Only turn-mode UI, regression tests, and required task records changed. Main checkout and game rules untouched. Dev server stopped. PR #824 is open and unmerged; no remaining implementation or verification gap.",
     "sessionId": "powerworks-overlays-20261201",
     "requestId": "e6793c2a-ab39-4f13-86a9-666208e000cf",
-    "performedAt": "2026-12-01T18:12:19.119576+00:00"
+    "performedAt": "2026-12-01T18:13:26.145742+00:00"
   },
   "stop": {
-    "kind": "continue"
+    "kind": "complete"
   }
 }

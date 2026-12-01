@@ -23,4 +23,8 @@ Original logs, browser driver, profiles, reports, and screenshots: C:/dev/art-da
 
 Screenshots, each with both 1280x800 and 844x390 prefixes: guide.png, record.png, restart.png, ending.png, ending-record.png. Phone captures use touch emulation. paint-report.json and paint-report-touch.json record bounds and hit testing; tests-red.txt, tests-focused.txt, tests-full.txt, typecheck.txt, and build.txt retain check output.
 
-Next unfinished action: commit the explicit task paths, push, create the PR with the brief's required description line, then update this record and run the final completion gate. Do not merge.
+## Delivery
+
+Implementation committed as 6c0f1524 with explicit task paths and no AI or coauthor trailers, then pushed to powerworks-overlays. PR: https://github.com/nickcjordan/Xalians/pull/824. It targets main, is open and unmerged, and includes the brief's required description line.
+
+All requested implementation, verification, paint inspection, independent review, and PR delivery criteria are met. No executable in-scope repair remains. Final administrative actions are to commit this delivery evidence, push it, run the completion gate, preserve its result in the external evidence directory, and remove the finished worktree. The orchestrator controls merging.
