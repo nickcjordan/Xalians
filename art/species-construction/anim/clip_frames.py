@@ -428,6 +428,7 @@ def inside_strands(Px, pts, classify=False):
 
 
 LAST = {}
+GROUND_ROWS = []
 
 
 def apply(fr, clip):
@@ -455,6 +456,18 @@ def apply(fr, clip):
             pts, dq = squash_tail_fur(pts)
             print('tail floor squash', clip, fr['frame'], 'deepest tail fur', round(dq*1000, 2), 'mm pressed onto the floor', flush=True)
         fur_bind.write(binding, pts)
+        if a.ground:
+            # Ground evidence is available without the expensive skin-intersection audit.
+            pm = to_m(pts)
+            names = np.array([rc.ANIM_NAMES[b] for b in idx[:, 0][binding['Tr'][:, 0]]])
+            row = dict(clip=clip, frame=fr['frame'], fur_lowest_mm=float(pm[:, 2].min()*1000), tails={})
+            for tail in ('tail_a', 'tail_b', 'tail_c'):
+                mask = np.array([n.startswith(tail) for n in names])[binding['curve_of']]
+                tp = pts[mask]
+                row['tails'][tail] = dict(lowest_mm=float(to_m(tp)[:, 2].min()*1000),
+                                         points_under_floor=int(np.sum(to_m(tp)[:, 2] < -1e-7)))
+            LAST['fur_points'] = pts
+            GROUND_ROWS.append(row)
         if a.fur_checks:
             t1 = time.time()
             Tr, Bc = binding['Tr'], binding['B']
@@ -571,6 +584,27 @@ for clip in clips:
             continue
         for v in views:
             frame_camera(v)
+            if a.ground and binding is not None:
+                # Project the actual tail envelope and the floor at those same depths.
+                pts = LAST['fur_points']
+                if SQUASH is not None:
+                    pts = pts[SQUASH['points']]
+                floor = pts.copy()
+                floor[:, 2] = off[2]
+                mi = np.array(cam.matrix_world.inverted())
+                vf = cam.data.view_frame(scene=sc)
+                y0, y1 = min(p.y for p in vf), max(p.y for p in vf)
+                height = sc.render.resolution_y
+                x0, x1 = min(p.x for p in vf), max(p.x for p in vf)
+                pix_x = (pts@mi[:3, :3].T+mi[:3, 3])[:, 0]
+                pix_x = (pix_x-x0)/(x1-x0)*sc.render.resolution_x
+                pix_y = lambda x: (y1-(x@mi[:3, :3].T+mi[:3, 3])[:, 1])/(y1-y0)*height
+                tail_y, floor_y = pix_y(pts), pix_y(floor)
+                GROUND_ROWS[-1].setdefault('views', {})[v] = dict(
+                    tail_x_range=[float(pix_x.min()), float(pix_x.max())],
+                    tail_envelope_low_y=float(tail_y.max()),
+                    floor_at_lowest_tail_pixel_y=float(floor_y[int(np.argmax(tail_y))]),
+                    floor_y_range=[float(floor_y.min()), float(floor_y.max())])
             for var in (VARIANTS or [None]):
                 tag = v
                 if var is not None:
@@ -594,4 +628,6 @@ a.out.mkdir(parents=True, exist_ok=True)
 (a.out/f'frames-{a.look}.json').write_text(json.dumps(log, indent=1))
 if fur_rows:
     (a.out/'fur-checks.json').write_text(json.dumps(fur_rows, indent=1))
+if GROUND_ROWS:
+    (a.out/'ground-proof.json').write_text(json.dumps(GROUND_ROWS, indent=1))
 print('CLIP_FRAMES_DONE', log['seconds'])
