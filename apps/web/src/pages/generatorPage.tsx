@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { track } from '@/lib/analytics';
 import { Link } from 'react-router';
 import { Hub } from 'aws-amplify/utils';
 import { toast } from 'sonner';
@@ -105,6 +106,10 @@ function GeneratorPage() {
 		};
 		return request
 			.then((generated: XalianRecord) => {
+				// Session resolution only supplies a boolean; account details stay here.
+				void authUtil.currentUser()
+					.then((user: unknown) => track('creature_generated', { signed_in: !!user, destination: asOwner ? 'owned' : 'showroom' }))
+					.catch(() => track('creature_generated', { signed_in: asOwner, destination: asOwner ? 'owned' : 'showroom' }));
 				settle(() => {
 					setRecord(generated);
 					setMode(asOwner ? 'owned' : 'showroom');

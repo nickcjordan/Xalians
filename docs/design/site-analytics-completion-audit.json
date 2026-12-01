@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "id": "site-analytics-2026-12-01",
+  "outcome": "Implement the analytics brief and its orchestrator gate updates through a tested, visually inspected, pushed review PR, preserving privacy and game behavior.",
+  "authorizedScope": "Only this analytics worktree and the analytics artifact directory. Public key explicitly supplied by orchestrator. No merge, deployment, game rule changes, or personal/creature identifiers in telemetry.",
+  "workRecord": "docs/design/site-analytics-active-work.md",
+  "evidence": {
+    "module": {
+      "path": "apps/web/src/lib/analytics.ts",
+      "sha256": "f16d29fb4912a12998ec8ecc67993a7777319111a5a3fe8f5f8d71184af60d65"
+    },
+    "moduleTests": {
+      "path": "apps/web/src/lib/__tests__/analytics.test.ts",
+      "sha256": "0500e4fc9951f3404e0135106896eb836f9761bdf6139223fc608e69b378b3e3"
+    },
+    "transportTests": {
+      "path": "apps/web/src/lib/__tests__/analyticsTransport.test.ts",
+      "sha256": "eb4b00696307b1e6acd9e0852683431612753d8bb8270b6dc48e1cd302d6cf55"
+    },
+    "lifecycle": {
+      "path": "apps/web/src/lib/gameAnalytics.ts",
+      "sha256": "0b9d5aef7272543dfaa168418f14184083dc17066224ac627452c8c2f4822ebe"
+    },
+    "lifecycleTests": {
+      "path": "apps/web/src/lib/__tests__/gameAnalytics.test.tsx",
+      "sha256": "11cc2e1a21c026782d438e5e699cf77d2a118a65e94f04b9b3a443248f79b4e1"
+    },
+    "privacy": {
+      "path": "apps/web/src/pages/privacyPage.tsx",
+      "sha256": "6881523a2c6e3c73545e1f538119db256a5b1b87e3745adceedad9d554b81766"
+    },
+    "privacyTests": {
+      "path": "apps/web/src/pages/__tests__/privacyPage.test.tsx",
+      "sha256": "445a3b091c07a0f86fbb024045c1d5a5b4f8ac80c246be1f9c9f75523651dd27"
+    },
+    "switch": {
+      "path": "apps/web/src/components/ui/switch.tsx",
+      "sha256": "a7636e61b50427351d80be88b7f25c7920c7f44099e3f9d6b4577e9c3673c949"
+    },
+    "router": {
+      "path": "apps/web/src/App.js",
+      "sha256": "f18948e1d5637f28052ad6fa2d013da528853ed1d756419a458c8aa8aac2a2a8"
+    },
+    "contract": {
+      "path": "docs/design/site-analytics.md",
+      "sha256": "4a7d37af7ab04495729fc569015f9a86c0e9a180eae63089db5704ac3a7409ca"
+    },
+    "work": {
+      "path": "docs/design/site-analytics-active-work.md",
+      "sha256": "4a05134018b42e6ea1a8d8abd53a97170529a076745a5d6b45782414bf83a6cd"
+    },
+    "tests": {
+      "path": "untracked/analytics-evidence/web-tests.log",
+      "sha256": "73e7e7eb2554635925c85801388f5a0d11243a861fbf61764603ddadb96c2ec8"
+    },
+    "build": {
+      "path": "untracked/analytics-evidence/build.log",
+      "sha256": "1943cecf84c6751cab1ebe022acb3cefc863314a4a3a9b402291b7ed9533f91e"
+    },
+    "typecheck": {
+      "path": "untracked/analytics-evidence/typecheck.log",
+      "sha256": "7cb566ed48f0e8aa9ebe6d3fa158692177ba446cd2f6132437ef5b84c570f307"
+    },
+    "bundle": {
+      "path": "untracked/analytics-evidence/bundle-sizes.json",
+      "sha256": "6fa6900ced211fc832855dc70d362d73fd19f6183d5ab99b12892713c84fda6d"
+    },
+    "paint": {
+      "path": "untracked/analytics-evidence/screens/report.json",
+      "sha256": "f1abb3496e895783dc1b87136dfd9abbe1bd45ea25ed52784647544ab3804c59"
+    },
+    "phone": {
+      "path": "untracked/analytics-evidence/screens/privacy-390-light.png",
+      "sha256": "302800bca2b4f3d9f6fcd630d9279edf632e88574746f98261e4bc8888388100"
+    },
+    "desktop": {
+      "path": "untracked/analytics-evidence/screens/privacy-1280-dark.png",
+      "sha256": "4b99311526efeed9a617ddab0b1ccc32aa579c7e93c50d768e91db5e84cf489b"
+    },
+    "footer": {
+      "path": "untracked/analytics-evidence/screens/footer-390-dark.png",
+      "sha256": "a30206d80e270084f510dea31e1fc4f84224ef4e1be9b1238306dea9c32a76ba"
+    },
+    "guide": {
+      "path": "untracked/analytics-evidence/screens/styleguide-switch-1280.png",
+      "sha256": "7c0186e4147ba7ef5389feddb5b4b66ee69afe8f011b3012805697735197893f"
+    }
+  },
+  "criteria": [
+    {
+      "id": "privacy",
+      "expectation": "Anonymous lazy analytics with fail-closed privacy gates and no personal payloads or cookies.",
+      "status": "pass",
+      "assessment": "Schemas, writable-storage probe, browser signals, in-memory opt-out and consent-bound transport reviewed. Real SDK payload/cookie/retry regression passes.",
+      "evidence": [
+        "module",
+        "moduleTests",
+        "transportTests",
+        "tests"
+      ]
+    },
+    {
+      "id": "events",
+      "expectation": "All requested route, game and feature moments counted without changing game rules.",
+      "status": "pass",
+      "assessment": "Ten event names wired in the existing lifecycle paths, documented in the contract. Both Powerworks modes, Arcade fresh-deal deduplication and opening-turn defeat regression covered. Independent code review found no remaining substantive gap.",
+      "evidence": [
+        "router",
+        "lifecycle",
+        "lifecycleTests",
+        "contract",
+        "tests"
+      ]
+    },
+    {
+      "id": "page",
+      "expectation": "Accessible privacy page and visible footer link, following the chrome design system.",
+      "status": "pass",
+      "assessment": "Inspected final phone/desktop screenshots and switch style guide. Keyboard opt-out and reload persistence work; no overflow, page errors or local analytics requests. Site has the same existing dark palette under both browser color preferences.",
+      "evidence": [
+        "privacy",
+        "privacyTests",
+        "switch",
+        "paint",
+        "phone",
+        "desktop",
+        "footer",
+        "guide"
+      ]
+    },
+    {
+      "id": "validation",
+      "expectation": "Full web tests, typecheck, production build and applicable bundle/design-system checks pass.",
+      "status": "pass",
+      "assessment": "2120 tests across 156 files pass, including design-system guards. Typecheck/build pass. Structural bundle check retains main policy against fixed thresholds; initial growth 6224 raw / 2460 gzip bytes, SDK isolated at 56226 gzip bytes.",
+      "evidence": [
+        "tests",
+        "build",
+        "typecheck",
+        "bundle"
+      ]
+    },
+    {
+      "id": "delivery",
+      "expectation": "Explicit-path commits pushed to a review PR, no merge, and development server stopped.",
+      "status": "pending",
+      "assessment": "Server stopped. Commit, push and review PR remain executable authorized work.",
+      "evidence": [
+        "work"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F001",
+      "criterion": "validation",
+      "status": "resolved",
+      "observation": "Brief referenced a removed fixed-threshold budget file.",
+      "resolution": "Preserved main policy and used a structural isolation check with actual baseline deltas.",
+      "resolutionEvidence": [
+        "bundle",
+        "contract",
+        "tests"
+      ]
+    },
+    {
+      "id": "F002",
+      "criterion": "privacy",
+      "status": "resolved",
+      "observation": "SDK retries and superseded transport controllers could outlive opt-out.",
+      "resolution": "Aborted predecessor controllers and bound fetch requests/retries to consent; real SDK and repeat-opt-in regressions pass.",
+      "resolutionEvidence": [
+        "module",
+        "moduleTests",
+        "transportTests"
+      ]
+    },
+    {
+      "id": "F003",
+      "criterion": "privacy",
+      "status": "resolved",
+      "observation": "SDK cookie fallback was possible when storage reads worked but writes failed.",
+      "resolution": "Writable-storage probing prevents SDK initialization in that state; cookie writes tested with real SDK.",
+      "resolutionEvidence": [
+        "module",
+        "moduleTests",
+        "transportTests"
+      ]
+    },
+    {
+      "id": "F004",
+      "criterion": "privacy",
+      "status": "resolved",
+      "observation": "A failed preference write could previously leave capturing enabled.",
+      "resolution": "In-memory opt-out and page feedback fail closed immediately.",
+      "resolutionEvidence": [
+        "module",
+        "moduleTests",
+        "privacy"
+      ]
+    },
+    {
+      "id": "F005",
+      "criterion": "events",
+      "status": "resolved",
+      "observation": "Opening enemy turns can end a new Powerworks encounter during advance from camp.",
+      "resolution": "Encounter index and cleared count now follow actual room transitions; regression passes.",
+      "resolutionEvidence": [
+        "lifecycle",
+        "lifecycleTests"
+      ]
+    },
+    {
+      "id": "F006",
+      "criterion": "page",
+      "status": "resolved",
+      "observation": "Stock Switch thumb was hard to see under light browser preference on the dark site palette.",
+      "resolution": "Shared semantic thumb colors verified in final privacy and style guide screenshots.",
+      "resolutionEvidence": [
+        "switch",
+        "phone",
+        "guide"
+      ]
+    },
+    {
+      "id": "F007",
+      "criterion": "delivery",
+      "status": "open",
+      "observation": "Original outcome requires a pushed review PR and final handoff.",
+      "nextAction": "Commit explicit paths, push, create PR, then record and verify the current deliverable."
+    }
+  ],
+  "audit": {
+    "reviewer": "Primary Codex and independent analytics_module_review subagent",
+    "comparison": "Compared the original brief, exact orchestrator update, actual code, runtime checks and rendered screenshots. Reviewer confirmed resolved findings and no remaining substantive in-scope gap.",
+    "regressions": "Full web suite, typecheck, production build and design-system/bundle boundaries pass. Fixed shared switch appearance inspected at both widths.",
+    "scopeCheck": "Preserved game rules and main loading policy. Applied explicit orchestrator public-key override. Kept site dark palette unchanged; no merge or deployment.",
+    "sessionId": "site-analytics-2026-12-01-codex",
+    "requestId": "ace90de5-57cb-4bb0-897d-0d483c1887e9",
+    "performedAt": "2026-12-01T17:54:16.117217+00:00"
+  },
+  "stop": {
+    "kind": "continue"
+  }
+}

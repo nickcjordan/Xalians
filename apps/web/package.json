@@ -18,6 +18,7 @@
     "lucide-react": "^1.43.0",
     "minisearch": "^7",
     "pathfinding": "^0.4.7",
+    "posthog-js": "^1.456.4",
     "prop-types": "^15.8.1",
     "radix-ui": "^1.6.7",
     "react": "19.3.0",

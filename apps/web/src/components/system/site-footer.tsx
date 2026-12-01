@@ -84,6 +84,7 @@ function SiteFooter({ className, ...props }: React.ComponentProps<"footer">) {
 
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<p className="type-data m-0 text-small text-ink-3">Build {shortSha}</p>
+					<Link to="/privacy" className={footerLinkClass}>Privacy</Link>
 					<p className="m-0 font-body text-small text-ink-3">© 2026 Xalians</p>
 				</div>
 			</Shell>

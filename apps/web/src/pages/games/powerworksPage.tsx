@@ -1,5 +1,6 @@
 // Tier: immersive. Powerworks presentation redesign authorized by Nick. The run takes the preset squad (Nick, 2026-09-24: squad selection belongs outside this game, later).
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { powerworksAnalytics } from '@/lib/gameAnalytics';
 
 import { Link } from "react-router";
 
@@ -262,6 +263,7 @@ function groupRecord(log: string[]) {
 }
 
 export default function PowerworksPage() {
+  const [analytics] = useState(() => powerworksAnalytics('classic'));
   const [initial] = useState(boot);
 
   const [run, setRun] = useState<Run>(initial.state),
@@ -768,6 +770,7 @@ export default function PowerworksPage() {
   function apply(action: Command) {
     try {
       const next = command(run, action);
+      analytics.transition(run, next);
       setRun(next);
       setHistory((h) => [...h, action]);
       setPlans({});
@@ -792,6 +795,7 @@ export default function PowerworksPage() {
     });
     try {
       const result = resolveRound(run, orders);
+      analytics.transition(run, result.state);
       setPlayRound(run.round);
       setTurnOrder(initiative(run.team, run.enemies, run.round, { ...run.orders, ...orders }));
       setRun(result.state);
@@ -848,6 +852,7 @@ export default function PowerworksPage() {
     try {
       const action: Command = { kind: "draft", squad };
       const next = command(run, action);
+      analytics.begin();
       setRun(next);
       setHistory([action]);
       setStarted(true);

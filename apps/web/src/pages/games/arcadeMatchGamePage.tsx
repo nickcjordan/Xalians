@@ -1,5 +1,7 @@
 // Tier: immersive. Xalian Match is active memory play inside the Arcade shell.
 import * as React from 'react';
+import { track } from '@/lib/analytics';
+import { useArcadeStart } from '@/lib/gameAnalytics';
 import species from '@xalians/content/species.json';
 import { createMemoryState, shuffleSeeded } from '@xalians/rules/arcade';
 
@@ -24,6 +26,7 @@ function deal(seed: string): MatchCard[] {
 
 export default function ArcadeMatchGamePage() {
   const [seed, setSeed] = React.useState(() => dailyArcadeSeed('match'));
+  useArcadeStart('match', seed);
   const [cards, setCards] = React.useState<MatchCard[]>(() => deal(seed));
   const [open, setOpen] = React.useState<number[]>([]);
   const [attempts, setAttempts] = React.useState(0);
@@ -59,6 +62,7 @@ export default function ArcadeMatchGamePage() {
       const finished = nextCards.every((card) => card.matched);
       if (finished && !recorded.current) {
         recorded.current = true;
+        void track('arcade_game_finished', { game_id: 'match', won: true });
         const score = Math.max(0, 1000 - nextAttempts * 25);
         const timeMs = performance.now() - startedAt.current;
         setStatus(`All species matched in ${nextAttempts} attempts. Verifying the match…`);

@@ -6,6 +6,7 @@
 // a spotlit actor and a turn rail answering "whose turn, is it mine, what just happened, what happens
 // next" throughout.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { powerworksAnalytics } from '@/lib/gameAnalytics';
 import { Link } from "react-router";
 import { ArrowLeft, BookOpen, Menu, ScrollText, RotateCcw, RotateCw, Smartphone, X } from "lucide-react";
 
@@ -223,6 +224,7 @@ function writeSpeed(v: 1 | 2) {
 }
 
 export default function PowerworksTurnsPage() {
+  const [analytics] = useState(() => powerworksAnalytics('turn'));
   const [booted] = useState(boot);
   const [run, setRun] = useState<TRun>(booted.state);
   const [record, setRecord] = useState<RecordEntry[]>(booted.record);
@@ -369,6 +371,7 @@ export default function PowerworksTurnsPage() {
   }, [notice]);
 
   function begin() {
+    analytics.begin();
     setBriefing(false);
     if (run.phase === "turn") showCard(titleCard(view));
   }
@@ -386,6 +389,7 @@ export default function PowerworksTurnsPage() {
     try {
       const before = run;
       const result = turnCommand(run, command);
+      analytics.transition(before, result.state);
       if (command.kind === "advance") {
         // The recovery station's heal plays on arrival: green deltas on the plates and a line.
         setStation(stationHeal(before, result.state));
