@@ -47,6 +47,12 @@ def horn(spec):
     stays and the groove angle is an open difference.
     """
     parts = [p for p in spec['parts'] if p['part'] != 'horn']
+    # Sculpt-104: fair the lowest horn waist into a continuous flare from the crown. The taper sinks inside
+    # the spiral above the root, leaving the visible upper rolls and tip untouched.
+    parts.append({'part': 'horn', 'kind': 'sweep', 'blend': 0.008, 'params': {
+        'points': [{'p': [0, -0.155, 0.503], 'r': 0.035}, {'p': [0, -0.159, 0.519], 'r': 0.033},
+                   {'p': [0, -0.163, 0.532], 'r': 0.029}, {'p': [0, -0.167, 0.544], 'r': 0.026},
+                   {'p': [0, -0.170, 0.553], 'r': 0.022}, {'p': [0, -0.172, 0.560], 'r': 0.018}]}})
     parts.append({'part': 'horn', 'kind': 'spiral', 'blend': 0.006, 'params': {
         'base': [0, -0.151, 0.49], 'tip': [0, -0.196, 0.652],
         'profile': [[0, 0.0300], [0.24, 0.0275], [0.405, 0.0248], [0.59, 0.0200], [0.774, 0.0138], [0.90, 0.0090],
@@ -265,6 +271,11 @@ def nose(spec):
     # nostrils under the lower corners of the triangle, facing down and out
     P.append({'part': 'nose', 'kind': 'mass', 'op': 'carve-after', 'mirror': 'x', 'blend': 0.0015, 'params': {
         'center': [0.0080, -0.2805, 0.3830], 'radii': [0.0048, 0.0034, 0.0024], 'exponent': 2.0}})
+    # Sculpt-107: a 3 mm lift separates the triangular button from the pads. Sculpt-105's 6 mm lift made
+    # an extra hump in profile, so keep the socket and nostrils together with the lower button instead.
+    for part in P:
+        if part['part'] == 'nose' and part['kind'] == 'mass':
+            part['params']['center'][2] += 0.003
     return spec
 
 
@@ -348,11 +359,14 @@ def mouthrebuild(spec):
     P.append({'part': 'chin', 'kind': 'mass', 'op': 'carve', 'blend': 0.010, 'params': {
         'center': [0, -0.246, 0.306], 'radii': [0.034, 0.030, 0.014], 'exponent': 2.0}})
     # the thin wall left between the D's corner and the side wedge, rounded away (it stood up as a tusk)
-    P.append({'part': 'mouth', 'kind': 'mass', 'op': 'carve', 'mirror': 'x', 'blend': 0.003, 'params': {
-        'center': [0.0395, -0.2450, 0.3825], 'radii': [0.0095, 0.0200, 0.0082], 'exponent': 2.0}})
+    # Sculpt-101 to 102: round the corners after the fuller pads too. Move the cut down and forward in 102
+    # to remove the two small lower corner slivers that the connectivity check found in 101.
+    P.append({'part': 'mouth', 'kind': 'mass', 'op': 'carve-after', 'mirror': 'x', 'blend': 0.003, 'params': {
+        'center': [0.0395, -0.2470, 0.3800], 'radii': [0.0095, 0.0200, 0.0082], 'exponent': 2.0}})
     # the pads, added after the carve so their round undersides make the opening's top edge
-    P.append({'part': 'mouth', 'kind': 'mass', 'op': 'add-after', 'mirror': 'x', 'blend': 0.008, 'params': {
-        'center': [0.0155, -0.260, 0.3870], 'radii': [0.0195, 0.0190, 0.0140], 'exponent': 2.0}})
+    # Sculpt-101: a modestly deeper, rounder pad under the nose, with its width and forward reach retained.
+    P.append({'part': 'mouth', 'kind': 'mass', 'op': 'add-after', 'mirror': 'x', 'blend': 0.010, 'params': {
+        'center': [0.0155, -0.257, 0.3870], 'radii': [0.0195, 0.0220, 0.0170], 'exponent': 2.0}})
     # the tongue on the floor of the mouth, its tip on the lower lip, and its root behind
     P.append({'part': 'tongue', 'kind': 'mass', 'op': 'add-after', 'blend': 0.006, 'params': {
         'center': [0, -0.231, 0.3570], 'radii': [0.0200, 0.0220, 0.0090], 'exponent': 2.0, 'rotation': [30, 0, 0]}})
@@ -362,6 +376,41 @@ def mouthrebuild(spec):
     P.append({'part': 'tongue', 'kind': 'mass', 'op': 'carve-after', 'blend': 0.002, 'params': {
         'center': [0, -0.239, 0.3640], 'radii': [0.0018, 0.0150, 0.0035], 'exponent': 2.0, 'rotation': [30, 0, 0]}})
     spec['parts'] = P
+    return compact_muzzle(spec)
+
+
+def compact_muzzle(spec):
+    """Sculpt-100: shorten the tube muzzle in depth without changing its front outline, eye shapes or chin.
+
+    The soft y scale is the same as warps/side1-muzzle-100.json on grid-skin-7a. Move the nose, pads, cavity,
+    tongue and lower bridge together so the reconstruction and authored parts keep their contact surfaces.
+    """
+    warp = json.loads((Path(__file__).parent/'warps/side1-muzzle-100.json').read_text())[0]
+
+    def mapped(point):
+        w = 1.0
+        for k, (lo, hi) in enumerate(warp['region']['box']):
+            for t in ((point[k]-lo)/warp['region']['ramp'][k],
+                      (hi-point[k])/warp['region']['ramp'][k]):
+                t = min(max(t, 0.0), 1.0)
+                w *= t*t*(3-2*t)
+        return [point[k]+w*(warp['factors'][k]-1)*(point[k]-warp['pivot'][k]) for k in range(3)]
+
+    for part in spec['parts']:
+        if part['part'] not in ('nose', 'mouth', 'chin', 'tongue', 'bridge'):
+            continue
+        prm = part['params']
+        if part['kind'] == 'mass':
+            c = prm['center']
+            h = 0.0001
+            local_y = (mapped([c[0], c[1]+h, c[2]])[1]-mapped([c[0], c[1]-h, c[2]])[1])/(2*h)
+            prm['center'] = mapped(c)
+            prm['radii'][1] *= local_y
+        elif part['kind'] == 'sweep':
+            for q in prm['points']:
+                q['p'] = mapped(q['p'])
+        elif part['kind'] == 'stencil' and prm['plane'] == 'yz':
+            prm['outline'] = [[mapped([0, y, z])[1], z] for y, z in prm['outline']]
     return spec
 
 
@@ -558,7 +607,12 @@ def smooth(spec):
     return spec
 
 
-FACE_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-5g.npz'
+# Sculpt-97: soften the reconstructed brow, temple and cheek into one head-side surface while the authored
+# eye sockets and mouth retain their accepted shapes. The field edit preserves the reconstruction and chin.
+# Sculpt-100: the same retained field after the soft muzzle-depth warp shared with compact_muzzle.
+# Sculpt-103: locally soften the reconstructed jaw underside, keeping the chin and throat undercut rather
+# than adding a connecting mass beneath the jaw.
+FACE_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-7c.npz'
 FACE_BOX = ([-0.12, 0.12], [-0.32, -0.12], [0.27, 0.40])
 FACE_RAMP = (0.03, 0.03, 0.02)
 
@@ -604,6 +658,10 @@ def lowerface(spec):
                 prm['outline'] = [[u, round(face_map([u, y, v])[0], 5)] for u, v in prm['outline']]
             elif prm['plane'] == 'yz':
                 prm['outline'] = [[u, round(face_map([0.0, u, v])[0], 5)] for u, v in prm['outline']]
+    # Sculpt-98: support the lower outer socket where sculpt-97's head-side softening exposed the eyeball's
+    # edge. This skin sits behind the accepted lid; the original socket carve keeps the eye opening and gaze.
+    spec['parts'].append({'part': 'head', 'kind': 'mass', 'mirror': 'x', 'blend': 0.012, 'params': {
+        'center': [0.075, -0.172, 0.431], 'radii': [0.018, 0.030, 0.037], 'exponent': 2.0}})
     return spec
 
 

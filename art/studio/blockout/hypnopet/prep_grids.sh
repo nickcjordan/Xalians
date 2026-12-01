@@ -124,3 +124,15 @@ python art/studio/recon/grid_mask.py --grid $R/grid-skin-5g.npz --seed 0.168,-0.
     --box 0.095,0.30,-0.20,0.10,0.0,0.60 --out $R/mask-ear-5g.npz --dilate 0.006 --smooth 0.003
 python art/studio/recon/grid_clear.py --grid $R/grid-skin-5g.npz --out $R/grid-skin-6h.npz \
     --ellipsoid 0,-0.178,0.445,0.115,0.125,0.125 --fade 0.18 --protect $R/mask-ear-5g.npz
+
+# 7a (sculpt-97, side1): soften the brow ridge, temple and cheek folds on the retained reconstruction.
+python art/studio/recon/grid_soften.py --grid $R/grid-skin-5g.npz --out $R/grid-skin-7a.npz \
+    --at 0.075,-0.15,0.445,0.09,0.010 --at 0.060,-0.19,0.395,0.060,0.008
+
+# 7b (sculpt-100, side1): shorten only upper-muzzle depth; compact_muzzle applies the same map to authored parts.
+python art/studio/recon/grid_warp.py --grid $R/grid-skin-7a.npz --out $R/grid-skin-7b.npz \
+    --warps art/studio/blockout/hypnopet/warps/side1-muzzle-100.json
+
+# 7c (sculpt-103, side1): soften only the reconstructed lower-jaw surface, preserving the chin undercut.
+python art/studio/recon/grid_soften.py --grid $R/grid-skin-7b.npz --out $R/grid-skin-7c.npz \
+    --at 0,-0.213,0.342,0.053,0.006
