@@ -4,6 +4,8 @@ Updated 2026-09-23. This brief is the entry point for a new agent and needs no p
 
 ## What is settled in direction
 
+Creator ecosystem direction, 2026-10-15: Nick prefers creators working within the Xalia universe and being able to start independently under clear guidelines, with a separate approval process for official canon. This is direction for a future creator program, not an existing publishing license or implemented service. Creators initially use established species, with a route to propose new species for approval (Nick, 2026-10-15). Specific creative boundaries, commercial terms, creator rights, branding, canon review, and connected-platform permissions remain open. See section 2 of the design of record and `creator-ecosystem-brainstorm-work.md`.
+
 Current prototype ruling, 2026-09-25: v5 creature authoring and generation have no active release or species-revision gate. Validate and bundle current species data, but do not make new archives or require version changes for prototype edits. Historical archives remain available for already versioned records. Restore production versioning only before real user creatures are issued, with an explicit migration decision. Do not clear existing prototype records now.
 
 - The creature has immutable generated genesis, portable completed game-specific development and verified history, owner-specific relationship and unfinished training state, and separate account economy state. No universal XP, levels, power scalar, or cross-game development mapping at launch. Development is a bounded sidegrade that remains active when a creature changes owners; unfinished or ready-but-uncommitted work does not transfer.

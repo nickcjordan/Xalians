@@ -14,6 +14,8 @@ Status: current platform design of record, reconciled with Nick's explicit decis
 
 ## 2. The platform boundary
 
+**Creator ecosystem direction (Nick, 2026-10-15):** The preferred offer is for others to create within Xalia. Creators should be able to start independently under clear guidelines; admission to official canon has a separate approval process. Creators initially use established species, with a route to propose new species for approval (Nick, 2026-10-15). Specific creative boundaries, commercial terms, creator rights, branding, canon review, and permission to use connected platform services remain open. This direction does not itself grant a publishing license, implement external integration, or change the lifecycle and economy rules below. The exploratory discussion is recorded in `creator-ecosystem-brainstorm-work.md`.
+
 Xalians is a shared creature identity platform with multiple games as consumers. A creature has several deliberately different layers:
 
 1. **Immutable genesis:** the generated individual, including species, physiology, capabilities, abilities, appearance, seed, origin, and generation release. Existing genesis never changes to accommodate a later game or balance patch.
