@@ -1,10 +1,10 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, cleanup, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import PowerworksTurnsPage from "./powerworksTurnsPage";
 import { MarkChips } from "./plate";
-import { createTurnRun, DEFAULT_RULES, ENEMY_HP_FACTOR, PILLAR_SAVE_VERSION } from "@xalians/rules/dungeon/pillars";
+import { createTurnRun, DEFAULT_RULES, ENEMY_HP_FACTOR, PILLAR_SAVE_VERSION, STALLED_LOG } from "@xalians/rules/dungeon/pillars";
 
 const SAVE_KEY = "xalians.powerworks.turns.v1";
 const RULES = { ...DEFAULT_RULES, rooms: "roles" as const, timeline: "round" as const, enemyHpFactor: ENEMY_HP_FACTOR };
@@ -21,6 +21,53 @@ const mount = () =>
       <PowerworksTurnsPage />
     </MemoryRouter>
   );
+
+describe("turn overlays", () => {
+  it.each(["Guide", "Record", "Restart"])("%s blocks background moves and restores the selection on close", (name) => {
+    const { state } = createTurnRun(1, "starter", RULES);
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: PILLAR_SAVE_VERSION, state }));
+    const { container } = mount();
+    const moves = Array.from(container.querySelectorAll<HTMLButtonElement>(".pwt-moves .pwt-key"));
+    const attack = moves.find((b) => b.classList.contains("attack"))!;
+    fireEvent.click(attack);
+    expect(attack).toHaveClass("selected");
+    const saved = localStorage.getItem(SAVE_KEY);
+    const trigger = screen.getByRole("button", { name });
+    trigger.focus();
+    fireEvent.click(trigger);
+    for (const move of moves) fireEvent.click(move);
+    fireEvent.click(container.querySelector<HTMLButtonElement>(".pwt-pass")!);
+    fireEvent.keyDown(window, { key: "p" });
+    expect(container.querySelector(".pwt-stage")).toHaveAttribute("inert");
+    expect(attack).toHaveClass("selected");
+    expect(localStorage.getItem(SAVE_KEY)).toBe(saved);
+    fireEvent.click(screen.getByRole("button", { name: name === "Restart" ? "Cancel" : "Close" }));
+    expect(container.querySelector(".pwt-stage")).not.toHaveAttribute("inert");
+    expect(attack).toHaveClass("selected");
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it.each(["won", "lost", "retreated", "forced"] as const)("opens the %s run's Record above its ending and closes back to it", (endingKind) => {
+    const { state } = createTurnRun(1, "starter", RULES);
+    const record = [{ room: 0, round: 1, actor: state.team[0].id, words: "A companion passed.", event: { kind: "pass", actor: state.team[0].id } }];
+    const phase = endingKind === "forced" ? "retreated" : endingKind;
+    const log = endingKind === "forced" ? [STALLED_LOG] : state.log;
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: PILLAR_SAVE_VERSION, state: { ...state, phase, log }, record }));
+    mount();
+    const ending = screen.getByRole("dialog", { name: "Expedition report" });
+    const trigger = within(ending).getByRole("button", { name: "Record" });
+    trigger.focus();
+    fireEvent.click(trigger);
+    const panel = screen.getByRole("dialog", { name: "Record" });
+    expect(within(panel).getByText(record[0].words)).toBeInTheDocument();
+    expect(ending.closest(".pwt-overlay")).toHaveAttribute("inert");
+    fireEvent.click(within(panel).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog", { name: "Record" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Expedition report" })).toBe(ending);
+    expect(document.activeElement).toBe(trigger);
+    expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).record).toEqual(record);
+  });
+});
 
 /** The move keys the active companion can use now. */
 const keys = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLButtonElement>(".pwt-moves button.pwt-key, .pwt-keybar button.pwt-key")).filter((b) => !b.disabled);
@@ -537,6 +584,32 @@ describe("Powerworks on a landscape phone", () => {
     // @ts-expect-error the stub is removed again
     delete window.matchMedia;
   };
+
+  it.each(["Guide", "Record", "Restart"])("touch tools preserve the chosen move through %s", (name) => {
+    size(844, 390, true);
+    try {
+      const { state } = createTurnRun(1, "starter", RULES);
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ version: PILLAR_SAVE_VERSION, state }));
+      const { container } = mount();
+      const move = container.querySelector<HTMLButtonElement>(".pwt-keybar .pwt-key.attack")!;
+      fireEvent.pointerDown(move, { pointerType: "touch" });
+      fireEvent.click(move);
+      expect(move).toHaveClass("selected");
+      const menu = container.querySelector<HTMLButtonElement>(".pwt-menu-btn")!;
+      fireEvent.pointerDown(menu, { pointerType: "touch" });
+      fireEvent.click(menu);
+      const item = screen.getByRole("menuitem", { name });
+      fireEvent.pointerDown(item, { pointerType: "touch" });
+      fireEvent.click(item);
+      expect(move).toHaveClass("selected");
+      fireEvent.click(screen.getByRole("button", { name: name === "Restart" ? "Cancel" : "Close" }));
+      expect(move).toHaveClass("selected");
+      expect(document.activeElement).toBe(menu);
+    } finally {
+      cleanup();
+      restore();
+    }
+  });
 
   it("composes the console at the screen's own size, and a desktop keeps the scaled console", () => {
     size(844, 390, true);
