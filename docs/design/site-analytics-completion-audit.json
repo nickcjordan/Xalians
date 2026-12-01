@@ -47,7 +47,7 @@
     },
     "work": {
       "path": "docs/design/site-analytics-active-work.md",
-      "sha256": "4a05134018b42e6ea1a8d8abd53a97170529a076745a5d6b45782414bf83a6cd"
+      "sha256": "eb50e399d5fa09eeb2efd45aead1fb5306359d58658c0be3b6f7d5f59b3ad073"
     },
     "tests": {
       "path": "untracked/analytics-evidence/web-tests.log",
@@ -84,6 +84,10 @@
     "guide": {
       "path": "untracked/analytics-evidence/screens/styleguide-switch-1280.png",
       "sha256": "7c0186e4147ba7ef5389feddb5b4b66ee69afe8f011b3012805697735197893f"
+    },
+    "pr": {
+      "path": "untracked/analytics-evidence/pr.json",
+      "sha256": "9a04e7c0104ab7dac44da25f3388beb8d13545c579ec58d30b974ceeef1d7894"
     }
   },
   "criteria": [
@@ -143,9 +147,10 @@
     {
       "id": "delivery",
       "expectation": "Explicit-path commits pushed to a review PR, no merge, and development server stopped.",
-      "status": "pending",
-      "assessment": "Server stopped. Commit, push and review PR remain executable authorized work.",
+      "status": "pass",
+      "assessment": "PR created and verified open against main; clean pushed branch; server stopped.",
       "evidence": [
+        "pr",
         "work"
       ]
     }
@@ -225,9 +230,13 @@
     {
       "id": "F007",
       "criterion": "delivery",
-      "status": "open",
+      "status": "resolved",
       "observation": "Original outcome requires a pushed review PR and final handoff.",
-      "nextAction": "Commit explicit paths, push, create PR, then record and verify the current deliverable."
+      "resolution": "Pushed PR exists and is open against main; development server stopped.",
+      "resolutionEvidence": [
+        "pr",
+        "work"
+      ]
     }
   ],
   "audit": {
@@ -237,9 +246,9 @@
     "scopeCheck": "Preserved game rules and main loading policy. Applied explicit orchestrator public-key override. Kept site dark palette unchanged; no merge or deployment.",
     "sessionId": "site-analytics-2026-12-01-codex",
     "requestId": "ace90de5-57cb-4bb0-897d-0d483c1887e9",
-    "performedAt": "2026-12-01T17:54:16.117217+00:00"
+    "performedAt": "2026-12-01T17:55:26.398913+00:00"
   },
   "stop": {
-    "kind": "continue"
+    "kind": "complete"
   }
 }
