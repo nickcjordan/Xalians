@@ -233,6 +233,43 @@ export default function PowerworksTurnsPage() {
   const [beatPhase, setBeatPhase] = useState<BeatPhase>("approach");
   const [skipPlayback, setSkipPlayback] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
+  const consoleRef = useRef<HTMLDivElement>(null);
+  const panelTrigger = useRef<HTMLElement | null>(null);
+  function openPanel(next: Exclude<Panel, null>, trigger: Element | null | undefined = document.activeElement) {
+    panelTrigger.current = trigger instanceof HTMLElement ? trigger : null;
+    setPanel(next);
+  }
+  useEffect(() => {
+    if (!panel) return;
+    const overlays = consoleRef.current?.querySelectorAll<HTMLElement>(".pwt-overlay");
+    const overlay = overlays?.[overlays.length - 1];
+    if (!overlay) return;
+    const close = overlay.querySelector<HTMLButtonElement>(".pwt-panel-actions button");
+    close?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close?.click();
+      } else if (e.key === "Tab") {
+        const controls = Array.from(overlay.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], [tabindex='0']"))
+          .filter((el) => el.tabIndex >= 0 && !el.closest("[inert]"));
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      panelTrigger.current?.focus();
+    };
+  }, [panel]);
   // The key that waits for a target (selected), and the key under the pointer or focus (hovered): while
   // either is set, each plate shows what that move would land on it (the hovered one wins).
   const [selectedKey, setSelectedKey] = useState<number | null>(null);
@@ -277,6 +314,12 @@ export default function PowerworksTurnsPage() {
   // block and orphans the Playback component mid-beat (paint review round 2 follow-up).
   const nextRun = useRef<TRun | null>(null);
   const view = useMemo(() => turnView(run), [run]);
+  const gameBlocked = panel !== null || !!view.ending;
+  const blockBackgroundClick = (e: React.MouseEvent) => {
+    if (!gameBlocked) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
   // "Since your last turn": every change since the active companion last acted in this room,
   // read from the Record's beats (view.ts owns the words and numbers).
   const since = useMemo(() => sinceView(record, view), [record, view]);
@@ -322,11 +365,11 @@ export default function PowerworksTurnsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.room]);
 
-  // A selection belongs to the moment it was made in: acting, a new active companion or a panel ends it.
+  // A selection belongs to the acting companion; opening a panel preserves it for the return.
   useEffect(() => {
     setSelectedKey(null);
     setHoverKey(null);
-  }, [busy, view.active?.id, panel]);
+  }, [busy, view.active?.id]);
   // A new active companion arrives with nothing hovered or selected, whatever the pointer rests on.
   useEffect(() => {
     setHoverTarget(null);
@@ -355,13 +398,13 @@ export default function PowerworksTurnsPage() {
   useEffect(() => {
     if (!twoTap) return;
     const onDown = (e: PointerEvent) => {
-      if ((e.target as Element | null)?.closest?.(".pwt-key, .pwt-plate, .pwt-keybar")) return;
+      if (panel || (e.target as Element | null)?.closest?.(".pwt-key, .pwt-plate, .pwt-keybar, .pwt-top")) return;
       setSelectedKey(null);
       setHoverTarget(null);
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
-  }, [twoTap]);
+  }, [twoTap, panel]);
 
   // A cancelled restart says so for a moment, so it cannot be mistaken for a restart.
   useEffect(() => {
@@ -476,7 +519,7 @@ export default function PowerworksTurnsPage() {
   // the banner's Skip button). Kept separate from the main handler below, which returns
   // early while busy.
   useEffect(() => {
-    if (!busy) return;
+    if (!busy || panel) return;
     function onSkipKey(e: KeyboardEvent) {
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
@@ -486,7 +529,7 @@ export default function PowerworksTurnsPage() {
     window.addEventListener("keydown", onSkipKey);
     return () => window.removeEventListener("keydown", onSkipKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busy]);
+  }, [busy, panel]);
 
   // Keyboard: 1-4 picks a key (a key that acts on its own acts); then A-F names an enemy, or 1-4 a
   // squadmate when the key is aimed at one; Escape backs out; P passes.
@@ -1011,12 +1054,13 @@ export default function PowerworksTurnsPage() {
   return (
     <main className="pwt" data-tier="immersive" id="main" data-busy={busy ? "true" : "false"} data-pointer={pointerLive ? "live" : "idle"}>
       <div
+        ref={consoleRef}
         className={`pwt-console${phone ? " phone" : ""}`}
         style={
           (phone ? { width: boxW, height: boxH } : { zoom, width: CONSOLE.width, height: CONSOLE.height }) as React.CSSProperties
         }
       >
-        <header className="pwt-top">
+        <header className="pwt-top" inert={gameBlocked} onClickCapture={blockBackgroundClick}>
           <div className="pwt-where">
             <Link to="/" className="pwt-brand" title="Back to Xalians">
               <ArrowLeft size={14} />
@@ -1044,7 +1088,7 @@ export default function PowerworksTurnsPage() {
                 prompt={chosenKey ? (actsOnPress(chosenKey) ? "Tap again to use it." : "Now choose a target.") : "Choose a move."}
                 next={!phone && busy && !ended ? nextMine?.name ?? null : null}
                 playing={busy && !phone}
-                onOpenRecord={() => setPanel("record")}
+                onOpenRecord={() => openPanel("record")}
                 round={shownRound}
                 readOnly={phone}
                 ended={ended}
@@ -1065,13 +1109,13 @@ export default function PowerworksTurnsPage() {
               </p>
             )}
             <nav className="pwt-top-tools" aria-label="Tools">
-              <button type="button" onClick={() => setPanel("guide")}>
+              <button type="button" onClick={() => openPanel("guide")}>
                 <BookOpen /> Guide
               </button>
-              <button type="button" onClick={() => setPanel("record")}>
+              <button type="button" onClick={() => openPanel("record")}>
                 <ScrollText /> Record
               </button>
-              <button type="button" onClick={() => setPanel("restart")}>
+              <button type="button" onClick={() => openPanel("restart")}>
                 <RotateCcw /> Restart
               </button>
             </nav>
@@ -1103,7 +1147,7 @@ export default function PowerworksTurnsPage() {
                         role="menuitem"
                         onClick={() => {
                           setMenuOpen(false);
-                          setPanel(id);
+                          openPanel(id, consoleRef.current?.querySelector(".pwt-menu-btn"));
                         }}
                       >
                         <Icon /> {label}
@@ -1116,7 +1160,7 @@ export default function PowerworksTurnsPage() {
           </div>
         </header>
 
-        <div className="pwt-stage" ref={stageRef} data-spotlight={spotlightId ?? ""} data-hold={holding && hold ? hold.kind : ""}>
+        <div className="pwt-stage" ref={stageRef} inert={gameBlocked} onClickCapture={blockBackgroundClick} data-spotlight={spotlightId ?? ""} data-hold={holding && hold ? hold.kind : ""}>
           <PowerworksEnvironment room={view.room} className="pw-environment" />
           {marks.lines.length > 0 && !holding && (
             <svg className="pwt-aim-svg" aria-hidden="true">
@@ -1273,7 +1317,7 @@ export default function PowerworksTurnsPage() {
         )}
 
         {phone && view.phase === "turn" && view.active && (
-          <div className={`pwt-keybar ${busy ? "busy" : ""} ${handoff ? "handing-off" : ""}`}>
+          <div className={`pwt-keybar ${busy ? "busy" : ""} ${handoff ? "handing-off" : ""}`} inert={gameBlocked} onClickCapture={blockBackgroundClick}>
             <div className="pwt-keybar-portrait">
               <span className="pwt-keybar-portrait-img">
                 <Portrait u={{ species: view.active.art, element: view.active.element }} />
@@ -1367,11 +1411,11 @@ export default function PowerworksTurnsPage() {
             revived={revived}
             onRevive={(id) => dispatch({ kind: "revive", id })}
             onContinue={() => dispatch({ kind: "advance" })}
-            onRetreat={() => setPanel("retreat")}
+            onRetreat={() => openPanel("retreat")}
           />
         )}
         {view.ending && !busy && (
-          <EndPanel ending={view.ending} summary={runSummary(run, view, record)} squad={view.squad} onPlayAgain={restart} />
+          <EndPanel ending={view.ending} summary={runSummary(run, view, record)} squad={view.squad} onPlayAgain={restart} onOpenRecord={() => openPanel("record")} inert={panel !== null} />
         )}
 
         {panel === "guide" && (
