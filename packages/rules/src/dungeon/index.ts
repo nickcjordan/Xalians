@@ -488,6 +488,9 @@ export function initiative(
 }
 /** Speed as initiative reads it: a slowed unit moves at SLOWED_SPEED_FACTOR through its duration (contract decision 28). */
 export function effectiveSpeed(u: Unit): number {
+  if (u.blendTempo) return Math.floor(u.speed *
+    (u.conditions.some((c) => c.status === "slowed") ? 0.5 : 1) *
+    (u.conditions.some((c) => c.status === "hasted") ? 1.5 : 1));
   return u.conditions.some((c) => c.status === "slowed")
     ? Math.floor(u.speed * SLOWED_SPEED_FACTOR)
     : u.speed;
@@ -1060,6 +1063,10 @@ function applyStatus(
   if (ctx?.options.expiryAtClose) {
     const applied = target.conditions.find((c) => c.status === status)!;
     ctx.applied.set(applied, Math.max(ctx.applied.get(applied) ?? 0, opportunities));
+    // Other actors can be preparing while this application resolves. Their opening
+    // snapshots must see a refresh too, including remove followed by reapplication.
+    for (const window of ctx.options.openWindows ?? []) if (window.context.actorId === target.id)
+      window.context.applied.set(applied, Math.max(window.context.applied.get(applied) ?? 0, opportunities));
   }
   if (status === "entranced") target.sinceEntranced = 0;
   if (e.group === "shock") target.sinceStunned = 0;
@@ -1276,6 +1283,12 @@ export type ActOptions = {
   passiveSignatures?: boolean;
   /** T08: an interrupted charge leaves one explicit blocked release. */
   canceledRelease?: boolean;
+  /** Blend only: cooldowns are read after opening, so store skipped turns + 1. */
+  recoveryAtOpen?: boolean;
+  /** C06: passive cooldown entries are absolute due times, in abstract units. */
+  elapsedTime?: number;
+  /** T05: share applications with other currently open preparation windows. */
+  openWindows?: ActWindow[];
 };
 
 type ActContext = {
@@ -1283,8 +1296,51 @@ type ActContext = {
   actorId: string;
   old: Map<Condition, number>;
   applied: Map<Condition, number>;
+  deniedNew?: Set<Condition>;
 };
 type OpenAct = { wasBound: boolean; entranced: boolean; stunned: boolean; recovering: boolean; canceled: boolean };
+
+/** Mutable local orchestration seam. Clone windows and state together to keep identity. */
+export type ActWindow = { context: ActContext; opened: OpenAct };
+export function openActWindow(s: Run, actorId: string, options: Readonly<ActOptions>): { window: ActWindow; frames: Frame[] } {
+  const u = [...s.team, ...s.enemies].find((u) => u.id === actorId);
+  if (!u || u.hp <= 0) throw new Error(`Cannot open opportunity for ${actorId}.`);
+  const frames: Frame[] = [], emit = frameEmitter(s, frames);
+  const context: ActContext = { options, actorId, old: new Map(), applied: new Map() };
+  cleanupSources(s, emit, context);
+  pruneCharges(s, context);
+  return { window: { context, opened: openAct(s, u, emit, context) }, frames };
+}
+
+export function finishActWindow(s: Run, window: ActWindow, order: Order | null, options: Readonly<ActOptions>): Frame[] {
+  const u = [...s.team, ...s.enemies].find((u) => u.id === window.context.actorId);
+  if (!u) throw new Error(`Unknown actor ${window.context.actorId}.`);
+  const frames: Frame[] = [], emit = frameEmitter(s, frames), ctx = window.context;
+  ctx.options = options;
+  cleanupSources(s, emit, ctx);
+  pruneCharges(s, ctx);
+  const opened = { ...window.opened };
+  // Preparation is a fixed wait, but newly arriving controls can deny its execution.
+  // Only a new contribution that actually denies this act is consumed at this close.
+  const shock = u.conditions.find((c) => c.group === "shock");
+  const trance = u.conditions.find((c) => c.status === "entranced");
+  const binding = u.conditions.find((c) => c.group === "binding");
+  opened.canceled ||= !!u.canceledRelease;
+  opened.stunned = !!shock;
+  opened.entranced = !!trance;
+  opened.wasBound = !!binding;
+  const denial = !window.opened.canceled &&
+    (shock ?? trance ?? (order && moveAt(u, order.move)?.approach === "closing" ? binding : undefined));
+  if (denial && !ctx.old.has(denial) && ctx.applied.has(denial)) ctx.deniedNew = new Set([denial]);
+  if (order || opened.canceled || opened.stunned || opened.entranced) {
+    executeAct(s, u, order ?? { move: -2, target: "" }, new Set([u.id]), emit, ctx, opened);
+  } else if (u.hp > 0) emit(`${u.name} passes.`, { kind: "result", actorId: u.id });
+  closeAct(s, u, emit, ctx);
+  cleanupSources(s, emit, ctx);
+  pruneCharges(s, ctx);
+  ctx.options = { ...options, openWindows: undefined };
+  return frames;
+}
 
 /**
   Resolve exactly one supplied opportunity, including opening ticks and synchronous replies.
@@ -1504,7 +1560,7 @@ function executeAct(s: Run, u: Unit, q: Order, acted: Set<string>, emit: Emit, c
           );
         } else {
           if (q.move >= 0) {
-            u.cooldowns[q.move] = COOLDOWN_ROUNDS[m.recovery];
+            u.cooldowns[q.move] = COOLDOWN_ROUNDS[m.recovery] + (ctx.options.recoveryAtOpen && m.recovery !== "repeatable" ? 1 : 0);
             if (m.signature) u.signatureSpent = true;
           }
           if (release) {
@@ -1555,12 +1611,12 @@ function closeAct(s: Run, u: Unit, emit: Emit, ctx: ActContext) {
       });
       continue;
     }
-    if (c.remaining === Infinity || old === undefined ||
+    if (c.remaining === Infinity || (old === undefined && !ctx.deniedNew?.has(c)) ||
         (ctx.options.liveSourceSustain && c.sustained && !c.sustainedFallback)) {
       survivors.push(c);
       continue;
     }
-    const remaining = Math.max(old - 1, ctx.applied.get(c) ?? 0);
+    const remaining = Math.max((old ?? 0) - 1, (ctx.applied.get(c) ?? 0) - (ctx.deniedNew?.has(c) ? 1 : 0));
     if (remaining > 0) survivors.push({ ...c, remaining });
     else expired(u, c, emit);
   }
@@ -1977,7 +2033,7 @@ function reactions(
       const passive = owner.passives[i];
       if (passive.kind !== "triggered" || passive.support !== "supported") continue;
       if (!passive.trigger || !available.includes(passive.trigger)) continue;
-      if (owner.passiveCooldowns[i] > 0) continue;
+      if (owner.passiveCooldowns[i] > (ctx?.options.elapsedTime ?? 0)) continue;
       if (ctx?.options.passiveSignatures && passive.signature && owner.passiveSignatureSpent?.[i]) continue;
       // The trigger supplies the target: the attacker, or the harmed ally
       // (contract decisions 22 and 26 - this is the one place an effect reaches an ally).
@@ -1987,7 +2043,8 @@ function reactions(
         owner.passiveSignatureSpent ??= owner.passives.map(() => false);
         owner.passiveSignatureSpent[i] = true;
       }
-      owner.passiveCooldowns[i] = passive.cooldown;
+      owner.passiveCooldowns[i] = ctx?.options.elapsedTime !== undefined
+        ? ctx.options.elapsedTime + passive.cooldown * 10 : passive.cooldown;
       fired++;
       emit(
         `${owner.name} reacts: ${passive.name} answers ${target.name}.`,
