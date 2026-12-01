@@ -451,6 +451,14 @@ const names: Record<string, string> = {
 };
 const clone = <T>(value: T): T => structuredClone(value);
 const standing = (units: Unit[]) => units.filter((u) => u.hp > 0);
+/** Advance the same draw count while branching on rule odds, never the seeded value. */
+function categorical(s: Run, probabilities: readonly number[], choose: NonNullable<ActOptions["choose"]>): number {
+  const index = choose(probabilities);
+  if (!Number.isInteger(index) || index < 0 || index >= probabilities.length || probabilities[index] <= 0)
+    throw new Error("Invalid categorical branch.");
+  s.rng = (Math.imul(1664525, s.rng) + 1013904223) >>> 0;
+  return index;
+}
 function random(s: Run) {
   s.rng = (Math.imul(1664525, s.rng) + 1013904223) >>> 0;
   return s.rng / 4294967296;
@@ -962,7 +970,9 @@ function applyStatus(
       group: e.group,
     });
   const chance = LIKELIHOOD_PERCENT[e.likelihood];
-  if (!(chance >= 100 || random(s) * 100 < chance)) {
+  if (!(chance >= 100 || (ctx?.options.choose
+    ? categorical(s, [chance / 100, 1 - chance / 100], ctx.options.choose) === 0
+    : random(s) * 100 < chance))) {
     // Binding keeps the pass 1 "missed" word; every other status reads as resisted.
     if (binding)
       emit(`${u.name}'s ${m.name} fails to take hold on ${target.name}.`, {
@@ -1274,9 +1284,17 @@ function breakCharge(u: Unit, acted: boolean, ctx?: ActContext) {
   u.recovery = INTERRUPTED_CHARGE_RECOVERY_OPPORTUNITIES + (acted ? 0 : 1);
 }
 /** Local one-act corrections. Every option is off for classic's round wrapper. */
+export type EffectObservation = {
+  actorId: string; targetId: string; move: Move; effect: MoveEffect;
+  applied: boolean; reason?: string; descriptor?: Condition;
+};
 export type ActOptions = {
   /** C01: old conditions remain effective until this act and its replies close. */
   expiryAtClose?: boolean;
+  /** Exact local projection can supply a categorical choice without inspecting RNG. */
+  choose?: (probabilities: readonly number[]) => number;
+  /** Optional passive observation of the shared effect transition. */
+  onEffect?: (observation: EffectObservation) => void;
   /** C03: finite sustained conditions persist while their source stands. */
   liveSourceSustain?: boolean;
   /** C07: triggered signature passives spend a separate encounter budget. */
@@ -1338,7 +1356,8 @@ export function finishActWindow(s: Run, window: ActWindow, order: Order | null, 
   closeAct(s, u, emit, ctx);
   cleanupSources(s, emit, ctx);
   pruneCharges(s, ctx);
-  ctx.options = { ...options, openWindows: undefined };
+  const { choose: _choose, onEffect: _onEffect, ...stored } = options;
+  ctx.options = { ...stored, openWindows: undefined };
   return frames;
 }
 
@@ -1511,7 +1530,9 @@ function executeAct(s: Run, u: Unit, q: Order, acted: Set<string>, emit: Emit, c
         // Disoriented: the aimed order goes to a uniformly drawn standing legal
         // target from the run rng, announced as a stumble (contract decision 31).
         const pool = targets.filter((t) => open.has(t.id));
-        target = pool[Math.floor(random(s) * pool.length)];
+        target = pool[ctx.options.choose
+          ? categorical(s, pool.map(() => 1 / pool.length), ctx.options.choose)
+          : Math.floor(random(s) * pool.length)];
         emit(
           `${u.name} is disoriented: ${m.name} stumbles toward ${target.name} (${target.id}).`,
           {
@@ -1792,6 +1813,15 @@ function apply(
       ? [target, ...around]
       : [target];
 
+  const observe = (e: MoveEffect, victim: Unit, applied: boolean, reason?: string) => {
+    if (!ctx?.options.onEffect) return;
+    const descriptor = e.status && applied ? victim.conditions.find(c => c.status === e.status) : undefined;
+    ctx.options.onEffect({ actorId: u.id, targetId: victim.id, move: structuredClone(m), effect: structuredClone(e), applied,
+      ...(reason ? { reason } : {}), ...(descriptor ? { descriptor: structuredClone(descriptor) } : {}) });
+  };
+  for (const e of m.effects.filter(e => !supported.includes(e)))
+    for (const victim of recipientsOf(e)) observe(e, victim, false, e.support === "unsupported" ? e.reason ?? "No effect here." : "Hostile effect withheld in an ally aim lane.");
+
   // Harm and displacement, per recipient.
   const strike = (victim: Unit, reach: Reach) => {
     const landing = supported.filter(
@@ -1812,6 +1842,8 @@ function apply(
         protectionDegree(victim, harmScope(e, element)) === "immune";
       if (e.support === "harm" && damage > 0 && !immune) succeeded.add(e.key);
       if (e.support === "displace" && !displaceImmune) succeeded.add(e.key);
+      observe(e, victim, e.support === "harm" ? damage > 0 && !immune : !displaceImmune, e.support === "displace" && displaceImmune ? "Displacement immunity."
+        : e.support === "harm" && immune ? "Harm immunity." : e.support === "harm" && damage === 0 ? "Harm rounds to zero after defenses." : undefined);
     }
     if (m.fallback && reach === "target")
       u.hp = Math.max(0, u.hp - DESPERATE_STRIKE_RECOIL);
@@ -1884,6 +1916,7 @@ function apply(
     if (e.support === "harm" || e.support === "displace") return;
     if (e.requires && !succeeded.has(e.requires)) {
       // A drain's restore needs harm actually dealt (contract decision 34).
+      for (const victim of recipientsOf(e)) observe(e, victim, false, `Prerequisite ${e.requires} did not succeed on any recipient.`);
       withhold(
         e,
         u,
@@ -1893,10 +1926,11 @@ function apply(
       return;
     }
     for (const victim of recipientsOf(e)) {
-      if (victim.hp <= 0) continue;
+      if (victim.hp <= 0) { observe(e, victim, false, "Recipient has fallen."); continue; }
       // Beneficial effects never reach an opposing unit (contract decision 35). A
       // reaction aimed at an ally by its trigger is on the owner's side, so it passes.
       if (beneficial(e) && victim.enemy !== u.enemy) {
+        observe(e, victim, false, "Beneficial effect withheld from a foe.");
         withhold(
           e,
           victim,
@@ -1914,7 +1948,10 @@ function apply(
       if (e.support === "bind" || e.support === "status") {
         // Binding writes the pass 1 counter through its condition, so the accepted Snare
         // rule is unchanged while the badge can name the status (contract decision 11).
-        if (applyStatus(s, u, m, victim, e, acted, emit, ctx)) {
+        let lastReason: string | undefined;
+        const landed = applyStatus(s, u, m, victim, e, acted, (text, event) => { lastReason = text; emit(text, event); }, ctx);
+        observe(e, victim, landed, landed ? undefined : lastReason ?? "Status did not apply.");
+        if (landed) {
           succeeded.add(e.key);
           // A helpful status is not an affliction: only a hostile one can provoke a
           // contact reaction.
@@ -1923,9 +1960,11 @@ function apply(
       } else if (e.support === "remove") {
         if (e.methods?.length) applyRemove(u, m, victim, e.methods, emit);
         succeeded.add(e.key);
+        observe(e, victim, true, "Finite matching conditions cleared; an empty removal still satisfies prerequisites.");
       } else if (e.support === "protect") {
         victim.ward = true;
         succeeded.add(e.key);
+        observe(e, victim, true);
         emit(
           victim.id === u.id
             ? `${u.name} activates ${m.name}: incoming damage halved until its next opportunity.`
@@ -1936,6 +1975,7 @@ function apply(
         const amount = Math.min(victim.max - victim.hp, restorePreview(u, e));
         victim.hp += amount;
         succeeded.add(e.key);
+        observe(e, victim, true, amount === 0 ? "No missing HP to restore." : undefined);
         emit(
           victim.id === u.id
             ? `${u.name} uses ${m.name}: recovers ${amount} HP.`

@@ -15,6 +15,7 @@
     "./dungeon": "./src/dungeon/index.ts",
     "./dungeon/value": "./src/dungeon/value.ts",
     "./dungeon/blend": "./src/dungeon/blend.ts",
+    "./dungeon/blend-preview": "./src/dungeon/blend-preview.ts",
     "./dungeon/pillars": "./src/dungeon/pillars/index.ts",
     "./samples": "./src/samples/index.ts",
     "./arcade": "./src/arcade/index.ts",
