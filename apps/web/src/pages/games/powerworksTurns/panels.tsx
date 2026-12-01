@@ -1,4 +1,5 @@
 import React from "react";
+import { Button } from "@/components/ui/button";
 import { Link } from "react-router";
 import { ArrowLeft, ArrowRight, Cross, Heart, HeartCrack, LogOut, Timer, Trophy } from "lucide-react";
 import { Portrait } from "../powerworksVisuals";
@@ -229,18 +230,22 @@ export function EndPanel({
   summary,
   squad,
   onPlayAgain,
+  onOpenRecord,
+  inert = false,
 }: {
   ending: Ending;
   summary: RunSummary;
   squad: SquadView[];
   onPlayAgain: () => void;
+  onOpenRecord: () => void;
+  inert?: boolean;
 }) {
   const { kind, title, text } = ending;
   const Mark = END_MARK[kind];
   // Victory shows the whole squad, the fallen marked Down: nobody is left out of the ending.
   const shown = squad;
   return (
-    <div className="pwt-overlay">
+    <div className="pwt-overlay" inert={inert}>
       <div className={`pwt-panel pwt-end ${kind}`} role="dialog" aria-label="Expedition report">
         <p className={`eyebrow ${kind === "won" ? "" : "quiet"}`}>Expedition report</p>
         <h2>
@@ -273,6 +278,9 @@ export function EndPanel({
           <button type="button" className="pwt-primary" onClick={onPlayAgain} autoFocus>
             Play again <ArrowRight />
           </button>
+          <Button type="button" variant="secondary" onClick={onOpenRecord}>
+            Record
+          </Button>
           <Link to="/" className="pwt-secondary pwt-linkbtn">
             <ArrowLeft /> Back to Xalians
           </Link>
@@ -311,7 +319,7 @@ export function RecordPanel({
   groups.reverse();
   return (
     <div className="pwt-overlay" onClick={onClose}>
-      <div className="pwt-panel" onClick={(e) => e.stopPropagation()}>
+      <div className="pwt-panel" role="dialog" aria-label="Record" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <p className="eyebrow">Record</p>
         <h2>What happened</h2>
         <div className="pwt-record-list">
