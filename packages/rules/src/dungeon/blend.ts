@@ -41,7 +41,9 @@ export type BlendCommand =
   | { kind: "act"; opportunity: number; order: Order | null }
   | { kind: "continue" | "retreat" }
   | { kind: "revive"; id: string };
-export type BlendFrame = Frame & { time: number; originalTargetId?: string };
+export type BlendRoll = { actorId: string; targetId: string; status: string; roll: number; chance: number; applied: boolean };
+export type BlendRail = { slots: BlendSlot[]; orders: BlendRun['orders']; tieCursor: number };
+export type BlendFrame = Frame & { time: number; originalTargetId?: string; roll?: BlendRoll; rail?: BlendRail };
 export type BlendResult = { state: BlendRun; frames: BlendFrame[] };
 export type BlendPolicy = (state: Readonly<BlendRun>) => Order | null;
 const units = (s: Run) => [...s.team, ...s.enemies];
@@ -153,7 +155,43 @@ type ProjectionControl = {
   remaining?: Set<string>;
   acts?: DeclaredAct[];
 };
+// Playback observation is local to a command, never stored in a run or used by previews.
+const observations = new WeakMap<BlendRun, { pending?: { roll: number; chance: number }; rolls: BlendRoll[] }>();
+function observedRail(s: BlendRun, frame?: Frame): BlendRail {
+  const roster = frame ? [...frame.team, ...frame.enemies] : units(s);
+  const slots = s.slots.flatMap(slot => {
+    const u = roster.find(u => u.id === slot.actorId);
+    if (!u || u.hp <= 0) return [];
+    const interval = blendInterval(u);
+    return [{ actorId: u.id, due: s.time + Math.max(0, slot.due - s.time) * interval / slot.interval, interval }];
+  });
+  for (const p of s.preparing) {
+    const u = roster.find(u => u.id === p.actorId);
+    if (u && u.hp > 0) slots.push({ actorId: u.id, due: p.due, interval: blendInterval(u) });
+  }
+  return { slots, orders: structuredClone(s.orders), tieCursor: s.tieCursor };
+}
+const observedOptions = (s: BlendRun): Partial<ActOptions> => {
+  const observer = observations.get(s);
+  if (!observer) return {};
+  return {
+    choose: probabilities => {
+      const roll = ((Math.imul(s.rng, 1664525) + 1013904223) >>> 0) / 4294967296;
+      observer.pending = { roll: roll * 100, chance: probabilities[0] * 100 };
+      let remaining = roll;
+      for (let i = 0; i < probabilities.length; i++) if ((remaining -= probabilities[i]) < 0) return i;
+      return probabilities.length - 1;
+    },
+    onEffect: e => {
+      const pending = observer.pending;
+      observer.pending = undefined;
+      if (e.effect.type === 'status' && e.effect.status && pending && pending.chance === ({ consistent: 100, likely: 75, occasional: 40 }[e.effect.likelihood]))
+        observer.rolls.push({ actorId: e.actorId, targetId: e.targetId, status: e.effect.status, ...pending, applied: e.applied });
+    },
+  };
+};
 const options = (s: BlendRun, projection?: ProjectionControl): ActOptions => ({
+  ...observedOptions(s),
   ...(projection ? { choose: projection.choose, ...(projection.effects ? { onEffect: (e: EffectObservation) => projection.effects!.push(e) } : {}) } : {}),
   expiryAtClose: true, liveSourceSustain: true, passiveSignatures: true, canceledRelease: true,
   recoveryAtOpen: true, elapsedTime: s.time,
@@ -161,7 +199,11 @@ const options = (s: BlendRun, projection?: ProjectionControl): ActOptions => ({
 });
 function append(s: BlendRun, frames: BlendFrame[], next: Frame[]) {
   for (const frame of next) {
-    frames.push({ ...frame, time: s.time });
+    const observer = observations.get(s), event = frame.event;
+    const at = event?.status && ['status', 'bind', 'resisted', 'missed'].includes(event.kind)
+      ? observer?.rolls.findIndex(r => r.actorId === event.actorId && r.targetId === event.targetId && r.status === event.status) ?? -1 : -1;
+    const roll = at >= 0 ? observer!.rolls.splice(at, 1)[0] : undefined;
+    frames.push({ ...frame, time: s.time, ...(roll ? { roll } : {}), ...(observer ? { rail: observedRail(s, frame) } : {}) });
     if (frame.event) {
       s.trace.push({ ...frame.event, time: s.time, room: s.room });
       if (frame.event.kind === "charge") s.stats.charges.started++;
@@ -226,6 +268,7 @@ export type DeclaredAct = { actorId: string; before: BlendRun; after: BlendRun; 
 function finish(s: BlendRun, p: Preparation, frames: BlendFrame[], projection?: ProjectionControl) {
   const before = projection?.acts ? structuredClone(s) : undefined, start = frames.length, effectStart = projection?.effects?.length ?? 0;
   finishCore(s, p, frames, projection);
+  if (observations.has(s) && frames.length > start) frames[frames.length - 1].rail = observedRail(s);
   if (before) projection!.acts!.push({ actorId: p.actorId, before, after: structuredClone(s), frames: frames.slice(start), effects: projection?.effects?.slice(effectStart) ?? [] });
 }
 function finishCore(s: BlendRun, p: Preparation, frames: BlendFrame[], projection?: ProjectionControl) {
@@ -400,8 +443,17 @@ export function resolveBlendIntents(previous: BlendRun, choose: NonNullable<ActO
   return { state: s, frames, acts, effects, ...(projection.boundary ? { boundary: projection.boundary } : {}) };
 }
 
-export function blendCommand(previous: BlendRun, action: BlendCommand): BlendResult {
+function commandResult(state: BlendRun, frames: BlendFrame[]): BlendResult {
+  for (const window of [...state.preparing.map(p => p.window), ...(state.active ? [state.active.window] : [])]) {
+    const { choose: _choose, onEffect: _onEffect, ...stored } = window.context.options;
+    window.context.options = stored;
+  }
+  observations.delete(state);
+  return { state, frames };
+}
+export function blendCommand(previous: BlendRun, action: BlendCommand, observeRolls = false): BlendResult {
   const s = structuredClone(previous), frames: BlendFrame[] = [];
+  if (observeRolls) observations.set(s, { rolls: [] });
   if (action.kind === "act") {
     if (s.phase !== "planning" || !s.active || action.opportunity !== s.active.opportunity)
       throw new Error("Stale or unavailable blend opportunity.");
@@ -412,18 +464,19 @@ export function blendCommand(previous: BlendRun, action: BlendCommand): BlendRes
     s.active = null; s.preparing.push(p);
     if (!order) s.trace.push({ kind: "pass", actorId: u.id, time: s.time, room: s.room });
     pump(s, frames);
-    return { state: s, frames };
+    return commandResult(s, frames);
   }
   if (s.phase !== "camp") throw new Error("Blend camp action outside camp.");
   const battle = command(s, action.kind === "continue" ? { kind: "advance" } : action as { kind: "revive"; id: string } | { kind: "retreat" });
-  if (action.kind !== "continue") return { state: Object.assign(s, battle), frames };
+  if (action.kind !== "continue") return commandResult(Object.assign(s, battle), frames);
   const next = seatBlendEncounter(battle);
   next.stats = s.stats;
   next.stats.encounters.push({ room: next.room, opportunities: {} });
   next.trace = s.trace;
   next.nextOpportunity = s.nextOpportunity;
+  if (observeRolls) observations.set(next, { rolls: [] });
   pump(next, frames);
-  return { state: next, frames };
+  return commandResult(next, frames);
 }
 
 /** A diagnostic greedy policy, not a preview or a balance target. */
