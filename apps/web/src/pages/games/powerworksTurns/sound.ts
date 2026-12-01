@@ -2,7 +2,7 @@ import type { SoundEvent } from "@/lib/sfx/powerworksSound";
 import type { Beat } from "./view";
 import type { BeatPhase } from "./playback";
 
-/** Translate only events turn mode actually emits. The shared synth also serves the blend. */
+/** Translate only events turn mode actually emits. The shared sound module also serves the blend. */
 export function beatSounds(beats: Beat[], phase: BeatPhase = "impact"): SoundEvent[] {
   return beats.flatMap((beat): SoundEvent[] => {
     const e = beat.event;
