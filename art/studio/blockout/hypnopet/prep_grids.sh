@@ -179,3 +179,40 @@ python art/studio/recon/sheet_depth.py refine --config art/studio/blockout/hypno
 
 # 10f (sculpt-175): add-only fill of the narrow chin valley.
 python art/studio/recon/sheet_depth.py refine --config art/studio/blockout/hypnopet/warps/depth1-175.json --out $R/grid-skin-10f
+
+# 11a (depth2, sculpt-185): intersect calibrated front and side reliefs inside a soft muzzle volume.
+# The side probe uses positive x as half-width. Side sheet columns increase with world y.
+python art/studio/runner.py blender --log depth2-side-probe art/studio/recon/sheet_depth.py -- probe \
+    --view side --blend $B/sculpt-152/build/blockout.blend --out $B/codex-runs/depth2/side-probe.npz
+python art/studio/recon/two_view_depth.py --config art/studio/blockout/hypnopet/warps/depth2-185.json \
+    --out $R/grid-skin-11a
+
+# 11b-11f (sculpt-186 through190): local registration, complete-solid distances and a kept175 base.
+# Rejected trials remain reproducible through the source snapshots in the depth2 run directory.
+for pair in 186:b 187:c 188:d 189:e 190:f; do
+    N=${pair%:*}; SUFFIX=${pair#*:}
+    python art/studio/recon/two_view_depth.py --config art/studio/blockout/hypnopet/warps/depth2-$N.json \
+        --out $R/grid-skin-11$SUFFIX
+done
+
+# 11g (sculpt-191): orchestrator method change. Keep175 and add only tapered missing profile nose material.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth2-191.json \
+    --out $R/grid-skin-11g
+
+# 11h-11j (sculpt-192 through194): excess-beak trim, curved nose difference, complete fitted nose volume.
+for pair in 192:h 193:i 194:j; do
+    N=${pair%:*}; SUFFIX=${pair#*:}
+    python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth2-$N.json \
+        --out $R/grid-skin-11$SUFFIX
+done
+
+# 11k-11m (sculpt-195 through197): preserve194 nose, fit the open mouth/lip, then merge the redundant chin rim.
+for pair in 195:k 196:l 197:m; do
+    N=${pair%:*}; SUFFIX=${pair#*:}
+    python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth2-$N.json \
+        --out $R/grid-skin-11$SUFFIX
+done
+
+# 11n (sculpt-198): a tapered chin cap and local side/jaw smoothing, keeping nose, pads and lip edges.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth2-198.json \
+    --out $R/grid-skin-11n

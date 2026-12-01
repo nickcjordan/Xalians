@@ -54,15 +54,17 @@ def probe(args):
     bpy.ops.wm.open_mainfile(filepath=str(args.blend))
     obj = bpy.data.objects['skin']
     bvh = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
-    x = np.arange(-0.105, 0.1051, args.step)
+    side = getattr(args, 'view', 'front') == 'side'
+    x = np.arange(-0.31, -0.0899, args.step) if side else np.arange(-0.105, 0.1051, args.step)
     z = np.arange(0.295, 0.5351, args.step)
     surface = np.full((len(x), len(z)), np.nan, np.float32)
     normals = np.zeros((*surface.shape, 3), np.float32)
     for i, xx in enumerate(x):
         for j, zz in enumerate(z):
-            p, n, _, _ = bvh.ray_cast(Vector((xx, -0.45, zz)), Vector((0, 1, 0)), 0.5)
+            start, direction = ((.40, xx, zz), (-1, 0, 0)) if side else ((xx, -.45, zz), (0, 1, 0))
+            p, n, _, _ = bvh.ray_cast(Vector(start), Vector(direction), 0.5)
             if p is not None:
-                surface[i, j] = p.y
+                surface[i, j] = p.x if side else p.y
                 normals[i, j] = n
     np.savez_compressed(args.out, x=x, z=z, y=surface, normals=normals)
     print('probed', surface.shape, 'to', args.out)
@@ -285,6 +287,7 @@ def main():
     p.add_argument('--blend', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--step', type=float, default=0.001)
+    p.add_argument('--view', choices=['front', 'side'], default='front')
     p = sub.add_parser('calibrate')
     for key in ('probe', 'depth', 'scale', 'out'):
         p.add_argument('--'+key, type=Path, required=True)

@@ -1,0 +1,131 @@
+{
+  "sourceGrid": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-11l",
+  "baseCache": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\base-field-1500.npz",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "sideRender": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\board\\s196-head\\clay\\sculpt-196\\head-side-left.png",
+  "cameras": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\board\\cameras.json",
+  "diagnostic": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth2\\profile-fields-197.npz",
+  "patches": [
+    {
+      "op": "cut",
+      "shape": "part",
+      "part": "chin",
+      "params": {
+        "center": [
+          0,
+          -0.258,
+          0.329
+        ],
+        "radii": [
+          0.053,
+          0.036,
+          0.014
+        ],
+        "exponent": 2
+      },
+      "blendM": 0.002
+    },
+    {
+      "op": "add",
+      "shape": "part",
+      "part": "chin",
+      "params": {
+        "center": [
+          0,
+          -0.226,
+          0.334
+        ],
+        "radii": [
+          0.042,
+          0.025,
+          0.013
+        ],
+        "exponent": 2
+      },
+      "blendM": 0.006
+    },
+    {
+      "op": "add",
+      "shape": "part",
+      "part": "mouth",
+      "kind": "sweep",
+      "params": {
+        "points": [
+          {
+            "p": [
+              -0.038,
+              -0.224,
+              0.378
+            ],
+            "r": 0.002
+          },
+          {
+            "p": [
+              -0.032,
+              -0.234,
+              0.362
+            ],
+            "r": 0.003
+          },
+          {
+            "p": [
+              -0.024,
+              -0.242,
+              0.35
+            ],
+            "r": 0.0035
+          },
+          {
+            "p": [
+              -0.014,
+              -0.247,
+              0.344
+            ],
+            "r": 0.0038
+          },
+          {
+            "p": [
+              0,
+              -0.25,
+              0.342
+            ],
+            "r": 0.0042
+          },
+          {
+            "p": [
+              0.014,
+              -0.247,
+              0.344
+            ],
+            "r": 0.0038
+          },
+          {
+            "p": [
+              0.024,
+              -0.242,
+              0.35
+            ],
+            "r": 0.0035
+          },
+          {
+            "p": [
+              0.032,
+              -0.234,
+              0.362
+            ],
+            "r": 0.003
+          },
+          {
+            "p": [
+              0.038,
+              -0.224,
+              0.378
+            ],
+            "r": 0.002
+          }
+        ]
+      },
+      "blendM": 0
+    }
+  ]
+}

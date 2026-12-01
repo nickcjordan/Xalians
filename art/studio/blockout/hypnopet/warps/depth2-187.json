@@ -1,0 +1,38 @@
+{
+  "baseSpec": "C:/dev/art-data/studio/blockout/hypnopet/sculpt-152/spec.json",
+  "baseCache": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/base-field-1500.npz",
+  "frontFit": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/front-fit-height.json",
+  "sideProbe": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth2/side-probe.npz",
+  "sideFit": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth2/side-fit.json",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "frontDepth": "C:/dev/art-data/studio/blockout/hypnopet/targets/depth/depth-front.npy",
+  "sideDepth": "C:/dev/art-data/studio/blockout/hypnopet/targets/depth/depth-side.npy",
+  "sideZModel": [
+    0.294,
+    0.333,
+    0.347,
+    0.375,
+    0.395,
+    0.41,
+    0.435
+  ],
+  "sideZSheet": [
+    0.265,
+    0.305,
+    0.322,
+    0.355,
+    0.385,
+    0.41,
+    0.435
+  ],
+  "silhouetteWidth": 0.02,
+  "alignFrontProfile": false,
+  "separableMask": true,
+  "impulseFilter": true,
+  "diagnostic": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth2/fields-187.npz",
+  "frontForward": 0.01,
+  "sideMouth": true,
+  "redistance": true,
+  "backStart": -0.195,
+  "backFade": 0.02
+}

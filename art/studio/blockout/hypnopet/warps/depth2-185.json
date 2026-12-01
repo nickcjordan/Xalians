@@ -1,0 +1,10 @@
+{
+  "baseSpec": "C:/dev/art-data/studio/blockout/hypnopet/sculpt-152/spec.json",
+  "baseCache": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/base-field-1500.npz",
+  "frontFit": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/front-fit-height.json",
+  "sideProbe": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/side-probe.npz",
+  "sideFit": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth2/side-fit.json",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "frontDepth": "C:/dev/art-data/studio/blockout/hypnopet/targets/depth/depth-front.npy",
+  "sideDepth": "C:/dev/art-data/studio/blockout/hypnopet/targets/depth/depth-side.npy"
+}

@@ -1,0 +1,41 @@
+{
+  "sourceGrid": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-11j",
+  "baseCache": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\base-field-1500.npz",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "sideRender": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\board\\s194-head\\clay\\sculpt-194\\head-side-left.png",
+  "cameras": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\board\\cameras.json",
+  "diagnostic": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth2\\profile-fields-195.npz",
+  "patches": [
+    {
+      "op": "cut",
+      "zRange": [
+        0.328,
+        0.364
+      ],
+      "yRange": [
+        -0.29,
+        -0.228
+      ],
+      "widthZ": [
+        0.325,
+        0.335,
+        0.345,
+        0.355,
+        0.365
+      ],
+      "halfWidth": [
+        0.022,
+        0.04,
+        0.055,
+        0.05,
+        0.035
+      ],
+      "roundM": 0.004,
+      "blendM": 0.0025,
+      "blurM": 0.0015,
+      "overlap": 0.001,
+      "protectX": 0.018,
+      "protectFade": 0.01
+    }
+  ]
+}
