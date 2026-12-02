@@ -58,6 +58,34 @@ if mat.name not in skin.data.materials:
 index = skin.data.materials.find(mat.name)
 for poly, chosen in zip(skin.data.polygons, transition):
     poly.material_index = index if chosen else 0
+if config.get('noseReview'):
+    from recon.nose_material import nose_weights
+    nose = next(p for p in source['parts'] if p['part'] == 'nose'
+                and p.get('op') == 'add-after' and p['kind'] == 'grid')
+    vertex_points = np.array([v.co[:] for v in mesh.vertices])
+    nose_weight = nose_weights(vertex_points, nose)
+    attribute = mesh.attributes.get('_nose_mask') or mesh.attributes.new('_nose_mask', 'FLOAT', 'POINT')
+    attribute.data.foreach_set('value', nose_weight)
+    nose_mat = bpy.data.materials.new('nose review')
+    nose_mat.use_nodes = True
+    shader = next(n for n in nose_mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    shader.inputs['Roughness'].default_value = config['noseReview'].get('roughness', .5)
+    pigment = nose_mat.node_tree.nodes.new('ShaderNodeAttribute')
+    pigment.attribute_name = '_nose_mask'
+    nose_mix = nose_mat.node_tree.nodes.new('ShaderNodeMixRGB')
+    nose_mix.inputs[1].default_value = (*clay['color'], 1.)
+    nose_mix.inputs[2].default_value = (*config['noseReview']['color'], 1.)
+    nose_mat.node_tree.links.new(pigment.outputs['Fac'], nose_mix.inputs[0])
+    nose_mat.node_tree.links.new(nose_mix.outputs['Color'], shader.inputs['Base Color'])
+    mesh.materials.append(nose_mat)
+    nose_index = len(mesh.materials)-1
+    nose_faces = np.maximum.reduceat(nose_weight[vertices], starts) > 1e-6
+    for poly, chosen in zip(mesh.polygons, nose_faces):
+        if chosen:
+            poly.material_index = nose_index
+    (args.build/'nose-material.json').write_text(json.dumps({
+        'faces': int(nose_faces.sum()), 'color': config['noseReview']['color'],
+        'geometryChanged': False, 'sourcePart': nose}, indent=2))
 bpy.ops.wm.save_as_mainfile(filepath=str((args.build/'blockout.blend').resolve()))
 for old, new in [('part_id', '_part_id'), ('part_weight', '_part_weight')]:
     attribute = skin.data.attributes.get(old)

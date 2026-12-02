@@ -1,0 +1,362 @@
+{
+  "materialSource": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close1-268-source.json",
+  "partEdits": [
+    {
+      "index": 28,
+      "part": {
+        "part": "chin",
+        "kind": "mass",
+        "op": "add",
+        "blend": 0.014,
+        "params": {
+          "center": [
+            0,
+            -0.21200084691586762,
+            0.3419999916290009
+          ],
+          "radii": [
+            0.031,
+            0.01500104704364349,
+            0.010000002177294121
+          ],
+          "exponent": 2.0,
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "index": 31,
+      "part": {
+        "part": "chin",
+        "kind": "sweep",
+        "op": "add-after",
+        "blend": 0.006,
+        "params": {
+          "points": [
+            [
+              -0.044368029747083156,
+              -0.20099999999999998,
+              0.38345065738927697,
+              0.0035,
+              4.0
+            ],
+            [
+              -0.034368029747083154,
+              -0.21799143613201946,
+              0.37445065738927696,
+              0.0035,
+              4.0
+            ],
+            [
+              -0.027494423797666524,
+              -0.22446698438271953,
+              0.35361897358972877,
+              0.0035,
+              4.0
+            ],
+            [
+              -0.016496654278599913,
+              -0.230126192998796,
+              0.34161897358972876,
+              0.0035,
+              4.0
+            ],
+            [
+              0,
+              -0.232126192998796,
+              0.33661897358972875,
+              0.0035,
+              4.0
+            ],
+            [
+              0.016496654278599913,
+              -0.230126192998796,
+              0.34161897358972876,
+              0.0035,
+              4.0
+            ],
+            [
+              0.027494423797666524,
+              -0.22446698438271953,
+              0.35361897358972877,
+              0.0035,
+              4.0
+            ],
+            [
+              0.034368029747083154,
+              -0.21799143613201946,
+              0.37445065738927696,
+              0.0035,
+              4.0
+            ],
+            [
+              0.044368029747083156,
+              -0.20099999999999998,
+              0.38345065738927697,
+              0.0035,
+              4.0
+            ]
+          ],
+          "samples": 6,
+          "up": [
+            0,
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "index": 32,
+      "part": {
+        "part": "chin",
+        "kind": "sweep",
+        "op": "add-after",
+        "mirror": "x",
+        "blend": 0.006,
+        "params": {
+          "points": [
+            [
+              0,
+              -0.244126192998796,
+              0.34161897358972876,
+              0.0038
+            ],
+            [
+              0.016496654278599913,
+              -0.242126192998796,
+              0.34661897358972876,
+              0.0038
+            ],
+            [
+              0.027494423797666524,
+              -0.2377739188051999,
+              0.3586189735897288,
+              0.0038
+            ],
+            [
+              0.034368029747083154,
+              -0.23,
+              0.37945065738927697,
+              0.0038
+            ],
+            [
+              0.044368029747083156,
+              -0.213,
+              0.388450657389277,
+              0.0038
+            ]
+          ],
+          "samples": 4
+        }
+      }
+    },
+    {
+      "index": 33,
+      "part": {
+        "part": "tongue",
+        "kind": "mass",
+        "op": "add-after",
+        "blend": 0.006,
+        "params": {
+          "center": [
+            0,
+            -0.22899999999999998,
+            0.356
+          ],
+          "radii": [
+            0.0185,
+            0.022,
+            0.008
+          ],
+          "exponent": 2.0,
+          "rotation": [
+            40.0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "index": 34,
+      "part": {
+        "part": "tongue",
+        "kind": "mass",
+        "op": "add-after",
+        "blend": 0.008,
+        "params": {
+          "center": [
+            0,
+            -0.21599999999999997,
+            0.34161897358972876
+          ],
+          "radii": [
+            0.015,
+            0.019,
+            0.009
+          ],
+          "exponent": 2.0,
+          "rotation": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "index": 35,
+      "part": {
+        "part": "tongue",
+        "kind": "mass",
+        "op": "carve-after",
+        "blend": 0.001,
+        "params": {
+          "center": [
+            0,
+            -0.239,
+            0.362
+          ],
+          "radii": [
+            0.0012,
+            0.014,
+            0.002
+          ],
+          "exponent": 2.0,
+          "rotation": [
+            40.0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "index": 36,
+      "part": {
+        "part": "nose",
+        "kind": "grid",
+        "op": "add-after",
+        "blend": 0.002,
+        "params": {
+          "file": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close2-278-nose-36.npz",
+          "sha256": "fc092ac93b667a328d6f4dc6cb143fc43cebea50cc4570935cc093de5ab1da36",
+          "clip": {
+            "center": [
+              -6.249999999999659e-05,
+              -0.26521249999999996,
+              0.39925625
+            ],
+            "radii": [
+              0.072875,
+              0.05157499999999998,
+              0.04151250000000001
+            ],
+            "blend": 0.0
+          }
+        }
+      }
+    },
+    {
+      "index": 37,
+      "part": {
+        "part": "nose",
+        "kind": "mass",
+        "op": "carve-after",
+        "mirror": "x",
+        "blend": 0.0006,
+        "params": {
+          "center": [
+            0.010881,
+            -0.27663785160885584,
+            0.39680000000000004
+          ],
+          "radii": [
+            0.0022,
+            0.0026,
+            0.0015
+          ]
+        }
+      }
+    }
+  ],
+  "assemblySource": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close2-278-source.json",
+  "snout": {
+    "sourceSpec": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close2-278-source.json",
+    "recession": 0.014,
+    "widths": [
+      0.026,
+      0.052,
+      0.105
+    ],
+    "heights": [
+      0.318,
+      0.348,
+      0.39,
+      0.449
+    ],
+    "depths": [
+      -0.325,
+      -0.29,
+      -0.23,
+      -0.14
+    ],
+    "protectEyes": true,
+    "eyeFade": 0.8,
+    "oralColor": [
+      0.008,
+      0.006,
+      0.005
+    ],
+    "grids": {
+      "add": {
+        "file": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close2-278-add.npz",
+        "sha256": "e1e5680687c4080daf950c978f079c909210e1760d1f6a39c9216e9caba93ed6",
+        "clip": {
+          "center": [
+            0,
+            -0.235,
+            0.3765
+          ],
+          "radii": [
+            0.2,
+            0.22,
+            0.2
+          ],
+          "blend": 0.0
+        }
+      },
+      "cut": {
+        "file": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close2-278-cut.npz",
+        "sha256": "9132003e9d37c5b26dd7d665213b48207f621ff5ede3c48360bee1b9e516fa3d",
+        "clip": {
+          "center": [
+            0,
+            -0.235,
+            0.3765
+          ],
+          "radii": [
+            0.2,
+            0.22,
+            0.2
+          ],
+          "blend": 0.0
+        }
+      }
+    },
+    "sourceSha256": "70a0c8632e7840cdc049fd5b3e0f08bdc82c21f76cfd3fc5960c416f70ce924b",
+    "noseReview": {
+      "color": [
+        0.15,
+        0.135,
+        0.125
+      ],
+      "roughness": 0.5
+    }
+  }
+}

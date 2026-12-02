@@ -117,6 +117,9 @@ Nick on sculpt-123: "very far from being even close to ok", and on the body: the
 
 Nick on sculpt-254: "there's a balance of trying to match the clay perfectly versus understanding where the clay may not be practical and adjusting the model accordingly... I don't think we need to be trying to make the mouth open from the side because that's not practical in how an animal would actually be shaped. So I think what you've done here is great." From the side the mouth is now a natural closed mouth line; the front keeps its open U. The remaining side work is the silhouette: the nose a round button rather than a peg, the pads forward under it, the lower lip and chin tucked and rounded, and the hollow between the eye and the nose filled (run close1, from 255).
 
+- close1 (255 to 268): whole-field warps broke the pads and chin, five nose reshapes cost the front triangle, cheek fills climbed over the eyes or sealed into the mouth. Kept 268: rounded muzzle supports under the pads, narrowed so they fill the muzzle's front rather than bulging at its sides, and the side-opening carve removed (`recon/side_profile.py`). The notch under the nose is gone (z 0.355 to 0.375 from 16 to 36 mm behind the clay to within 5 mm).
+- close2 (269 to 278): the nose scaled 1.35 times and moved 12 mm back as one rigid part (`recon/fitted_transform.py`), with a darker review material for the leathery nose (`recon/nose_material.py`) in place of a crease, which was below the voxel size and made pits (275); the lower lip, supports and tongue moved back together 6 mm and the chin 4 mm (278; moving the lip alone hid the U's rim behind the tongue). Kept 278. Open: the nose top at z 0.405 to 0.410 still 17 to 20 mm ahead of the clay (its button is flatter), the chin slightly short.
+
 ## Tools added in this round
 
 - `parts/spiral.py`: `twist` (turns tighten toward the tip), `depthTip` (ridge depth growing toward the tip) and `fade` (how far below the tip the ridges fade).

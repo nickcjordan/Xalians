@@ -48,6 +48,16 @@ class SideProfileTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'source changed'):
             apply({}, config)
 
+    def test_coupled_tongue_edit_preserves_anatomical_group(self):
+        tongue = {'part': 'tongue', 'kind': 'mass', 'params': {'center': [0, -.25, .35]}}
+        self.path.write_text(json.dumps({'parts': self.source['parts']+[tongue]}))
+        moved = {'part': 'tongue', 'kind': 'mass', 'params': {'center': [0, -.244, .35]}}
+        config = {'materialSource': str(self.path), 'partEdits': [{'index': 3, 'part': moved}]}
+        self.assertEqual(fitted_source(config)['parts'][-1], moved)
+        config['partEdits'][0]['part'] = {'part': 'mouth'}
+        with self.assertRaisesRegex(ValueError, 'anatomical group'):
+            fitted_source(config)
+
     def test_closing_side_mouth_preserves_front_aperture(self):
         front = {'part': 'mouth', 'kind': 'stencil', 'op': 'carve',
                  'params': {'plane': 'xz'}}

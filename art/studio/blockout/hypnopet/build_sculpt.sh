@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../../../.."
 B=C:/dev/art-data/studio/blockout/hypnopet
 N=$1; PREV=${2:-sculpt-87}
 V=${3:-head-front,head-threequarter-left,head-side-left,side-left}
-REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,sideprofile}
+REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,sideprofile,buttonchin}
 python art/studio/blockout/hypnopet/sculpt.py --base $B/body-recon-5/spec.json --repairs $REPAIRS --out $B/sculpt-$N/spec.json >/dev/null
 python -c "import json;p='$B/sculpt-$N/spec.json';s=json.load(open(p));s['voxel']=0.0015;json.dump(s,open(p,'w'),indent=1)"
 python art/studio/runner.py blender --log sculpt-$N art/studio/blockout.py -- --spec $B/sculpt-$N/spec.json --out $B/sculpt-$N/build 2>&1 | tail -1 | cut -c1-200

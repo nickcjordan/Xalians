@@ -9,7 +9,7 @@ def fitted_source(config):
     prepared = json.loads(Path(config['materialSource']).read_text())
     for edit in config.get('partEdits', []):
         original = prepared['parts'][edit['index']]
-        if original['part'] not in ('mouth', 'chin', 'nose', 'bridge'):
+        if original['part'] not in ('mouth', 'chin', 'nose', 'bridge', 'tongue'):
             raise ValueError('Only fitted facial parts can be edited')
         if edit['part']['part'] != original['part']:
             raise ValueError('A fitted edit cannot change its anatomical group')

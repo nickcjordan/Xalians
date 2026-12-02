@@ -811,6 +811,16 @@ def sideprofile(spec):
 REPAIRS['sideprofile'] = sideprofile
 
 
+def buttonchin(spec):
+    """Close2: transform the retained nose and fit the existing lower lip and chin."""
+    from recon.side_profile import apply
+    config = Path(__file__).with_name('warps')/'close2-selected.json'
+    return apply(spec, json.loads(config.read_text()))
+
+
+REPAIRS['buttonchin'] = buttonchin
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:
