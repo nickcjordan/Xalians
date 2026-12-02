@@ -11,6 +11,9 @@ import {
 import { effectIntro } from "../../src/pages/games/powerworksBlend/view";
 import { criticSectorOne } from "../../../../packages/rules/src/dungeon/fixtures/blend-critic";
 import { greedyBlendPolicy } from "../../../../packages/rules/src/dungeon/blend";
+import criticReplay from "./critic2-replay.json";
+import criticMobileReplay from "./critic2-mobile-replay.json";
+import criticSupplementReplay from "./critic2-supplement-replay.json";
 const params = new URLSearchParams(location.search),
   mode = params.get("state") ?? "critic";
 let session = freshSession(Number(params.get("seed") ?? 1));
@@ -21,6 +24,23 @@ const act = (move: number | null, target = "M1") => {
     order: move === null ? null : { move, target },
   }).session;
 };
+if (["critic2", "critic2-mobile", "critic2-supplement"].includes(mode)) {
+  const replay =
+    mode === "critic2"
+      ? criticReplay
+      : mode === "critic2-mobile"
+      ? criticMobileReplay
+      : criticSupplementReplay;
+  session = freshSession(replay.seed);
+  for (const command of replay.commands.slice(
+    0,
+    Number(params.get("step") ?? 0)
+  ))
+    session = applyCommand(
+      session,
+      command as Parameters<typeof applyCommand>[1]
+    ).session;
+}
 if (mode === "critic") session.run = criticSectorOne();
 if (mode === "tick") {
   session.run = criticSectorOne();

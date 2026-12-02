@@ -1,0 +1,550 @@
+{
+  "seed": 1,
+  "commands": [
+    {
+      "kind": "act",
+      "opportunity": 1,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 4,
+      "order": {
+        "move": 3,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 5,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 6,
+      "order": {
+        "move": 2,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 7,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 9,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 10,
+      "order": {
+        "move": -1,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 11,
+      "order": {
+        "move": 0,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 12,
+      "order": {
+        "move": 0,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 14,
+      "order": {
+        "move": 0,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 16,
+      "order": {
+        "move": 0,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 18,
+      "order": {
+        "move": 2,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 19,
+      "order": {
+        "move": 3,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 21,
+      "order": {
+        "move": 3,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 23,
+      "order": {
+        "move": -1,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 25,
+      "order": {
+        "move": 2,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 26,
+      "order": {
+        "move": 3,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 28,
+      "order": {
+        "move": 3,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 29,
+      "order": {
+        "move": -1,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 30,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 32,
+      "order": {
+        "move": 2,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 33,
+      "order": {
+        "move": 2,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 34,
+      "order": {
+        "move": -1,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 35,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 37,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 38,
+      "order": {
+        "move": -1,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 40,
+      "order": {
+        "move": 0,
+        "target": "M4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 42,
+      "order": {
+        "move": 0,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 43,
+      "order": {
+        "move": 0,
+        "target": "M4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 44,
+      "order": {
+        "move": 0,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 46,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 47,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 48,
+      "order": {
+        "move": -1,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 49,
+      "order": {
+        "move": 1,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 51,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 52,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 53,
+      "order": {
+        "move": -1,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 55,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 57,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 59,
+      "order": {
+        "move": 0,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 61,
+      "order": {
+        "move": 0,
+        "target": "M5"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 62,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 64,
+      "order": {
+        "move": 0,
+        "target": "M5"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 65,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 67,
+      "order": {
+        "move": -1,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 68,
+      "order": {
+        "move": 1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 70,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 71,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 72,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 74,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 75,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 76,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 78,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 79,
+      "order": {
+        "move": 2,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 80,
+      "order": {
+        "move": 1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 81,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 83,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 84,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 85,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 87,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 88,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 90,
+      "order": {
+        "move": 1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 91,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 92,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 94,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 95,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 96,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    }
+  ]
+}

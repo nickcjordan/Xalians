@@ -67,12 +67,18 @@ export function frameWords(
           (e?.remaining ?? 1) === 1 ? "turn" : "turns"
         }`;
   if (e?.kind === "result") return frame.text.replace(/\bXP\b/g, "experience");
-  if (e?.kind === "outlasted") return "The facility outlasted the squad; earned practice experience is retained.";
-  if (e?.kind === "hidden") return `${named(e.targetId)} is hidden from ${source}.`;
+  if (e?.kind === "outlasted")
+    return "The facility outlasted the squad; earned practice experience is retained.";
+  if (e?.kind === "hidden")
+    return `${named(e.targetId)} is hidden from ${source}.`;
   if (e?.kind === "lapsed") return `${source} has no valid target.`;
   if (e?.kind === "displace") {
-    const old = [...before.team, ...before.enemies].find((u) => u.id === e.targetId);
-    return old?.charge != null ? `${source} breaks ${named(e.targetId)}'s charge.` : `${source} pushes back ${named(e.targetId)}.`;
+    const old = [...before.team, ...before.enemies].find(
+      (u) => u.id === e.targetId
+    );
+    return old?.charge != null
+      ? `${source} breaks ${named(e.targetId)}'s charge.`
+      : `${source} pushes back ${named(e.targetId)}.`;
   }
   if (e?.kind === "status" || e?.kind === "bind") {
     const verb = (
@@ -146,7 +152,9 @@ export function frameWords(
       : "");
   const delta = target.hp - old.hp,
     healing = e.kind === "restore" || e.group === "mending" || delta > 0;
-  const outcome = `${name(target)} ${healing ? "recovers" : "loses"} ${displayHP(Math.abs(delta))} health`;
+  const outcome = `${name(target)} ${
+    healing ? "recovers" : "loses"
+  } ${displayHP(Math.abs(delta))} health`;
   const actor = units.find((u) => u.id === e.actorId);
   return (
     (e.kind === "tick"
@@ -160,6 +168,114 @@ export const letter = (s: BlendRun, id: string) => {
   const enemy = s.enemies.findIndex((u) => u.id === id);
   return enemy >= 0 ? String.fromCharCode(65 + enemy) : "";
 };
+/** Presentation order is independent of the encounter's shuffled targeting array. */
+export function squadOrder(s: Pick<BlendRun, "team">) {
+  const order = ["Vo", "Ve", "H", "B"];
+  return [...s.team].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
+
+export function intentWords(s: BlendRun, u: Unit, data?: DeclaredForecast) {
+  const order = s.orders[u.id];
+  if (!order) return "";
+  if (order.move === -2 || u.canceledRelease) return "Release interrupted";
+  const m = moveAt(u, order.move);
+  const target = allUnits(s).find((x) => x.id === order.target);
+  const intent = data?.intents.find((i) => i.actorId === u.id);
+  const blocked =
+    intent?.outcomes.length &&
+    intent.outcomes.every((o) =>
+      o.frames.some(
+        (f) =>
+          f.event?.actorId === u.id &&
+          ["lost", "blocked", "lapsed"].includes(f.event.kind)
+      )
+    );
+  const blockCause = intent?.outcomes
+    .flatMap((o) => o.frames)
+    .find(
+      (f) =>
+        f.event?.actorId === u.id && ["lost", "blocked"].includes(f.event.kind)
+    )?.event?.status;
+  if (blocked)
+    return `${shortAct(m.name)} blocked${
+      blockCause ? ": " + shortStatus(blockCause) : ""
+    }`;
+  if (m.preparation === "prolonged" && target) {
+    const damage = damagePreview(u, m, target),
+      capped = Math.min(target.hp, damage);
+    const hit = `${displayHP(damage)} on ${target.name}${
+      capped < damage ? ` (${displayHP(capped)} HP left)` : ""
+    }`;
+    return u.charge !== null
+      ? `Release ${shortAct(m.name)} · ${hit}`
+      : `Preparing ${shortAct(m.name)} · no hit now; releases ${hit}`;
+  }
+  return "";
+}
+
+/** A reply is conditional on an aim, not a random choice between aim totals. */
+export function replyCauses(row: ResultRow, aim?: string | null) {
+  if (!row.run || !row.actorId) return [];
+  const s = row.run,
+    labels = new Set<string>();
+  for (const c of row.cells.filter(
+    (c) => c.legal && (!aim || c.target === aim)
+  )) {
+    const p = c.projection;
+    if (!p) continue;
+    const replies = replyEffects(row, p);
+    for (const key of replies) {
+      const [id, passiveKey] = key.split(":");
+      const source = allUnits(s).find((u) => u.id === id)!;
+      const passive = source.passives.find((p) => p.key === passiveKey);
+      const losses = [
+        ...new Set(
+          p.branches.flatMap((b) =>
+            b.frames.flatMap((f, i) => {
+              if (
+                f.event?.kind !== "hit" ||
+                f.event.actorId !== id ||
+                f.event.targetId !== row.recipient
+              )
+                return [];
+              const previous = i ? b.frames[i - 1] : s;
+              const before = [...previous.team, ...previous.enemies].find(
+                (u) => u.id === row.recipient
+              )!.hp;
+              const after = [...f.team, ...f.enemies].find(
+                (u) => u.id === row.recipient
+              )!.hp;
+              return [Math.max(0, before - after)];
+            })
+          )
+        ),
+      ].filter(Boolean);
+      if (!losses.length) continue;
+      const aimed =
+        letter(s, c.target) || allUnits(s).find((u) => u.id === c.target)?.name;
+      labels.add(
+        `${letter(s, id) || source.name} replies −${losses
+          .map(displayHP)
+          .join("/")} if aimed at ${aimed} (${passive?.name ?? "reply"})`
+      );
+    }
+  }
+  return [...labels];
+}
+
+export function rollWords(frame: BlendFrame) {
+  const r = frame.roll;
+  if (!r) return "";
+  const target = [...frame.team, ...frame.enemies].find(
+    (u) => u.id === r.targetId
+  );
+  const name = target?.enemy
+    ? String.fromCharCode(65 + frame.enemies.indexOf(target))
+    : target?.name;
+  return `${name}: ${shortStatus(r.status)}. Roll ${r.roll.toFixed(1)} / ${
+    r.chance
+  }%, ${r.applied ? "landed" : "resisted"}.`;
+}
 export type Cell = {
   move: number;
   target: string;
@@ -269,6 +385,17 @@ export const percent = (p: number | null) =>
   p === null ? "?" : `${Math.round(p * 100)}%`;
 export const shortStatus = (name: string) =>
   ({
+    paralyzed: "Paralyzed",
+    frozen: "Frozen",
+    pinned: "Pinned",
+    buried: "Buried",
+    shielded: "Shield",
+    reinforced: "Reinforced",
+    focused: "Focus",
+    poisoned: "Poison",
+    burning: "Burning",
+    overheated: "Overheating",
+    chilled: "Chill",
     frightened: "Fear",
     slowed: "Slow",
     stunned: "Stun",
@@ -293,6 +420,10 @@ export const shortAct = (name: string) =>
   }[name] ?? name.split(" (")[0]);
 export const introLine = (name: string) =>
   ({
+    paralyzed: "Paralyzed: closing moves blocked; stationary moves work.",
+    frozen: "Frozen: closing moves blocked; stationary moves work.",
+    pinned: "Pinned: closing moves blocked; stationary moves work.",
+    buried: "Buried: closing moves blocked; stationary moves work.",
     harm: "Harm removes health now.",
     displacement: "Displace cancels a living charge.",
     ward: "Ward halves harm until the next own turn.",
@@ -302,12 +433,15 @@ export const introLine = (name: string) =>
     focused: "Focus blocks Fear and Trance.",
     blinded: "Blind weakens ranged harm and visual effects.",
     shielded: "Shield halves incoming harm.",
-    reinforced: "Reinforce reduces incoming harm by one quarter.",
+    reinforced: "Reinforced reduces incoming harm by one quarter.",
     entranced: "Trance skips a turn but preserves a charge.",
     hasted: "Haste brings the next turn forward.",
     sedated: "Sedation delays a turn and suppresses replies.",
     poisoned: "Poison harms at each own opening.",
     burning: "Burning harms at each own opening.",
+    overheated: "Overheating harms at each own opening.",
+    chilled: "Chill harms at each own opening.",
+    disoriented: "Confused creatures randomly aim within the intended side.",
     reaction: "Replies follow the move that triggered them.",
     frightened: "Fear halves outgoing harm.",
     slowed: "Slow delays the next turn.",
@@ -315,7 +449,7 @@ export const introLine = (name: string) =>
     restrained:
       "Bind blocks moves that approach a target; stationary moves still work.",
     concealed: "Hidden creatures cannot be aimed at.",
-    corroding: "Corrode harms at each own opening.",
+    corroding: "Corrosion harms at each own opening.",
     mending: "Mend heals at each own opening.",
   }[name] ?? `${shortStatus(name)} lasts for the marked own turns.`);
 
@@ -522,7 +656,8 @@ function incomingPayoff(row: ResultRow, aim?: string | null) {
           ]
         : [];
     })
-    .join("; ");
+    .join("; ")
+    .replace(/ if Fear lands; /g, "; ");
 }
 export function effectWords(e: EffectProjection) {
   const name = shortStatus(
@@ -570,7 +705,9 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
     ).flatMap((b) => {
       const r = directChange(row, p, b.branchIndexes[0]);
       const change =
-        `${r.loss ? `−${displayHP(r.loss)}` : ""}${r.gain ? `+${displayHP(r.gain)}` : ""}` || "0";
+        `${r.loss ? `−${displayHP(r.loss)}` : ""}${
+          r.gain ? `+${displayHP(r.gain)}` : ""
+        }` || "0";
       return [
         {
           hp: r.after,
@@ -693,8 +830,9 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
   return {
     label: charge
       ? `charge → ${
-          [...new Set(release)].map((n) => (n ? `−${displayHP(n)}` : "0")).join(" or ") ||
-          "?"
+          [...new Set(release)]
+            .map((n) => (n ? `−${displayHP(n)}` : "0"))
+            .join(" or ") || "?"
         } if released`
       : changed
       ? `${branches.join(" or ")}${unresolved ? "; ? later" : ""}${
@@ -888,9 +1026,9 @@ export function threatHP(
   for (const b of intent.outcomes) {
     const r = b.recipients.find((r) => r.id === recipient)!;
     const text =
-      `${r.loss ? "−" + displayHP(r.loss) : ""}${r.gain ? "+" + displayHP(r.gain) : ""}${
-        r.wardAfter && !r.wardBefore ? "half harm" : ""
-      }` || "0";
+      `${r.loss ? "−" + displayHP(r.loss) : ""}${
+        r.gain ? "+" + displayHP(r.gain) : ""
+      }${r.wardAfter && !r.wardBefore ? "half harm" : ""}` || "0";
     values.set(text, (values.get(text) ?? 0) + b.probability);
   }
   return [...values]
@@ -898,6 +1036,10 @@ export function threatHP(
     .join("/");
 }
 export const effectIntro: Record<string, string> = {
+  paralyzed: "Closing moves blocked; stationary moves work.",
+  frozen: "Closing moves blocked; stationary moves work.",
+  pinned: "Closing moves blocked; stationary moves work.",
+  buried: "Closing moves blocked; stationary moves work.",
   harm: "Harm removes health now; the exact loss is capped by remaining health.",
   displacement:
     "Displacement harms and immediately breaks a living charge unless displacement immunity blocks it.",
@@ -917,25 +1059,24 @@ export const effectIntro: Record<string, string> = {
     "Focus blocks attention effects, including fear and trance; it does not block stun.",
   frightened: "Fear halves outgoing harm through the recipient’s own turn.",
   concealed:
-    "Concealed creatures cannot be aimed at while an open ally stands; harm or displacement reveals them.",
+    "Hidden creatures cannot be aimed at while an open ally stands; harm or displacement reveals them.",
   slowed: "Slow stretches unfinished waiting time; it halves effective speed.",
   hasted:
     "Haste shortens unfinished waiting time; it increases effective speed by half.",
   sedated: "Sedation stretches waiting time and suppresses replies.",
   stunned: "Stun cancels a charge and costs an own opportunity.",
   entranced: "Trance costs an own opportunity and preserves a charge.",
-  restrained:
-    "Binding blocks closing moves; stationary moves remain available.",
-  shielded: "Shielded halves incoming harm.",
+  restrained: "Bind blocks closing moves; stationary moves remain available.",
+  shielded: "Shield halves incoming harm.",
   reinforced: "Reinforced reduces incoming harm by 25%.",
   protected:
     "Protection applies only to its named scope; permanent protection cannot be cleared.",
-  mending: "Mending restores health at each own opening.",
+  mending: "Mend restores health at each own opening.",
   poisoned:
     "Poison harms at each own opening, separately from immediate move damage.",
   blinded: "Blind halves non-contact harm and blocks visual statuses.",
   disoriented:
-    "Disorientation randomly chooses an eligible aim within the original side.",
+    "Confused creatures randomly choose an eligible aim within the original side.",
 };
 export function exposedEffects(s: BlendRun) {
   const active = allUnits(s).find((u) => u.id === s.active?.actorId);
