@@ -1,0 +1,614 @@
+{
+  "seed": 1,
+  "commands": [
+    {
+      "kind": "act",
+      "opportunity": 1,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 4,
+      "order": {
+        "move": 2,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 5,
+      "order": {
+        "move": 2,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 6,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 7,
+      "order": {
+        "move": 3,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 9,
+      "order": {
+        "move": 3,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 10,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 12,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 13,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 14,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 15,
+      "order": {
+        "move": 1,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 17,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 18,
+      "order": {
+        "move": 2,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 19,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 20,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 22,
+      "order": {
+        "move": 1,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 23,
+      "order": {
+        "move": 3,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 24,
+      "order": {
+        "move": -1,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 25,
+      "order": {
+        "move": 0,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 27,
+      "order": {
+        "move": 0,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 29,
+      "order": {
+        "move": 0,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 31,
+      "order": {
+        "move": 2,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 32,
+      "order": {
+        "move": 3,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 34,
+      "order": {
+        "move": 3,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 36,
+      "order": {
+        "move": -1,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 37,
+      "order": {
+        "move": 2,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 38,
+      "order": {
+        "move": 3,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 40,
+      "order": {
+        "move": 3,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 41,
+      "order": {
+        "move": -1,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 42,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 44,
+      "order": {
+        "move": 2,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 45,
+      "order": {
+        "move": 2,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 46,
+      "order": {
+        "move": -1,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 47,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 49,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 50,
+      "order": {
+        "move": -1,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 52,
+      "order": {
+        "move": 0,
+        "target": "M4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 54,
+      "order": {
+        "move": 0,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 55,
+      "order": {
+        "move": 0,
+        "target": "M4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 56,
+      "order": {
+        "move": 0,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 58,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 59,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 60,
+      "order": {
+        "move": -1,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 61,
+      "order": {
+        "move": 1,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 63,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 64,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 66,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 68,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 70,
+      "order": {
+        "move": 0,
+        "target": "M5"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 71,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 73,
+      "order": {
+        "move": 0,
+        "target": "M5"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 74,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 76,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 77,
+      "order": {
+        "move": 1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 79,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 80,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 82,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 84,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 85,
+      "order": {
+        "move": 2,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 86,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 88,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 90,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 91,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 93,
+      "order": {
+        "move": -1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 94,
+      "order": {
+        "move": 1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 96,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 97,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 100,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 101,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 102,
+      "order": {
+        "move": 2,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 104,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 105,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 106,
+      "order": {
+        "move": 2,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 108,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 109,
+      "order": {
+        "move": 3,
+        "target": "D4"
+      }
+    }
+  ]
+}

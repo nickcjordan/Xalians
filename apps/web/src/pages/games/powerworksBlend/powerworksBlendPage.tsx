@@ -39,6 +39,7 @@ import {
   Magnet,
   Volume2,
   VolumeX,
+  ChevronDown,
 } from "lucide-react";
 import {
   blendMoves,
@@ -48,7 +49,7 @@ import {
   type BlendFrame,
   type BlendCommand,
 } from "@xalians/rules/dungeon/blend";
-import { type Unit, moveAt } from "@xalians/rules/dungeon";
+import { type Unit, moveAt, damagePreview } from "@xalians/rules/dungeon";
 import { Portrait, GroupIcon } from "../powerworksVisuals";
 import { readPace, savePace } from "./pace";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -81,6 +82,10 @@ import {
   shortAct,
   recoveryAmounts,
   introLine,
+  intentWords,
+  replyCauses,
+  rollWords,
+  squadOrder,
   type ResultRow,
 } from "./view";
 import {
@@ -175,10 +180,16 @@ function Target({ run, id }: { run: BlendRun; id: string }) {
         letter(run, id) ? " " + letter(run, id) : ""
       }`}
     >
-      <span className="inline-block h-4 w-4">
-        <Art u={u} />
-      </span>
-      {u.enemy && <b>{letter(run, id)}</b>}
+      {u.enemy && (
+        <span className="inline-block h-4 w-4">
+          <Art u={u} />
+        </span>
+      )}
+      <b>
+        {u.enemy
+          ? letter(run, id)
+          : { Vo: "Volt", Ve: "Vesper", H: "Hippo", B: "Bio" }[id] ?? u.name}
+      </b>
     </span>
   ) : (
     <Ban className="size-3.5" aria-label="No target" />
@@ -276,6 +287,7 @@ export function Result({
   run: BlendRun;
 }) {
   const facts = rowFacts(row, aim),
+    replies = replyCauses(row, aim),
     disabled = !row.cells.some((c) => c.legal),
     mark = row.move < 0 ? "5" : row.move + 1;
   return (
@@ -283,7 +295,9 @@ export function Result({
       data-result={`${u.id}-${row.move}`}
       aria-label={`Move ${mark}: ${facts.label}. ${facts.effects
         .map(effectWords)
-        .join("; ")}${disabled ? `. ${facts.reason}` : ""}`}
+        .join("; ")}${replies.length ? `. ${replies.join("; ")}` : ""}${
+        disabled ? `. ${facts.reason}` : ""
+      }`}
       title={facts.reason}
       className={`relative flex min-w-0 items-center gap-0.5 border-t border-edge font-legend leading-none [&_svg]:size-3.5 ${
         highlight === row.move
@@ -309,7 +323,7 @@ export function Result({
         {disabled && <Ban aria-label={facts.reason} />}
         {row.area && u.enemy && (
           <span
-            className="font-legend"
+            className="inline-flex gap-0.5 font-legend"
             aria-label="Aims that reach this recipient"
           >
             {[
@@ -336,8 +350,19 @@ export function Result({
                   )
                   .map((c) => letter(run, c.target))
               ),
-            ].join("/")}
-            :
+            ].map((label) => (
+              <b
+                key={label}
+                data-aim-chip={label}
+                className={`border px-0.5 ${
+                  aim && letter(run, aim) === label
+                    ? "border-viable-hi bg-viable-tint"
+                    : "border-edge-strong"
+                }`}
+              >
+                {label}
+              </b>
+            ))}
           </span>
         )}
         {(facts.effects.length > 0 || facts.conditional) &&
@@ -372,13 +397,23 @@ export function Result({
             (facts.effects.length || facts.payoff) &&
             !facts.zeroReason ? (
             ""
+          ) : replies.length ? (
+            ""
           ) : (
             facts.label
           )}
         </span>
+        {replies.map((text) => (
+          <span key={text} title={text} data-reply-cause>
+            {text.replace(/ \([^)]*\)$/, "")}
+          </span>
+        ))}
         {facts.zeroReason && (
-          <span className="whitespace-nowrap">
-            {facts.element} {facts.zeroReason}
+          <span
+            className="whitespace-nowrap"
+            title={`${facts.element} ${facts.zeroReason}`}
+          >
+            {facts.element} {facts.effects.length ? "" : facts.zeroReason}
           </span>
         )}
         {facts.effects.map((e, i) => (
@@ -570,7 +605,7 @@ export default function PowerworksBlendPage({
     incoming = useMemo(() => forecast(run), [run]);
   const actor = allUnits(run).find((u) => u.id === run.active?.actorId);
   const highlight = hover ?? selected,
-    rail = timeline(
+    baseRail = timeline(
       shown,
       size.width,
       compact ? 32 : 56,
@@ -857,24 +892,42 @@ export default function PowerworksBlendPage({
   }
   const paceChoice = (
     <div className="space-y-1" data-tier="chrome">
-      <p className="type-legend" id="blend-pace-label">Run length{briefing ? "" : " for next run"}</p>
-      <ToggleGroup type="single" value={nextPace} aria-labelledby="blend-pace-label"
-        className="grid w-full grid-cols-3 items-stretch" onValueChange={(value: string) => {
+      <p className="type-legend" id="blend-pace-label">
+        Run length{briefing ? "" : " for next run"}
+      </p>
+      <ToggleGroup
+        type="single"
+        value={nextPace}
+        aria-labelledby="blend-pace-label"
+        className="grid w-full grid-cols-3 items-stretch"
+        onValueChange={(value: string) => {
           if (!isBlendPace(value)) return;
           savePace(value);
           setNextPace(value);
           if (briefing) setSession(freshSession(session.seed, value));
-        }}>
-        {([
-          ["standard", "Standard", "Four sectors at full strength"],
-          ["challenge", "Short (challenge)", "Faster fights, harder hits"],
-          ["quick", "Short (quick)", "Fastest fights"],
-        ] as const).map(([value, title, description]) => (
-          <ToggleGroupItem key={value} value={value} aria-label={title}
+        }}
+      >
+        {(
+          [
+            ["standard", "Standard", "Four sectors at full strength"],
+            ["challenge", "Short (challenge)", "Faster fights, harder hits"],
+            ["quick", "Short (quick)", "Fastest fights"],
+          ] as const
+        ).map(([value, title, description]) => (
+          <ToggleGroupItem
+            key={value}
+            value={value}
+            aria-label={title}
             aria-describedby={`blend-pace-${value}`}
-            className="h-auto min-h-16 flex-col gap-1 whitespace-normal px-2 py-2 font-body normal-case tracking-normal">
+            className="h-auto min-h-16 flex-col gap-1 whitespace-normal px-2 py-2 font-body normal-case tracking-normal"
+          >
             <span>{title}</span>
-            <span id={`blend-pace-${value}`} className="text-small font-normal text-ink-2">{description}</span>
+            <span
+              id={`blend-pace-${value}`}
+              className="text-small font-normal text-ink-2"
+            >
+              {description}
+            </span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -898,6 +951,7 @@ export default function PowerworksBlendPage({
         u.hp > 0 && (u.enemy || rows.some((r) => rowFacts(r).label !== "–"));
     const order = run.orders[u.id],
       move = order && order.move >= -1 ? moveAt(u, order.move) : null;
+    const phaseIntent = intentWords(run, u, incoming.data);
     const intentRecipient = move?.effects
       .filter((e) => e.support !== "unsupported")
       .every((e) => e.recipient === "self")
@@ -913,6 +967,9 @@ export default function PowerworksBlendPage({
       incoming.data?.threats.filter(
         (t) =>
           t.recipientId === u.id &&
+          !rows.some((r) =>
+            rowFacts(r, aim).payoff.startsWith(letter(run, t.actorId) + " ")
+          ) &&
           t.outcomes.some((b) => {
             const r = b.recipients.find((r) => r.id === u.id)!;
             return (
@@ -939,22 +996,26 @@ export default function PowerworksBlendPage({
         }}
       >
         <div
+          data-battle-figure={u.id}
           className={`${
-            compact ? "hidden" : ""
+            compact ? "absolute z-10 pointer-events-none" : ""
           } shrink-0 transition-transform duration-3 motion-reduce:transition-none ${
             isActor && play && !landed ? "translate-y-1 scale-110" : ""
           }`}
           style={{
-            height: compact
-              ? u.hp <= 0
-                ? 32
-                : u.enemy
-                ? 66
-                : 52
-              : u.enemy
-              ? 100
-              : 90,
-            width: compact ? (u.hp <= 0 ? 32 : u.enemy ? 56 : 32) : "100%",
+            height: compact ? 36 : u.enemy ? 100 : 90,
+            width: compact ? 40 : "100%",
+            bottom: compact ? (u.enemy ? -34 : undefined) : undefined,
+            top: compact && !u.enemy ? -34 : undefined,
+            left: compact
+              ? u.enemy
+                ? 0
+                : u.id === "B"
+                ? "calc(100% - 40px)"
+                : u.id === "Ve"
+                ? "65%"
+                : "25%"
+              : undefined,
           }}
         >
           <Art u={u} />
@@ -972,7 +1033,22 @@ export default function PowerworksBlendPage({
               : recipient
               ? "border-ink outline outline-2 outline-ink"
               : "border-edge-strong"
-          } ${selectable(u) ? "cursor-crosshair" : ""}`}
+          } ${selectable(u) ? "cursor-crosshair" : ""} ${
+            selected !== null &&
+            rows.some(
+              (r) =>
+                r.move === selected &&
+                r.area &&
+                r.cells.some(
+                  (c) =>
+                    c.legal &&
+                    (!aim || c.target === aim) &&
+                    c.projection?.effects.some((e) => e.targetId === u.id)
+                )
+            )
+              ? "outline outline-1 outline-ink"
+              : ""
+          }`}
         >
           {play && recipient && landed && (
             <strong className="absolute -top-7 right-1 whitespace-nowrap bg-glass px-2 font-data text-lead">
@@ -1007,7 +1083,7 @@ export default function PowerworksBlendPage({
           </div>
           {!play && order && (
             <div
-              className="flex items-center justify-center gap-0.5 border-b border-edge font-legend leading-tight [&_svg]:size-3.5"
+              className="flex flex-wrap items-center justify-center gap-0.5 border-b border-edge font-legend leading-tight [&_svg]:size-3.5"
               aria-label={`Committed ${move?.name ?? "Canceled release"}`}
               onMouseEnter={() =>
                 setContextEffect(
@@ -1023,20 +1099,26 @@ export default function PowerworksBlendPage({
               ) : (
                 <Swords />
               )}
-              <span>{shortAct(move?.name ?? "Canceled release")}</span>
-              <ArrowRight />
-              <Target run={run} id={intentRecipient ?? order.target} />
-              <span>
-                {incoming.capped ? (
-                  "Forecast limit"
-                ) : (
-                  <Threat
-                    data={incoming.data}
-                    actorId={u.id}
-                    recipient={intentRecipient ?? order.target}
-                  />
-                )}
-              </span>
+              {phaseIntent ? (
+                <span data-intent-phase={u.id}>{phaseIntent}</span>
+              ) : (
+                <>
+                  <span>{shortAct(move?.name ?? "Canceled release")}</span>
+                  <ArrowRight />
+                  <Target run={run} id={intentRecipient ?? order.target} />
+                  <span>
+                    {incoming.capped ? (
+                      "Forecast limit"
+                    ) : (
+                      <Threat
+                        data={incoming.data}
+                        actorId={u.id}
+                        recipient={intentRecipient ?? order.target}
+                      />
+                    )}
+                  </span>
+                </>
+              )}
             </div>
           )}
           {!play && affected && (
@@ -1113,6 +1195,64 @@ export default function PowerworksBlendPage({
   const selectedCells = model.cells.filter(
     (c) => c.move === selected && c.legal
   );
+  const slowCells = model.cells.filter(
+    (c) => c.move === highlight && c.legal && (!aim || c.target === aim)
+  );
+  const slowBranches = slowCells
+    .flatMap(
+      (c) =>
+        c.projection?.branches.map((b) => ({
+          c,
+          b,
+          slowed: b.recipients.filter(
+            (r) =>
+              r.added.some((x) => x.status === "slowed") && r.dueAfter !== null
+          ),
+        })) ?? []
+    )
+    .sort((a, b) => b.slowed.length - a.slowed.length);
+  const slowBranch = slowBranches.find((x) => x.slowed.length);
+  // Put hypothetical destinations in the same spaced strip as the real slots.
+  // Independent projected x coordinates can cover a real allied opportunity.
+  const railEntries = [
+    ...baseRail.map((slot) => ({ slot, conditional: false })),
+    ...(slowBranch?.slowed.flatMap((r) => {
+      const origin = baseRail.find((slot) => slot.id === r.id && !slot.ghost);
+      return origin
+        ? [{ slot: { ...origin, due: r.dueAfter! }, conditional: true }]
+        : [];
+    }) ?? []),
+  ].sort(
+    (a, b) =>
+      a.slot.due - b.slot.due || Number(a.conditional) - Number(b.conditional)
+  );
+  const portraitSize = compact ? 32 : 56;
+  const extra = Math.max(
+    0,
+    size.width -
+      48 -
+      portraitSize -
+      12 -
+      (railEntries.length - 1) * (portraitSize + 6)
+  );
+  const horizon = Math.max(
+    1,
+    ...railEntries.map((x) => x.slot.due - shown.time)
+  );
+  const placedRail = railEntries.map((x, i) => ({
+    ...x,
+    slot: {
+      ...x.slot,
+      x:
+        48 +
+        i * (portraitSize + 6) +
+        (extra * (x.slot.due - shown.time)) / horizon,
+    },
+  }));
+  const rail = slowBranch
+    ? placedRail.filter((x) => !x.conditional).map((x) => x.slot)
+    : baseRail;
+  const slowRail = placedRail.filter((x) => x.conditional).map((x) => x.slot);
   const commitHint =
     run.phase !== "planning"
       ? phaseTitle
@@ -1192,7 +1332,9 @@ export default function PowerworksBlendPage({
       style={{
         gridTemplateColumns: "minmax(0,1fr)",
         gridTemplateRows: compact
-          ? `44px 64px minmax(0,1fr) ${play ? 84 : 56}px`
+          ? `44px 56px minmax(0,1fr) ${
+              !play && actor?.id === "H" && !actor.signatureSpent ? 94 : 84
+            }px`
           : "44px 104px minmax(0,1fr) 96px",
       }}
     >
@@ -1204,6 +1346,16 @@ export default function PowerworksBlendPage({
         >
           ← Xalians
         </Link>
+        {compact && !play && (
+          <Button
+            variant="secondary"
+            aria-pressed={inspect}
+            className="min-h-10 px-1 text-small"
+            onClick={() => setInspect(!inspect)}
+          >
+            {inspect ? "Inspect on" : "Inspect"}
+          </Button>
+        )}
         <span className="font-legend leading-tight">
           Sector {shown.room + 1}/4 {compact ? "" : "· Powerworks"}
         </span>
@@ -1318,36 +1470,35 @@ export default function PowerworksBlendPage({
               .every((e) => e.recipient === "self")
               ? slot.id
               : order?.target;
-          const previews =
-            highlight === null
-              ? []
-              : model.cells.filter(
-                  (c) =>
-                    c.move === highlight &&
-                    c.legal &&
-                    (!aim || c.target === aim)
-                );
-          const shifted = previews.flatMap(
-            (c) =>
-              c.projection?.branches.flatMap((b) =>
-                b.recipients
-                  .filter(
-                    (r) =>
-                      r.id === slot.id &&
-                      r.dueAfter !== null &&
-                      r.dueBefore !== null &&
-                      Math.abs(r.dueAfter - r.dueBefore) > 0.001
-                  )
-                  .map((r) => ({
-                    x:
-                      timeline(b.state, size.width, compact ? 32 : 56).find(
-                        (x) => x.id === slot.id && !x.ghost
-                      )?.x ?? slot.x,
-                    probability: b.probability,
-                  }))
-              ) ?? []
+          const releaseTarget = allUnits(shown).find((u) => u.id === targetId);
+          const releaseSlot =
+            committed?.preparation === "prolonged" &&
+            !slot.unit.canceledRelease &&
+            !intentWords(
+              shown,
+              slot.unit,
+              play ? undefined : incoming.data
+            ).includes("blocked") &&
+            releaseTarget &&
+            (slot.charging ? !slot.ghost : slot.ghost);
+          const releaseDamage = releaseSlot
+            ? displayHP(damagePreview(slot.unit, committed!, releaseTarget!))
+            : null;
+          const slowRecipient = slowBranch?.slowed.find(
+            (r) => r.id === slot.id
           );
-          const ghost = shifted[0];
+          const slowSlot = slowRail.find((r) => r.id === slot.id);
+          const ghost =
+            slowRecipient && slowSlot
+              ? {
+                  x: slowSlot.x,
+                  probability:
+                    slowBranch!.c.projection!.effects.find(
+                      (e) =>
+                        e.targetId === slot.id && e.effect.status === "slowed"
+                    )?.chance ?? 1,
+                }
+              : undefined;
           return (
             <React.Fragment key={slot.key}>
               <div
@@ -1371,6 +1522,30 @@ export default function PowerworksBlendPage({
                 }}
               >
                 <Art u={slot.unit} />
+                {slot.ghost && (
+                  <b
+                    data-repeat-badge
+                    className="absolute right-0 bottom-0 bg-glass leading-none"
+                  >
+                    ↻
+                  </b>
+                )}
+                {releaseSlot && (
+                  <b
+                    data-release-forecast={slot.id}
+                    aria-label={`Release ${shortAct(
+                      committed!.name
+                    )}: ${releaseDamage} on ${
+                      releaseTarget!.name
+                    }; assumes no interruption`}
+                    title={`Release ${shortAct(
+                      committed!.name
+                    )}: ${releaseDamage} on ${releaseTarget!.name}`}
+                    className="absolute bottom-0 right-0 border-b-4 border-double border-ink bg-glass font-data leading-none"
+                  >
+                    {releaseDamage}
+                  </b>
+                )}
                 {slot.unit.canceledRelease && !slot.ghost && (
                   <span
                     className="absolute inset-0 flex items-center justify-center bg-glass/80 font-data text-lead"
@@ -1406,24 +1581,51 @@ export default function PowerworksBlendPage({
                     ) : (
                       <Swords />
                     )}
-                    {targetId && <Target run={shown} id={targetId} />}
+                    {targetId && (
+                      <span className="inline-block h-3 w-3">
+                        <Art
+                          u={allUnits(shown).find((u) => u.id === targetId)!}
+                        />
+                      </span>
+                    )}
                   </span>
                 )}
               </div>
               {ghost && !slot.ghost && (
-                <span
-                  aria-label={`${
-                    slot.unit.name
-                  } conditional timeline shift ${Math.round(
-                    ghost.probability * 100
-                  )}%`}
-                  className="absolute top-5 h-8 w-8 border-2 border-dashed border-ink bg-s1"
-                  style={{
-                    left: ghost.x,
-                  }}
-                >
-                  <Art u={slot.unit} />
-                </span>
+                <>
+                  <span
+                    data-slow-connector={slot.id}
+                    className="absolute border-b border-ink"
+                    style={{
+                      left: Math.min(slot.x, ghost.x) + (compact ? 16 : 28),
+                      width: Math.max(8, Math.abs(ghost.x - slot.x)),
+                      top: compact ? 54 : 90,
+                    }}
+                  />
+                  <span
+                    data-slow-preview={slot.id}
+                    aria-label={`${
+                      slot.unit.name
+                    } conditional timeline shift ${Math.round(
+                      ghost.probability * 100
+                    )}%`}
+                    className="absolute z-20 border-2 border-ink bg-s1"
+                    style={{
+                      left: ghost.x,
+                      top: compact ? 14 : 20,
+                      width: compact ? 32 : 56,
+                      height: compact ? 32 : 56,
+                    }}
+                  >
+                    <Art u={slot.unit} />
+                    <b className="absolute right-0 top-0 bg-glass leading-none">
+                      ?
+                    </b>
+                    <span className="absolute left-0 bottom-0 whitespace-nowrap bg-glass font-legend leading-none">
+                      Slow
+                    </span>
+                  </span>
+                </>
               )}
             </React.Fragment>
           );
@@ -1469,6 +1671,7 @@ export default function PowerworksBlendPage({
         inert={!!panel || briefing ? true : undefined}
         style={{
           gridTemplateRows: compact ? "max-content minmax(0,1fr)" : "56% 44%",
+          zoom: compact ? 0.9 : 1,
           backgroundImage: `url('/assets/powerworks/facility-angle-${
             shown.room + 1
           }.webp')`,
@@ -1484,7 +1687,7 @@ export default function PowerworksBlendPage({
           data-lane="squad"
           className="flex min-h-0 items-end justify-center gap-2"
         >
-          {shown.team.map(plate)}
+          {squadOrder(shown).map(plate)}
         </div>
       </section>
       <div
@@ -1501,15 +1704,25 @@ export default function PowerworksBlendPage({
               >
                 {current
                   ? landed
-                    ? current.impactText
+                    ? inspect
+                      ? current.events.map((f, i) => (
+                          <span
+                            key={i}
+                            className="block"
+                            data-recipient-outcome
+                          >
+                            {frameWords(
+                              i ? current.events[i - 1] : priorShown,
+                              f
+                            )}
+                            {f.roll && (
+                              <span data-recipient-roll> {rollWords(f)}</span>
+                            )}
+                          </span>
+                        ))
+                      : current.impactText
                     : current.anticipationText
                   : ""}
-                {landed &&
-                  inspect &&
-                  current?.roll &&
-                  ` Roll ${current.roll.roll.toFixed(1)} / ${
-                    current.roll.chance
-                  }%, ${current.roll.applied ? "landed" : "failed"}.`}
               </p>
               <Button
                 variant="secondary"
@@ -1599,9 +1812,7 @@ export default function PowerworksBlendPage({
                     >
                       {i < 0 ? 5 : i + 1} · {m.name.split(" (")[0]}
                     </strong>
-                    <span
-                      className={compact ? "hidden" : "block leading-tight"}
-                    >
+                    <span data-key-consequence className="block leading-tight">
                       {!legal
                         ? actor.charge !== null
                           ? `Release key ${actor.chargeMove + 1}`
@@ -1610,7 +1821,11 @@ export default function PowerworksBlendPage({
                           : actor.cooldowns[i] > 0
                           ? `Resting ${actor.cooldowns[i]}↻`
                           : actor.bound && m.approach === "closing"
-                          ? "Bound"
+                          ? shortStatus(
+                              actor.conditions.find(
+                                (c) => c.group === "binding"
+                              )?.status ?? "restrained"
+                            )
                           : "No legal aim"
                         : m.effects.some((e) => e.support === "remove")
                         ? "Harm + cooling"
@@ -1630,7 +1845,9 @@ export default function PowerworksBlendPage({
                         compact ? "leading-none" : "leading-tight"
                       }`}
                     >
-                      {m.element
+                      {m.fallback
+                        ? "Neutral"
+                        : m.element
                         ? m.element[0].toUpperCase() + m.element.slice(1)
                         : actor.element[0].toUpperCase() +
                           actor.element.slice(1)}
@@ -1638,18 +1855,43 @@ export default function PowerworksBlendPage({
                       {m.signature ? "once per sector" : "reusable"}
                       {m.preparation === "prolonged" ? " · charges" : ""}
                     </span>
+                    {i === -1 && (
+                      <span data-fallback-note className="block leading-tight">
+                        Spent: fallback
+                      </span>
+                    )}
+                    {m.signature &&
+                      !actor.signatureSpent &&
+                      !actor.bound &&
+                      actor.moves.every(
+                        (other) =>
+                          other === m ||
+                          !other.effects.some(
+                            (e) =>
+                              e.support === "harm" || e.support === "displace"
+                          )
+                      ) && (
+                        <span
+                          data-fallback-intro
+                          className="block leading-tight"
+                        >
+                          After use: recoil fallback
+                        </span>
+                      )}
                   </button>
                 );
               })}
-              <Button
-                variant="secondary"
-                aria-pressed={inspect}
-                title="Pause playback at each impact for inspection"
-                className="min-h-10 min-w-10 px-1 text-small"
-                onClick={() => setInspect(!inspect)}
-              >
-                {inspect ? "Inspect on" : "Inspect"}
-              </Button>
+              {!compact && (
+                <Button
+                  variant="secondary"
+                  aria-pressed={inspect}
+                  title="Pause playback at each impact for inspection"
+                  className="min-h-10 min-w-10 px-1 text-small"
+                  onClick={() => setInspect(!inspect)}
+                >
+                  {inspect ? "Inspect on" : "Inspect"}
+                </Button>
+              )}
               <button
                 className="min-h-10 min-w-10 border border-edge-strong px-1 focus-visible:outline-2 focus-visible:outline-viable-hi"
                 disabled={blocked}
@@ -1736,24 +1978,52 @@ export default function PowerworksBlendPage({
                     Key = preview; target = commit. One target: press the key
                     twice. P passes. Space skips.
                   </p>
+                  <div
+                    className="flex flex-wrap gap-x-3 gap-y-1"
+                    data-timeline-key
+                  >
+                    <span>
+                      <b className="border border-ink px-1">NOW</b> acting
+                    </span>
+                    <span>
+                      <b className="border border-ink px-1">NEXT</b> next turn
+                    </span>
+                    <span>
+                      <b className="border border-dashed border-ink px-1">↻</b>{" "}
+                      repeat
+                    </span>
+                    <span>
+                      <b className="border-2 border-ink px-1">? → Slow</b>{" "}
+                      conditional destination
+                    </span>
+                    <span>
+                      <b className="border-b-4 border-double border-ink px-1">
+                        27
+                      </b>{" "}
+                      release hit
+                    </span>
+                    <span>
+                      <b className="border border-ink px-1">×</b> canceled
+                      release
+                    </span>
+                    <span className="inline-flex gap-1">
+                      <Ban className="size-3.5" /> lost turn
+                    </span>
+                  </div>
                   <p>
-                    NOW and NEXT name the actors. Solid = next turn; dashed =
-                    repeat or conditional destination. Double line = charge; × =
-                    canceled release; barred mark = lost turn.
-                  </p>
-                  <p>
-                    A/B = aims reaching this row. Dash = no change; 0 = matchup
-                    or immunity. Crossed keys are unavailable. Threats appear
-                    once.
+                    Grouped aim chips name aims reaching this recipient. Dash =
+                    no change; 0 = matchup or immunity. Crossed keys are
+                    unavailable. Threats appear once.
                   </p>
                   <p>
                     ↻ = the recipient's turns; ∞ = permanent. Release damage
                     assumes no interruption. Inspect pauses for one beat at a
                     time.
                   </p>
-                  <details>
-                    <summary className="flex min-h-10 cursor-pointer items-center">
-                      Effect reference
+                  <details className="group border border-edge-strong bg-glass px-2">
+                    <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 font-legend">
+                      Effect reference{" "}
+                      <ChevronDown className="size-4 group-open:rotate-180" />
                     </summary>
                     <div className="space-y-2">
                       {Object.entries(effectIntro).map(([name, text]) => (
@@ -1769,10 +2039,11 @@ export default function PowerworksBlendPage({
                   {session.record.map((r) => (
                     <li key={r.id} className="border-t border-edge py-1">
                       Sector {r.room + 1}: {r.text}
-                      {r.frame?.roll &&
-                        ` Roll ${r.frame.roll.roll.toFixed(1)}/${
-                          r.frame.roll.chance
-                        }%: ${r.frame.roll.applied ? "landed" : "failed"}.`}
+                      {r.frame?.roll && (
+                        <span className="block" data-recipient-roll>
+                          {rollWords(r.frame)}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ol>
@@ -1780,19 +2051,19 @@ export default function PowerworksBlendPage({
                 <div className="space-y-3">
                   {paceChoice}
                   <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    onClick={() => setPanel("Restart")}
-                  >
-                    Restart
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    disabled={run.phase !== "camp"}
-                    onClick={() => setPanel("Retreat")}
-                  >
-                    Retreat at camp
-                  </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setPanel("Restart")}
+                    >
+                      Restart
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={run.phase !== "camp"}
+                      onClick={() => setPanel("Retreat")}
+                    >
+                      Retreat at camp
+                    </Button>
                   </div>
                 </div>
               ) : panel === "Restart" ? (
@@ -1866,9 +2137,11 @@ export default function PowerworksBlendPage({
                         <span className="flex-1">
                           {u.name}: {displayHP(u.hp)}/{displayHP(u.max)}
                           {recovery.length > 0 &&
-                            ` · +${
-                              displayHP(recovery.find((r) => r.id === u.id)!.amount)
-                            } → ${displayHP(recovery.find((r) => r.id === u.id)!.after)}`}
+                            ` · +${displayHP(
+                              recovery.find((r) => r.id === u.id)!.amount
+                            )} → ${displayHP(
+                              recovery.find((r) => r.id === u.id)!.after
+                            )}`}
                         </span>
                         {u.hp <= 0 && run.revival > 0 && (
                           <Button

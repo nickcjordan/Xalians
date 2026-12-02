@@ -1,0 +1,45 @@
+{
+  "seed": 1,
+  "commands": [
+    {
+      "kind": "act",
+      "opportunity": 1,
+      "order": {
+        "move": 2,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 4,
+      "order": {
+        "move": 2,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 5,
+      "order": {
+        "move": 2,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 6,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 7,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    }
+  ]
+}

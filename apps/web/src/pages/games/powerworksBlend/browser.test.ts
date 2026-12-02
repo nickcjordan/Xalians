@@ -25,6 +25,11 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
       "sector2",
       "sector2voltish",
       "sector3charge",
+      "critic2-mobile&step=6",
+      "critic2-mobile&step=15",
+      "critic2-mobile&step=41",
+      "critic2-mobile&step=56",
+      "critic2-mobile&step=5",
     ].flatMap(
       (mode) =>
         [
@@ -79,6 +84,61 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
               e.height + 1
             );
         }
+        const contentBounds = await p
+          .locator("[data-move]")
+          .evaluateAll((keys) =>
+            keys.flatMap((key) => {
+              const b = key.getBoundingClientRect();
+              return [...key.children].map((child) => {
+                const range = document.createRange();
+                range.selectNodeContents(child);
+                const r = range.getBoundingClientRect();
+                return {
+                  text: child.textContent,
+                  visible: getComputedStyle(child).display !== "none",
+                  top: r.top - b.top,
+                  bottom: r.bottom - b.top,
+                  height: b.height,
+                  right: r.right - b.left,
+                  width: b.width,
+                };
+              });
+            })
+          );
+        for (const child of contentBounds) {
+          expect(child.visible, child.text ?? "").toBe(true);
+          expect(child.top, child.text ?? "").toBeGreaterThanOrEqual(0);
+          expect(child.bottom, child.text ?? "").toBeLessThanOrEqual(
+            child.height + 1
+          );
+          expect(child.right, child.text ?? "").toBeLessThanOrEqual(
+            child.width + 1
+          );
+        }
+        if (height === 390) {
+          const figures = await p
+            .locator("[data-battle-figure]")
+            .evaluateAll((es) =>
+              es.map((e) => {
+                const r = e.getBoundingClientRect();
+                return {
+                  display: getComputedStyle(e).display,
+                  width: r.width,
+                  height: r.height,
+                  top: r.top,
+                  bottom: r.bottom,
+                };
+              })
+            );
+          expect(figures.length).toBeGreaterThanOrEqual(6);
+          for (const figure of figures) {
+            expect(figure.display).not.toBe("none");
+            expect(figure.width).toBeGreaterThanOrEqual(32);
+            expect(figure.height).toBeGreaterThanOrEqual(32);
+            expect(figure.top).toBeGreaterThanOrEqual(100);
+            expect(figure.bottom).toBeLessThanOrEqual(height - 80);
+          }
+        }
         const names = await p
           .locator("[data-creature-name]")
           .evaluateAll((es) =>
@@ -123,6 +183,26 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
           expect(box.r.right, box.id).toBeLessThanOrEqual(width);
           expect(box.r.top, box.id).toBeGreaterThanOrEqual(lane.top);
           expect(box.r.bottom, box.id).toBeLessThanOrEqual(lane.bottom);
+        }
+        if (height === 390) {
+          const figures = await p
+            .locator("[data-battle-figure]")
+            .evaluateAll((es) =>
+              es.map((e) => ({
+                id: e.getAttribute("data-battle-figure"),
+                side: e.closest("[data-lane]")!.getAttribute("data-lane"),
+                r: e.getBoundingClientRect().toJSON(),
+              }))
+            );
+          for (const figure of figures)
+            for (const box of boxes.filter((b) => b.side !== figure.side))
+              expect(
+                Math.min(figure.r.right, box.r.right) <=
+                  Math.max(figure.r.left, box.r.left) ||
+                  Math.min(figure.r.bottom, box.r.bottom) <=
+                    Math.max(figure.r.top, box.r.top),
+                `${figure.id} figure covers ${box.id}`
+              ).toBe(true);
         }
         for (const enemy of boxes.filter((b) => b.side === "enemies"))
           for (const friend of boxes.filter((b) => b.side === "squad"))
@@ -225,9 +305,36 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
       await p.goto(`${base}/scripts/blendReview/index.html?state=hippochamp`);
       await settled(p);
       await p.locator('[data-move="2"]').hover();
+      await p.waitForTimeout(350);
       expect(
         await p.locator('[aria-label*="conditional timeline shift"]').count()
       ).toBeGreaterThan(0);
+      const destinations = await p
+        .locator("[data-slow-preview]")
+        .evaluateAll((es) =>
+          es.map((e) => ({
+            x: e.getBoundingClientRect().x,
+            label: e.getAttribute("aria-label"),
+          }))
+        );
+      expect(new Set(destinations.map((x) => x.x)).size).toBe(
+        destinations.length
+      );
+      for (const d of destinations) expect(d.label).toContain("75%");
+      const railBounds = await p
+        .locator("[data-slow-preview], [data-slot][data-ghost]")
+        .evaluateAll((es) =>
+          es.map((e) => ({
+            left: e.getBoundingClientRect().left,
+            right: e.getBoundingClientRect().right,
+          }))
+        );
+      for (let i = 0; i < railBounds.length; i++)
+        for (let j = i + 1; j < railBounds.length; j++)
+          expect(
+            Math.min(railBounds[i].right, railBounds[j].right) <=
+              Math.max(railBounds[i].left, railBounds[j].left)
+          ).toBe(true);
       await p.goto(
         `${base}/scripts/blendReview/index.html?state=sector3charge`
       );
@@ -248,6 +355,7 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
       expect(await p.locator('[data-blocked-slot="V3"]').textContent()).toBe(
         "×"
       );
+      expect(await p.locator('[data-release-forecast="V3"]').count()).toBe(0);
     } finally {
       await p.close();
     }
