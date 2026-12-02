@@ -177,10 +177,14 @@ export type Condition = {
   /** The unit that applied it; "innate" for a physiology protection. A sustained condition ends when its source falls. */
   source: string;
   sustained?: boolean;
+  /** C03 opt-in fallback application whose source was already absent. */
+  sustainedFallback?: true;
   removable: RemovalMethod[];
   protection?: Protection;
 };
 export type Unit = {
+  /** Local blend admission enables Haste in the shared nimble calculation. */
+  blendTempo?: true;
   id: string;
   species: string;
   name: string;
@@ -196,6 +200,8 @@ export type Unit = {
   cooldowns: number[];
   /** Rounds remaining per passive, in passives order; an ongoing passive never cools. */
   passiveCooldowns: number[];
+  /** C07 opt-in encounter budget, absent on classic units. */
+  passiveSignatureSpent?: boolean[];
   signatureSpent: boolean;
   bound: number;
   ward: boolean;
@@ -208,6 +214,8 @@ export type Unit = {
   charge: string | null;
   /** Index of the move being charged, -1 when none. Kept beside `charge` so a unit with two prolonged moves releases the one it began. */
   chargeMove: number;
+  /** T08 opt-in blocked release, consumed by the next own opportunity. */
+  canceledRelease?: true;
   recovery: number;
 };
 
@@ -316,7 +324,8 @@ const SELF_GROUPS = new Set<StatusGroup>(["guarding", "mending", "concealment"])
 */
 export function readEffect(
   effect: CardEffect | Effect,
-  ongoing = false
+  ongoing = false,
+  blendTempo = false
 ): MoveEffect {
   const base: MoveEffect = {
     key: effect.key,
@@ -344,7 +353,7 @@ export function readEffect(
       return { ...base, support: "restore" };
     case "status": {
       const status = effect.status ?? "condition";
-      const group = statusGroup(status);
+      const group = blendTempo && status === "hasted" ? "tempo" : statusGroup(status);
       if (!group) return { ...unsupported(`${status} is not read here`), status };
       // Guarding, mending and concealment are the groups that make sense on their own
       // user (decision 32 added concealment: Akinza's Night Stalk); an ongoing passive
@@ -492,10 +501,11 @@ function readPassive(
   trigger: Trigger | undefined,
   recovery: Recovery | undefined,
   signature: boolean,
-  ownerId: string
+  ownerId: string,
+  blendTempo = false
 ): Passive {
   const effects = passive.effects.map((effect) =>
-    readEffect(effect, kind === "ongoing")
+    readEffect(effect, kind === "ongoing", blendTempo)
   );
   const conditions =
     kind === "ongoing" ? ongoingConditions(effects, ownerId) : [];
@@ -593,7 +603,8 @@ const freshState = (moves: Move[], passives: Passive[]) => ({
 export function readCompanion(
   record: CreatureRecord,
   id: string,
-  name = capitalize(record.species)
+  name = capitalize(record.species),
+  options: { blendTempo?: boolean } = {}
 ): Unit {
   const a = record.attributes;
   const hp = Math.round(
@@ -621,7 +632,7 @@ export function readCompanion(
         }
       : {}),
     ...(action.delivery.reception ? { reception: action.delivery.reception } : {}),
-    effects: action.effects.map((effect) => readEffect(effect)),
+    effects: action.effects.map((effect) => readEffect(effect, false, options.blendTempo)),
   }));
   const passives: Passive[] = record.passives.map((passive) =>
     readPassive(
@@ -630,7 +641,8 @@ export function readCompanion(
       passive.activation.trigger,
       passive.timing?.recovery,
       record.signature.type === "passive" && record.signature.key === passive.key,
-      id
+      id,
+      options.blendTempo
     )
   );
   return {
@@ -661,7 +673,8 @@ export function readCard(
   species: string,
   id: string,
   name: string,
-  hp = card.hp
+  hp = card.hp,
+  options: { blendTempo?: boolean } = {}
 ): Unit {
   const moves: Move[] = card.moves.map((m) => ({
     key: m.key,
@@ -674,7 +687,7 @@ export function readCard(
     ...(m.element ? { element: m.element } : {}),
     ...(m.area ? { area: { ...m.area } } : {}),
     ...(m.reception ? { reception: m.reception } : {}),
-    effects: m.effects.map((effect) => readEffect(effect)),
+    effects: m.effects.map((effect) => readEffect(effect, false, options.blendTempo)),
   }));
   const passives: Passive[] = (card.passives ?? []).map((passive) =>
     readPassive(
@@ -683,7 +696,8 @@ export function readCard(
       passive.trigger,
       passive.recovery,
       false,
-      id
+      id,
+      options.blendTempo
     )
   );
   return {
