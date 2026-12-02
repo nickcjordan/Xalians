@@ -1,5 +1,11 @@
 // Tier: immersive. Approved pass-1 storyboard and pass-5 brief: one fixed play screen.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router";
 import {
   BookOpen,
@@ -31,6 +37,8 @@ import {
   BrickWall,
   Undo2,
   Magnet,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import {
   blendMoves,
@@ -80,6 +88,12 @@ import {
   type Session,
 } from "./session";
 import { paceFrames, type PlaybackFrame } from "./playback";
+import {
+  createPowerworksSound,
+  type SoundEvent,
+} from "@/lib/sfx/powerworksSound";
+import { powerworksAnalytics } from "@/lib/gameAnalytics";
+import { arrivalSounds, frameSounds } from "./sound";
 
 export function RetainedDialog({
   open,
@@ -181,20 +195,20 @@ function Threat({
     [];
   return (
     <span
-      className="inline-flex items-center gap-0.5 whitespace-nowrap"
+      className="inline-flex items-center gap-0.5 whitespace-nowrap font-legend"
       aria-label={threatWords(data, actorId, recipient)}
     >
       <span>{threatHP(data, actorId, recipient)}</span>
       {effects.map((e, i) => (
         <span
           key={i}
-          className="inline-flex items-center gap-0.5"
+          className="inline-flex items-center gap-1"
           aria-label={effectWords(e)}
         >
           <StatusIcon status={e.effect.status} group={e.effect.group} />
-          <span>{shortStatus(e.effect.status ?? e.effect.support)}</span>
-          {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}
-          {e.duration ? `${e.duration}t` : ""}
+          <span>{shortStatus(e.effect.status ?? e.effect.support)}</span>{" "}
+          {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}{" "}
+          {e.duration ? `${e.duration}↻` : ""}
         </span>
       ))}
     </span>
@@ -266,7 +280,7 @@ export function Result({
         .map(effectWords)
         .join("; ")}${disabled ? `. ${facts.reason}` : ""}`}
       title={facts.reason}
-      className={`relative flex min-w-0 items-center gap-0.5 border-t border-edge leading-none [&_svg]:size-3.5 ${
+      className={`relative flex min-w-0 items-center gap-0.5 border-t border-edge font-legend leading-none [&_svg]:size-3.5 ${
         highlight === row.move
           ? "bg-viable-tint outline outline-1 outline-ink"
           : ""
@@ -366,7 +380,7 @@ export function Result({
           <span
             key={i}
             aria-label={effectWords(e)}
-            className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"
           >
             {e.effect.support === "remove" ? (
               <>
@@ -388,18 +402,21 @@ export function Result({
             ) : e.effect.support === "unsupported" ? (
               <>
                 <Ban />
-                No effect: {e.effect.status ?? e.effect.type}
+                No effect: {shortStatus(e.effect.status ?? e.effect.type)}
               </>
             ) : e.effect.support === "protect" ? (
               <>
-                <Shield />½ ◷
+                <Shield />
+                Half harm until next turn
               </>
             ) : (
               <>
                 <StatusIcon status={e.effect.status} group={e.effect.group} />
-                <span>{shortStatus(e.effect.status ?? e.effect.support)}</span>
-                {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}
-                {e.duration ? `${e.duration}t` : ""}
+                <span>
+                  {shortStatus(e.effect.status ?? e.effect.support)}
+                </span>{" "}
+                {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}{" "}
+                {e.duration ? `${e.duration}↻` : ""}
                 {e.timing === "later-conditional" ? "?" : ""}
               </>
             )}
@@ -446,11 +463,35 @@ type Pending = {
   before: BlendRun;
   frames: PlaybackFrame[];
   summary: string;
+  sounded: Set<number>;
 };
 
 export default function PowerworksBlendPage({
   initialSession,
 }: { initialSession?: Session } = {}) {
+  const [audio] = useState(createPowerworksSound);
+  const [muted, setMuted] = useState(audio.muted);
+  const [analytics] = useState(() => powerworksAnalytics("blend"));
+  useEffect(() => () => audio.dispose(), [audio]);
+  function toggleSound() {
+    const next = !audio.muted;
+    audio.setMuted(next);
+    setMuted(next);
+    if (!next) audio.play({ kind: "tap" });
+  }
+  const soundControl = (
+    <Button
+      variant="secondary"
+      size="icon"
+      data-sound-toggle=""
+      className="min-h-10 min-w-10"
+      aria-label={muted ? "Unmute sound" : "Mute sound"}
+      aria-pressed={muted}
+      onClick={toggleSound}
+    >
+      {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+    </Button>
+  );
   const [booted] = useState(() =>
       initialSession
         ? { session: initialSession, fresh: false, notice: "" }
@@ -468,6 +509,7 @@ export default function PowerworksBlendPage({
     [beat, setBeat] = useState(0),
     [landed, setLanded] = useState(false);
   const pending = useRef<Pending | null>(null);
+  const arrivalCues = useRef<SoundEvent[]>([]);
   const [inspect, setInspect] = useState(false),
     [handoff, setHandoff] = useState("");
   const [lesson, setLesson] = useState<string | null>(null);
@@ -588,9 +630,50 @@ export default function PowerworksBlendPage({
   useEffect(() => {
     if (!briefing && !play) persist(session);
   }, [session, briefing]);
-  function finish() {
+  function finish(skip = false) {
     const value = claim(pending);
     if (!value) return;
+    if (skip) audio.stop();
+    else if (reduced && value.frames.length) {
+      const last = value.frames.at(-1)!;
+      const remaining = value.frames.filter((_, i) => !value.sounded.has(i));
+      const first = value.frames.indexOf(remaining[0]);
+      const before =
+        first > 0
+          ? frameState(value.before, value.frames[first - 1], value.session.run)
+          : value.before;
+      for (const cue of remaining.length
+        ? frameSounds(before, {
+            ...last,
+            events: remaining.flatMap((f) => f.events),
+          })
+        : [])
+        arrivalCues.current.push(cue);
+    }
+    const prior = value.frames.at(-1)?.rail?.orders ?? value.before.orders;
+    if (
+      value.session.run.phase === "planning" &&
+      value.session.run.enemies.some(
+        (u) =>
+          u.hp > 0 &&
+          JSON.stringify(prior[u.id]) !==
+            JSON.stringify(value.session.run.orders[u.id])
+      )
+    )
+      arrivalCues.current.push({ kind: "intentChanged" });
+    if (
+      value.session.run.room !== value.before.room &&
+      (skip || reduced) &&
+      !value.sounded.has(0) &&
+      recoveryAmounts(value.before).some((r) => r.amount > 0)
+    )
+      arrivalCues.current.push({ kind: "heal" });
+    for (const cue of arrivalSounds(value.before, value.session.run))
+      if (
+        cue.kind !== "bossArrives" ||
+        ((skip || reduced) && !value.sounded.has(0))
+      )
+        arrivalCues.current.push(cue);
     setSession((s) => ({
       ...value.session,
       seen: [...new Set([...s.seen, ...value.session.seen])],
@@ -603,6 +686,25 @@ export default function PowerworksBlendPage({
     setHover(null);
     setAim(null);
   }
+  useLayoutEffect(() => {
+    if (!play) {
+      for (const cue of arrivalCues.current.splice(0)) audio.play(cue);
+      return;
+    }
+    if (!current || !landed || (reduced && !inspect) || play.sounded.has(beat))
+      return;
+    play.sounded.add(beat);
+    if (beat === 0 && play.session.run.room !== play.before.room) {
+      if (play.session.run.room === 3) audio.play({ kind: "bossArrives" });
+      if (recoveryAmounts(play.before).some((r) => r.amount > 0))
+        audio.play({ kind: "heal" });
+    }
+    const previous =
+      beat > 0
+        ? frameState(play.before, play.frames[beat - 1], play.session.run)
+        : play.before;
+    for (const cue of frameSounds(previous, current)) audio.play(cue);
+  }, [session, briefing, play, beat, landed, reduced, inspect, audio]);
   useEffect(() => {
     if (!play || panel || inspect) return;
     if (reduced) {
@@ -622,6 +724,7 @@ export default function PowerworksBlendPage({
     if (pending.current || briefing || panel) return;
     try {
       const result = applyCommand(session, command);
+      analytics.transition(run, result.session.run);
       const paced = paceFrames(run, result.frames);
       const restored = command.kind === "continue" ? recoveryAmounts(run) : [];
       if (restored.length)
@@ -637,12 +740,17 @@ export default function PowerworksBlendPage({
           before: run,
           frames: paced.frames,
           summary: paced.summary,
+          sounded: new Set<number>(),
         };
         pending.current = value;
         setPlay(value);
         setBeat(0);
         setLanded(false);
       } else {
+        if (command.kind === "revive" || restored.some((r) => r.amount > 0))
+          arrivalCues.current.push({ kind: "heal" });
+        for (const cue of arrivalSounds(run, result.session.run))
+          arrivalCues.current.push(cue);
         setSession(result.session);
         setHandoff(paced.summary);
       }
@@ -688,7 +796,8 @@ export default function PowerworksBlendPage({
       if (play) {
         if (e.code === "Space") {
           e.preventDefault();
-          finish();
+          audio.unlock();
+          finish(true);
         }
         return;
       }
@@ -697,6 +806,15 @@ export default function PowerworksBlendPage({
         return;
       }
       if (run.phase !== "planning") return;
+      if (
+        /^[1-5p]$/i.test(e.key) ||
+        run.enemies.some(
+          (u) => letter(run, u.id).toLowerCase() === e.key.toLowerCase()
+        )
+      ) {
+        audio.unlock();
+        audio.play({ kind: "tap" });
+      }
       if (e.key.toLowerCase() === "p") {
         e.preventDefault();
         dispatch({
@@ -720,6 +838,7 @@ export default function PowerworksBlendPage({
     return () => window.removeEventListener("keydown", onKey);
   }, [blocked, selected, run, panel, briefing, play]);
   function restart() {
+    audio.stop();
     pending.current = null;
     setPlay(null);
     setPanel(null);
@@ -784,17 +903,7 @@ export default function PowerworksBlendPage({
           u.hp <= 0 ? "grayscale" : ""
         }`}
         style={{
-          flex: compact && u.hp <= 0 ? "0 0 100px" : undefined,
-          maxWidth:
-            compact && u.hp <= 0
-              ? 100
-              : u.enemy
-              ? compact
-                ? 380
-                : 340
-              : compact
-              ? 320
-              : 270,
+          maxWidth: u.enemy ? (compact ? 380 : 340) : compact ? 320 : 270,
         }}
       >
         <div
@@ -844,23 +953,18 @@ export default function PowerworksBlendPage({
                 : ""}
             </strong>
           )}
-          <div
-            className={`flex ${
-              compact && u.hp <= 0
-                ? "flex-col items-start"
-                : "items-center justify-between"
-            } gap-1 font-legend font-semibold leading-tight`}
-          >
-            <span className="inline-flex min-w-0 items-center gap-1">
+          <div className="flex items-center justify-between gap-1 font-legend font-semibold leading-tight">
+            <span
+              data-creature-name
+              className="inline-flex min-w-0 items-center gap-1"
+            >
               {compact && (
                 <span className="inline-block h-4 w-4 shrink-0">
                   <Art u={u} />
                 </span>
               )}
               {u.enemy ? `${letter(run, u.id)} · ` : ""}
-              {compact
-                ? u.name.replace("Maintenance ", "").replace("Security ", "")
-                : u.name}
+              {u.name}
             </span>
             <span data-health={u.id} className="font-data">
               {u.hp <= 0 ? "Down" : u.hp}
@@ -871,7 +975,7 @@ export default function PowerworksBlendPage({
           </div>
           {!play && order && (
             <div
-              className="flex items-center justify-center gap-0.5 border-b border-edge leading-tight [&_svg]:size-3.5"
+              className="flex items-center justify-center gap-0.5 border-b border-edge font-legend leading-tight [&_svg]:size-3.5"
               aria-label={`Committed ${move?.name ?? "Canceled release"}`}
               onMouseEnter={() =>
                 setContextEffect(
@@ -930,15 +1034,13 @@ export default function PowerworksBlendPage({
                   key={i}
                   className="inline-flex items-center gap-0.5"
                   aria-label={`${c.status}: ${
-                    compact
-                      ? conditionWords(c, u).replace("−25%", "¼")
-                      : conditionWords(c, u)
+                    compact ? conditionWords(c, u) : conditionWords(c, u)
                   }`}
                   onMouseEnter={() => setContextEffect(c.status)}
                   onMouseLeave={() => setContextEffect(null)}
                 >
                   <StatusIcon status={c.status} group={c.group} />
-                  {conditionWords(c, u).replace("−25%", "¼")}
+                  {conditionWords(c, u)}
                 </span>
               ))}
             </div>
@@ -980,7 +1082,9 @@ export default function PowerworksBlendPage({
     (c) => c.move === selected && c.legal
   );
   const commitHint =
-    selected === null
+    run.phase !== "planning"
+      ? phaseTitle
+      : selected === null
       ? "Choose a key to preview."
       : selectedCells.length === 1
       ? `Target or key ${selected! < 0 ? 5 : selected! + 1} again to commit.`
@@ -1041,6 +1145,17 @@ export default function PowerworksBlendPage({
       data-event={current?.event?.kind ?? ""}
       data-status={current?.event?.status ?? ""}
       data-actor={eventActorId ?? ""}
+      onClickCapture={(e) => {
+        audio.unlock();
+        const button = (e.target as HTMLElement).closest("button");
+        if (
+          button &&
+          !button.disabled &&
+          !button.hasAttribute("data-sound-toggle") &&
+          button.textContent?.trim() !== "Skip"
+        )
+          audio.play({ kind: "tap" });
+      }}
       className="fixed inset-0 grid overflow-hidden bg-room font-body text-small text-ink [&_svg]:shrink-0"
       style={{
         gridTemplateColumns: "minmax(0,1fr)",
@@ -1058,10 +1173,10 @@ export default function PowerworksBlendPage({
           ← Xalians
         </Link>
         <span className="font-legend leading-tight">
-          Sector {run.room + 1}/4 {compact ? "" : "· Powerworks"}
+          Sector {shown.room + 1}/4 {compact ? "" : "· Powerworks"}
         </span>
         <div className="ml-auto min-w-0 flex-1 leading-tight" data-preview-help>
-          {lesson && !play ? (
+          {lesson && !play && run.phase === "planning" ? (
             <button
               type="button"
               className="min-h-11 w-full text-left"
@@ -1076,6 +1191,8 @@ export default function PowerworksBlendPage({
                 ? inspect
                   ? "Inspecting playback"
                   : "Playback"
+                : run.phase !== "planning"
+                ? phaseTitle
                 : handoff
                 ? `Since your last turn: ${handoff}`
                 : commitHint}
@@ -1088,14 +1205,10 @@ export default function PowerworksBlendPage({
           aria-label="Guide"
           onClick={() => setPanel("Guide")}
         >
-          <Swords />
-          <span>hit</span>
-          <Hourglass />
-          <span>charge</span>
-          <Ghost />
-          <span>fear</span>
+          <span>↻ turns</span>
           <BookOpen />
         </Button>
+        {!dialogOpen && soundControl}
         <Button
           className="min-h-10 min-w-10"
           variant="ghost"
@@ -1325,7 +1438,7 @@ export default function PowerworksBlendPage({
         style={{
           gridTemplateRows: compact ? "max-content minmax(0,1fr)" : "56% 44%",
           backgroundImage: `url('/assets/powerworks/facility-angle-${
-            run.room + 1
+            shown.room + 1
           }.webp')`,
         }}
       >
@@ -1360,6 +1473,7 @@ export default function PowerworksBlendPage({
                     : current.anticipationText
                   : ""}
                 {landed &&
+                  inspect &&
                   current?.roll &&
                   ` Roll ${current.roll.roll.toFixed(1)} / ${
                     current.roll.chance
@@ -1405,7 +1519,7 @@ export default function PowerworksBlendPage({
               <Button
                 variant="secondary"
                 className="min-h-10 text-small"
-                onClick={finish}
+                onClick={() => finish(true)}
               >
                 Skip
               </Button>
@@ -1447,14 +1561,11 @@ export default function PowerworksBlendPage({
                     } ${!legal ? "border-dashed opacity-60" : ""}`}
                   >
                     <strong
-                      className={`block font-legend leading-tight ${
-                        !legal ? "line-through" : ""
-                      }`}
+                      className={`block font-legend ${
+                        compact ? "leading-none" : "leading-tight"
+                      } ${!legal ? "line-through" : ""}`}
                     >
-                      {i < 0 ? 5 : i + 1} ·{" "}
-                      {m.name
-                        .split(" (")[0]
-                        .replace(compact ? /^Emergency / : /^$/, "")}
+                      {i < 0 ? 5 : i + 1} · {m.name.split(" (")[0]}
                     </strong>
                     <span
                       className={compact ? "hidden" : "block leading-tight"}
@@ -1465,7 +1576,7 @@ export default function PowerworksBlendPage({
                           : m.signature && actor.signatureSpent
                           ? "Spent"
                           : actor.cooldowns[i] > 0
-                          ? `Resting ${actor.cooldowns[i]}t`
+                          ? `Resting ${actor.cooldowns[i]}↻`
                           : actor.bound && m.approach === "closing"
                           ? "Bound"
                           : "No legal aim"
@@ -1479,24 +1590,21 @@ export default function PowerworksBlendPage({
                           )
                         ? "Reveals concealment"
                         : m.effects.some((e) => e.support === "protect")
-                        ? "½ harm until own turn"
+                        ? "Half harm until next turn"
                         : "Keeps concealment"}
                     </span>
-                    <span className="flex items-center gap-1 leading-tight text-ink-2">
-                      <span>{m.element ?? actor.element}</span>
-                      {m.effects.some((e) => e.status) && (
-                        <span>
-                          ·{" "}
-                          {shortStatus(
-                            m.effects.find((e) => e.status)!.status!
-                          )}
-                        </span>
-                      )}
-                      {m.preparation === "prolonged" && (
-                        <Hourglass className="size-3.5" />
-                      )}
-                      {m.signature ? "Once · " : ""}
-                      {m.recovery}
+                    <span
+                      className={`block text-ink-2 ${
+                        compact ? "leading-none" : "leading-tight"
+                      }`}
+                    >
+                      {m.element
+                        ? m.element[0].toUpperCase() + m.element.slice(1)
+                        : actor.element[0].toUpperCase() +
+                          actor.element.slice(1)}
+                      {" · "}
+                      {m.signature ? "once per sector" : "reusable"}
+                      {m.preparation === "prolonged" ? " · charges" : ""}
                     </span>
                   </button>
                 );
@@ -1526,7 +1634,7 @@ export default function PowerworksBlendPage({
             </>
           ) : (
             <span className="self-center">
-              {phaseTitle} · {run.xp} practice XP
+              {phaseTitle} · {run.xp} practice experience
             </span>
           )}
         </div>
@@ -1566,11 +1674,14 @@ export default function PowerworksBlendPage({
                 <DialogTitle>
                   {panel ?? (briefing ? "Powerworks" : phaseTitle)}
                 </DialogTitle>
-                {panel && (
-                  <Button variant="secondary" onClick={() => setPanel(null)}>
-                    Close
-                  </Button>
-                )}
+                <div className="ml-auto flex items-center gap-2">
+                  {soundControl}
+                  {panel && (
+                    <Button variant="secondary" onClick={() => setPanel(null)}>
+                      Close
+                    </Button>
+                  )}
+                </div>
               </div>
               <DialogDescription>
                 {panel === "Record"
@@ -1578,10 +1689,12 @@ export default function PowerworksBlendPage({
                   : panel === "Guide"
                   ? "The marks stay the same at both sizes."
                   : briefing
-                  ? "A squad of four. Watch the timeline."
+                  ? "Fight your way through the dungeon, one battle at a time, and take down the boss."
                   : panel
                   ? "Local blend run controls."
-                  : `${run.xp} practice XP · ${run.revival} revivals left.`}
+                  : `${run.xp} practice experience · ${run.revival} ${
+                      run.revival === 1 ? "revival" : "revivals"
+                    } left.`}
               </DialogDescription>
             </div>
             <div className="min-h-0 space-y-1 overflow-y-auto" data-dialog-body>
@@ -1602,8 +1715,9 @@ export default function PowerworksBlendPage({
                     once.
                   </p>
                   <p>
-                    t = own turns; ∞ = permanent. Release damage assumes no
-                    interruption. Inspect pauses for one beat at a time.
+                    ↻ = the recipient's turns; ∞ = permanent. Release damage
+                    assumes no interruption. Inspect pauses for one beat at a
+                    time.
                   </p>
                   <details>
                     <summary className="flex min-h-10 cursor-pointer items-center">
@@ -1656,11 +1770,15 @@ export default function PowerworksBlendPage({
                 </>
               ) : panel === "Retreat" ? (
                 <>
-                  <p>Leave the facility with the practice XP earned so far?</p>
+                  <p>
+                    Leave the facility with the practice experience earned so
+                    far?
+                  </p>
                   <Button
                     onClick={() => {
                       setPanel(null);
                       const result = applyCommand(session, { kind: "retreat" });
+                      analytics.transition(run, result.session.run);
                       setSession(result.session);
                       persist(result.session);
                     }}
@@ -1685,7 +1803,18 @@ export default function PowerworksBlendPage({
                     a target to commit. Enemies have already committed. Health
                     carries between sectors.
                   </p>
-                  <Button onClick={() => setBriefing(false)}>Begin</Button>
+                  <Button
+                    onClick={() => {
+                      analytics.begin();
+                      arrivalCues.current.push(
+                        { kind: "runStart" },
+                        { kind: "yourTurn" }
+                      );
+                      setBriefing(false);
+                    }}
+                  >
+                    Begin
+                  </Button>
                 </>
               ) : run.phase === "camp" ? (
                 <>

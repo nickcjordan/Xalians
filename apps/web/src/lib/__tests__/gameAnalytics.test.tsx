@@ -7,7 +7,7 @@ import { track } from '../analytics';
 vi.mock('../analytics', () => ({ analyticsAllowed: () => true, track: vi.fn() }));
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 
-it.each(['turn', 'classic'] as const)('records %s run, encounters and terminal result once at accepted transitions', (mode) => {
+it.each(['turn', 'classic', 'blend'] as const)('records %s run, encounters and terminal result once at accepted transitions', (mode) => {
   vi.spyOn(Date, 'now').mockReturnValueOnce(60000).mockReturnValueOnce(60000).mockReturnValue(180000);
   const a = powerworksAnalytics(mode);
   a.begin();

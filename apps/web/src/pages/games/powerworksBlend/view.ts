@@ -23,7 +23,10 @@ import {
   type Condition,
 } from "@xalians/rules/dungeon";
 
-export const allUnits = (s: BlendRun) => [...s.team, ...s.enemies];
+export const allUnits = (s: Pick<BlendRun, "team" | "enemies">) => [
+  ...s.team,
+  ...s.enemies,
+];
 export const playbackActor = (frame?: BlendFrame) =>
   frame?.event?.actorId ??
   (frame?.event?.kind === "tick" ? frame.event.targetId : undefined);
@@ -31,10 +34,10 @@ export function statusMark(frame: BlendFrame) {
   const e = frame.event;
   if (!e) return "";
   if (e.kind === "resisted" || e.kind === "missed")
-    return `Failed ${e.status ?? "effect"}`;
+    return `${shortStatus(e.status ?? "Effect")} resisted`;
   if (e.kind === "removed")
-    return e.status ? `Cleared ${e.status}` : "No change";
-  if (e.kind === "expired") return `Ended ${e.status ?? "effect"}`;
+    return e.status ? `Cleared ${shortStatus(e.status)}` : "No change";
+  if (e.kind === "expired") return `${shortStatus(e.status ?? "Effect")} ended`;
   if (e.kind === "broken") return "Charge broken";
   return e.status ?? e.kind;
 }
@@ -43,14 +46,93 @@ export function frameWords(
   frame: BlendFrame
 ) {
   const e = frame.event;
+  const units = [...frame.team, ...frame.enemies];
+  const named = (id?: string) => {
+    const u = units.find((u) => u.id === id);
+    return u
+      ? u.name +
+          (u.enemy
+            ? " " + String.fromCharCode(65 + frame.enemies.indexOf(u))
+            : "")
+      : "The creature";
+  };
+  const source = `${named(e?.actorId)}'s ${e?.moveName ?? "move"}`;
+  const turns =
+    e?.remaining === Infinity
+      ? "permanently"
+      : `for ${e?.remaining ?? 1} ${
+          (e?.remaining ?? 1) === 1 ? "turn" : "turns"
+        }`;
+  if (e?.kind === "result") return frame.text.replace(/\bXP\b/g, "experience");
+  if (e?.kind === "outlasted") return "The facility outlasted the squad; earned practice experience is retained.";
+  if (e?.kind === "hidden") return `${named(e.targetId)} is hidden from ${source}.`;
+  if (e?.kind === "lapsed") return `${source} has no valid target.`;
+  if (e?.kind === "displace") {
+    const old = [...before.team, ...before.enemies].find((u) => u.id === e.targetId);
+    return old?.charge != null ? `${source} breaks ${named(e.targetId)}'s charge.` : `${source} pushes back ${named(e.targetId)}.`;
+  }
+  if (e?.kind === "status" || e?.kind === "bind") {
+    const verb = (
+      {
+        slowed: "slows",
+        frightened: "frightens",
+        stunned: "stuns",
+        entranced: "entrances",
+        restrained: "binds",
+        hasted: "hastens",
+        corroding: "corrodes",
+        mending: "heals",
+        blinded: "blinds",
+        concealed: "conceals",
+        poisoned: "poisons",
+        burning: "burns",
+        sedated: "sedates",
+        disoriented: "confuses",
+      } as Record<string, string>
+    )[e.status ?? ""];
+    return verb
+      ? `${source} ${verb} ${named(e.targetId)} ${turns}.`
+      : `${source} gives ${named(e.targetId)} ${shortStatus(
+          e.status ?? "the effect"
+        )} ${turns}.`;
+  }
+  if (e?.kind === "withheld")
+    return `${source} does not apply ${shortStatus(e.effect ?? "the effect")}${
+      e.reason === "requires"
+        ? " because its required effect did not land"
+        : " to an opponent"
+    }.`;
+  if (e && ["resisted", "missed"].includes(e.kind))
+    return `${named(e.targetId)} resists ${
+      e.status ? shortStatus(e.status) : e.moveName ?? "the effect"
+    }.`;
+  if (e?.kind === "charge")
+    return `${named(e.actorId)} begins charging ${e.moveName ?? "a move"}.`;
+  if (e?.kind === "ward")
+    return `${named(
+      e.targetId ?? e.actorId
+    )} takes half harm until its next turn.`;
+  if (e?.kind === "broken")
+    return `${named(e.targetId ?? e.actorId)}'s charge breaks.`;
+  if (e?.kind === "redirect" || e?.kind === "stumble")
+    return `${source} now targets ${named(e.targetId)}.`;
+  if (e?.kind === "lost" || e?.kind === "blocked")
+    return `${named(e.actorId)} cannot act${
+      e.status ? " because of " + shortStatus(e.status) : ""
+    }.`;
+  if (e?.kind === "expired")
+    return `${named(e.targetId)}'s ${shortStatus(e.status ?? "effect")} ends.`;
+  if (e?.kind === "removed")
+    return `${source} clears ${shortStatus(
+      e.status ?? "the effect"
+    )} from ${named(e.targetId)}.`;
   if (
     !e?.targetId ||
     e.amount === undefined ||
     !["hit", "tick", "restore"].includes(e.kind)
   )
     return frame.text;
-  const units = [...frame.team, ...frame.enemies],
-    target = units.find((u) => u.id === e.targetId),
+  const target = units.find((u) => u.id === e.targetId),
     old = [...before.team, ...before.enemies].find((u) => u.id === e.targetId);
   if (!target || !old) return frame.text;
   const name = (u: Unit) =>
@@ -191,7 +273,7 @@ export const shortStatus = (name: string) =>
     stunned: "Stun",
     restrained: "Bind",
     concealed: "Hidden",
-    corroding: "Corrode",
+    corroding: "Corrosion",
     mending: "Mend",
     protected: "Protection",
     entranced: "Trance",
@@ -229,7 +311,8 @@ export const introLine = (name: string) =>
     frightened: "Fear halves outgoing harm.",
     slowed: "Slow delays the next turn.",
     stunned: "Stun cancels a charge and blocks one turn.",
-    restrained: "Bind blocks closing moves.",
+    restrained:
+      "Bind blocks moves that approach a target; stationary moves still work.",
     concealed: "Hidden creatures cannot be aimed at.",
     corroding: "Corrode harms at each own opening.",
     mending: "Mend heals at each own opening.",
@@ -330,7 +413,7 @@ export function tacticalPayoff(row: ResultRow, aim?: string | null): string {
     )
   )
     return "release canceled if it lands";
-  if (landed("stunned") || landed("entranced")) return "if landed: skip turn";
+  if (landed("stunned") || landed("entranced")) return "skips a turn";
   if (landed("frightened") && move && victim) {
     const after = cells
       .flatMap((c) => c.projection?.branches ?? [])
@@ -341,11 +424,11 @@ export function tacticalPayoff(row: ResultRow, aim?: string | null): string {
         next = damagePreview(after, move, victim);
       if (before !== next) return `hit ${before} → ${next} if it lands`;
     }
-    return "if landed: half harm";
+    return "halves harm";
   }
   if (effects.some((e) => e.effect.support === "bind"))
-    return "if landed: no closing";
-  if (landed("slowed")) return "if landed: later turn";
+    return "blocks approach";
+  if (landed("slowed")) return "acts later";
   if (
     cells.some((c) =>
       c.projection?.branches.every(
@@ -398,7 +481,7 @@ function incomingPayoff(row: ResultRow, aim?: string | null) {
         )
       ) {
         next = 0;
-        cause = "KO";
+        cause = "knockout";
       } else if (
         enemy.charge !== null &&
         branches.some((b) =>
@@ -433,7 +516,7 @@ function incomingPayoff(row: ResultRow, aim?: string | null) {
       return next !== before
         ? [
             `${letter(s, enemy.id)} ${before} → ${next} ${
-              cause === "KO" ? "on KO" : `if ${cause}`
+              cause === "knockout" ? "on knockout" : `if ${cause}`
             }`,
           ]
         : [];
@@ -452,7 +535,7 @@ export function effectWords(e: EffectProjection) {
       : e.until === "next-own-opening"
       ? "until own turn"
       : e.duration
-      ? `${e.duration}t`
+      ? `${e.duration} ${e.duration === 1 ? "turn" : "turns"}`
       : "";
   return `${name} ${percent(e.chance)} ${duration}${
     e.timing === "next-own-opportunity"
@@ -715,20 +798,24 @@ export function timeline(
 export function conditionWords(c: Condition, u: Unit) {
   if (c.status === "protected" && c.protection) {
     const p = c.protection;
-    return `Protection ${
-      "mechanism" in p ? p.mechanism : "status" in p ? p.status : p.type
+    return `${
+      "mechanism" in p
+        ? p.mechanism
+        : "status" in p
+        ? shortStatus(p.status)
+        : p.type
     }${"element" in p && p.element ? ` ${p.element}` : ""} ${
       p.degree === "immune" ? "immune" : "−25%"
-    } ${c.remaining === Infinity ? "∞" : c.remaining + "t"}`;
+    } ${c.remaining === Infinity ? "permanent" : c.remaining + "↻"}`;
   }
   if (c.group === "mending" || c.group === "degrading")
     return `${shortStatus(c.status)} ${
       c.group === "mending" ? "+" : "−"
-    }${tickAmount(c, u)} ◷ ${
-      c.remaining === Infinity ? "∞" : c.remaining + "t"
+    }${tickAmount(c, u)} per turn ${
+      c.remaining === Infinity ? "permanent" : c.remaining + "↻"
     }`;
   return `${shortStatus(c.status)} ${
-    c.remaining === Infinity ? "∞" : c.remaining + "t"
+    c.remaining === Infinity ? "permanent" : c.remaining + "↻"
   }`;
 }
 export function recoveryAmounts(s: BlendRun) {
@@ -773,7 +860,7 @@ export function threatWords(
       [
         r.loss ? `−${r.loss}` : "",
         r.gain ? `+${r.gain}` : "",
-        r.wardAfter && !r.wardBefore ? "½ ◷" : "",
+        r.wardAfter && !r.wardBefore ? "half harm until next turn" : "",
       ]
         .filter(Boolean)
         .join(" ") || "0";
@@ -801,7 +888,7 @@ export function threatHP(
     const r = b.recipients.find((r) => r.id === recipient)!;
     const text =
       `${r.loss ? "−" + r.loss : ""}${r.gain ? "+" + r.gain : ""}${
-        r.wardAfter && !r.wardBefore ? "½" : ""
+        r.wardAfter && !r.wardBefore ? "half harm" : ""
       }` || "0";
     values.set(text, (values.get(text) ?? 0) + b.probability);
   }
@@ -892,6 +979,11 @@ export function frameState(
   const s = structuredClone(before);
   s.team = frame.team;
   s.enemies = frame.enemies;
+  if (
+    settled.room !== before.room &&
+    frame.enemies.some((u) => !before.enemies.some((old) => old.id === u.id))
+  )
+    s.room = settled.room;
   s.time = frame.time;
   s.active = null;
   if (frame.rail) {

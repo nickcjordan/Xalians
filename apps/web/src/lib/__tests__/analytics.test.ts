@@ -65,6 +65,17 @@ describe('privacy gates', () => {
 });
 
 describe('outbound privacy contract', () => {
+  it('transports blend starts through the real allowlist with no extra data', async () => {
+    const a = await import('../analytics');
+    await a.track('powerworks_run_started', { mode: 'blend', seed: 'private', account_id: 'private' });
+    expect(mock.client.capture).toHaveBeenCalledWith('powerworks_run_started', { mode: 'blend' });
+    expect(a.collapsePath('/powerworks/blend?seed=private')).toBe('/powerworks/blend');
+    const config = mock.init.mock.calls[0][1] as any;
+    expect(config.before_send({ event: 'powerworks_run_started', properties: { mode: 'blend', email: 'private' } }).properties)
+      .toMatchObject({ mode: 'blend' });
+    expect(JSON.stringify(config.before_send({ event: 'powerworks_run_started', properties: { mode: 'blend', seed: 'private' } })))
+      .not.toContain('private');
+  });
   it.each([
     ['/xalian/secret?email=a@b.com#seed', '/xalian/:id'], ['/user/account123', '/user/:id'],
     ['/trade/new', '/trade/new'], ['/trade/secret', '/trade/:id'],

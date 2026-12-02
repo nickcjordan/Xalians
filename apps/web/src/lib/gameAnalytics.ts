@@ -15,7 +15,7 @@ type RunSnapshot = { room: number; phase: string };
 const endings: Record<string, string> = { won: 'victory', lost: 'defeat', retreated: 'retreat' };
 
 // Observe accepted engine transitions, never presentation re-renders or replay.
-export function powerworksAnalytics(mode: 'turn' | 'classic') {
+export function powerworksAnalytics(mode: 'turn' | 'classic' | 'blend') {
   const storageKey = `xalians.analytics.powerworks.${mode}.startedAt`;
   let startedAt = Date.now();
   try {
