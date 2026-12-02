@@ -314,7 +314,7 @@ for (const mode of ["remove", "prune"]) {
 		const env = f.preload(`const fs = require('node:fs');
 const original = fs.rmdirSync;
 fs.rmdirSync = function(name) {
-  if (name === ${JSON.stringify(target)} && fs.existsSync(${JSON.stringify(victim)})) fs.unlinkSync(${JSON.stringify(victim)});
+  if (String(name).toLowerCase() === ${JSON.stringify(target)}.toLowerCase() && fs.existsSync(${JSON.stringify(victim)})) fs.unlinkSync(${JSON.stringify(victim)});
   return original.apply(this, arguments);
 };
 const cp = require('node:child_process');
