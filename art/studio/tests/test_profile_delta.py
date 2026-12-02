@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from recon.profile_delta import curved_extrusion, rounded_extrusion
+from recon.profile_delta import chin_loft, curved_extrusion, rounded_extrusion, smoothing_weight
 
 
 class ProfileDeltaTests(unittest.TestCase):
@@ -24,6 +24,25 @@ class ProfileDeltaTests(unittest.TestCase):
         self.assertGreater(float(curved_extrusion(-.004, .020, .015, .012)), 0)
         self.assertEqual(float(curved_extrusion(-.004, .005, .015, .012)),
                          float(curved_extrusion(-.004, -.005, .015, .012)))
+
+    def test_smoothing_preserves_aperture_edge_and_held_deep_skin(self):
+        patch = {'center': [.04, -.245, .355], 'radii': [.025, .04, .03]}
+        self.assertGreater(float(smoothing_weight(.04, -.245, .355, patch, .01)), .9)
+        self.assertEqual(float(smoothing_weight(.04, -.245, .355, patch, .002)), 0)
+        self.assertEqual(float(smoothing_weight(.01, -.245, .355, patch, .01)), 0)
+        self.assertEqual(float(smoothing_weight(.04, -.19, .355, patch, .01)), 0)
+        self.assertEqual(float(smoothing_weight(.04, -.245, .38, patch, .01)), 0)
+        self.assertGreater(float(smoothing_weight(.04, -.245, .355, patch, -.01)), .9)
+        patch['outsideOnly'] = True
+        self.assertEqual(float(smoothing_weight(.04, -.245, .355, patch, -.01)), 0)
+
+    def test_chin_loft_preserves_both_anchors_and_has_bounded_support(self):
+        surface, weight = chin_loft(np.array([.325, .331, .337, .343, .350]), .331, .343, -.240, -.247)
+        self.assertAlmostEqual(surface[1], -.240)
+        self.assertAlmostEqual(surface[3], -.247)
+        self.assertLess(surface[2], -.2435)
+        np.testing.assert_array_equal(weight[[0, 1, 3, 4]], 0)
+        self.assertEqual(weight[2], 1)
 
 
 if __name__ == '__main__':

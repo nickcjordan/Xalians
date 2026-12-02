@@ -1,0 +1,31 @@
+{
+  "sourceGrid": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-12e",
+  "sourceField": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\source-field-203.npz",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "frontFit": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\front-fit-height.json",
+  "frontDepth": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\targets\\depth\\depth-front.npy",
+  "diagnostic": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\calibration-205",
+  "envelope": true,
+  "profileSmoothM": 0.001,
+  "backStart": -0.225,
+  "backFade": 0.04,
+  "baseCache": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/base-field-1500.npz",
+  "verticalShiftM": -0.006,
+  "zLow": 0.362,
+  "lowFade": 0.014,
+  "zHigh": 0.389,
+  "highFade": 0.023,
+  "flatWidth": 0.025,
+  "width": 0.06,
+  "protectNose": {
+    "centerZ": 0.399,
+    "radii": [
+      0.018,
+      0.012
+    ],
+    "fade": 0.6
+  },
+  "holdReference": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-11l",
+  "holdStartZ": 0.413,
+  "holdFade": 0.005
+}

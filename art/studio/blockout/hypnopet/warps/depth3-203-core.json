@@ -1,0 +1,22 @@
+{
+  "sourceGrid": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-12-mouth",
+  "sourceField": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\source-field-mouth.npz",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "frontFit": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\front-fit-height.json",
+  "frontDepth": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\targets\\depth\\depth-front.npy",
+  "diagnostic": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\calibration-203",
+  "envelope": true,
+  "profileSmoothM": 0.001,
+  "backStart": -0.21,
+  "backFade": 0.065,
+  "baseCache": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/base-field-1500.npz",
+  "warpSource": true,
+  "fitSourceEnvelope": true,
+  "warpSmoothM": 0.003,
+  "constantShiftM": -0.012,
+  "zLow": 0.355,
+  "lowFade": 0.023,
+  "zHigh": 0.397,
+  "highFade": 0.022,
+  "protectEyes": true
+}

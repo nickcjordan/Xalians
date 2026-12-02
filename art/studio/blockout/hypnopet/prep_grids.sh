@@ -216,3 +216,51 @@ done
 # 11n (sculpt-198): a tapered chin cap and local side/jaw smoothing, keeping nose, pads and lip edges.
 python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth2-198.json \
     --out $R/grid-skin-11n
+
+# 12a (depth3, sculpt-199): calibrate the front relief gain against the side material envelope.
+# The front aperture stays open because the side outline is not a hidden midline cavity measurement.
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-199.json \
+    --out $R/grid-skin-12a
+
+# 12b-12c (sculpt-200 through201): preserve relief detail with smooth source warping, then skin-only additive shifts.
+for pair in 200:b 201:c; do
+    N=${pair%:*}; SUFFIX=${pair#*:}
+    python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-$N.json \
+        --out $R/grid-skin-12$SUFFIX
+done
+
+# 12d (sculpt-202): test a whole-nose exclusion during source-surface profile deformation.
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-202.json --out $R/grid-skin-12d
+
+# 12e (sculpt-203): retain196 mouth, shift muzzle12mm without the fitted ball, then restore the complete ball.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-source-mouth.json --out $R/grid-skin-12-mouth
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-203-core.json --out $R/grid-skin-12e-core
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-203.json --out $R/grid-skin-12e
+
+# 12f (sculpt-204): rejected local distance smoothing; its support leaves paired lower-lip hollows.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-204.json --out $R/grid-skin-12f
+
+# 12g (sculpt-205): register pad undersides6mm lower while preserving nose, lip and eyes.
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-205.json --out $R/grid-skin-12g
+
+# 12h (sculpt-206): smooth lateral cheek noise using the actual203 aperture, retaining all central features.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-206.json --out $R/grid-skin-12h
+
+# 12i (sculpt-207): rejected short upper-bridge fade, which leaves a brow crease.
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-207.json --out $R/grid-skin-12i
+
+# 12j (sculpt-208): add-only loft joining measured chin and rolled-lip contours.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-208.json --out $R/grid-skin-12j
+
+# 12k (sculpt-209): Claude note after207 requests a long forehead fade with projected sockets/lids protected.
+# The upper field comes from the retained152 analytic skin, beyond the original muzzle cache.
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-209.json --out $R/grid-skin-12k
+
+# 12l (sculpt-210): rejected connected loft union, which makes under-lip straps.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-210.json --out $R/grid-skin-12l
+
+# 12m (sculpt-211): move only existing valley surfaces, preserving the source topology.
+python art/studio/recon/profile_calibration.py --config art/studio/blockout/hypnopet/warps/depth3-211.json --out $R/grid-skin-12m
+
+# 12n (sculpt-212): last authorized trial, rounding only the old low jaw shelf below the retained lip.
+python art/studio/recon/profile_delta.py --config art/studio/blockout/hypnopet/warps/depth3-212.json --out $R/grid-skin-12n

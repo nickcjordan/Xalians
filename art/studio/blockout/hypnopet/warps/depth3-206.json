@@ -1,0 +1,36 @@
+{
+  "sourceGrid": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-12e",
+  "baseCache": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\base-field-1500.npz",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "sideRender": "C:/dev/art-data/studio/blockout/hypnopet/board/s196-head/clay/sculpt-194/head-side-left.png",
+  "cameras": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\board\\cameras.json",
+  "diagnostic": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\profile-fields-206.npz",
+  "patches": [
+    {
+      "shape": "smooth",
+      "center": [
+        0.044,
+        -0.237,
+        0.37
+      ],
+      "radii": [
+        0.02,
+        0.028,
+        0.031
+      ],
+      "sigmaM": 0.0035,
+      "maxZ": 0.39,
+      "zFade": 0.006,
+      "protectX": 0.03,
+      "protectFade": 0.008,
+      "outsideOnly": true,
+      "edgeMargin": 0.0025,
+      "edgeFade": 0.003
+    }
+  ],
+  "holdReference": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-11l",
+  "holdStartZ": 0.413,
+  "holdFade": 0.005,
+  "apertureRender": "C:/dev/art-data/studio/blockout/hypnopet/board/s203-head/clay/sculpt-203/head-front.png",
+  "apertureThreshold": 100
+}

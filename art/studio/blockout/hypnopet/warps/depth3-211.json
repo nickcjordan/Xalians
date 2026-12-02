@@ -1,0 +1,42 @@
+{
+  "sourceGrid": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-12h",
+  "sourceField": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\source-field-206.npz",
+  "scale": "art/studio/blockout/hypnopet/sheet_scale.json",
+  "frontFit": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth1\\front-fit-height.json",
+  "frontDepth": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\targets\\depth\\depth-front.npy",
+  "diagnostic": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\depth3\\calibration-211",
+  "envelope": true,
+  "profileSmoothM": 0.001,
+  "backStart": -0.21,
+  "backFade": 0.035,
+  "baseCache": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/depth1/base-field-1500.npz",
+  "warpSource": true,
+  "fitSourceEnvelope": true,
+  "warpSmoothM": 0.003,
+  "zLow": 0.328,
+  "lowFade": 0.002,
+  "zHigh": 0.351,
+  "highFade": 0.004,
+  "protectEyes": true,
+  "width": 0.045,
+  "flatWidth": 0.012,
+  "holdReference": "C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-11l",
+  "holdStartZ": 0.413,
+  "holdFade": 0.005,
+  "ridgeShiftM": -0.006,
+  "ridgeX": [
+    0.008,
+    0.015,
+    0.02,
+    0.025,
+    0.03
+  ],
+  "ridgeZ": [
+    0.334,
+    0.336,
+    0.339,
+    0.343,
+    0.347
+  ],
+  "ridgeSigmaZ": 0.0025
+}

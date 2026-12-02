@@ -40,6 +40,30 @@ def render_silhouette(path, cameras, y, z):
                            mode='constant', cval=0).reshape(y.shape) > .5
 
 
+def smoothing_weight(x, y, z, patch, edge_distance):
+    """Bound smoothing to authored skin patches while preserving aperture and feature edges."""
+    center, radii = patch['center'], patch['radii']
+    radius = np.sqrt(((abs(x)-center[0])/radii[0])**2
+                     +((y-center[1])/radii[1])**2+((z-center[2])/radii[2])**2)
+    distance = edge_distance if patch.get('outsideOnly') else abs(edge_distance)
+    safe = smoothstep((distance-patch.get('edgeMargin', .003))/patch.get('edgeFade', .003))
+    w = smoothstep((1-radius)/.5)*safe
+    w *= smoothstep((abs(x)-patch.get('protectX', .027))/patch.get('protectFade', .012))
+    w *= 1-smoothstep((z-patch.get('maxZ', .370))/patch.get('zFade', .005))
+    if 'minZ' in patch:
+        w *= smoothstep((z-patch['minZ'])/patch.get('zFade', .005))
+    w *= 1-smoothstep((y-patch.get('backStart', -.218))/patch.get('backFade', .016))
+    return w
+
+
+def chin_loft(z, base_z, top_z, base_y, top_y, bulge=.0005):
+    """Bridge the measured chin and lower-lip surfaces with one soft convex contour."""
+    t = np.clip((z-base_z)/max(top_z-base_z, 1e-6), 0, 1)
+    surface = base_y*(1-t)+top_y*t-bulge*np.sin(np.pi*t)
+    weight = smoothstep((z-base_z)/.004)*(1-smoothstep((z-top_z+.003)/.003))
+    return surface, weight
+
+
 def prepare(cfg, out):
     source = {tag: np.load(cfg['sourceGrid']+'-'+tag+'.npz') for tag in ('add', 'cut')}
     origin, voxel = source['add']['origin'], float(source['add']['voxel'])
@@ -62,6 +86,37 @@ def prepare(cfg, out):
     result = old/norm
     records = []
     for patch in cfg['patches']:
+        if patch.get('shape') == 'underlipLoft':
+            from recon.profile_calibration import front_crossings
+            front = front_crossings(result, axes[1])
+            for i, xval in enumerate(axes[0]):
+                ax = abs(xval)
+                if ax >= .036:
+                    continue
+                base_z = patch.get('baseZ', .331)
+                top_z = np.interp(ax, [0, .014, .024, .032, .038], [.337, .339, .345, .357, .374])
+                good = np.isfinite(front[i])
+                if good.sum() < 3 or axes[2][good][0] > base_z:
+                    continue
+                base_y = np.interp(base_z, axes[2][good], front[i, good])
+                top_y = np.interp(top_z, axes[2][good], front[i, good])
+                surface, wz = chin_loft(z, base_z, top_z, base_y, top_y, patch.get('bulgeM', .0005))
+                w = wz*smoothstep((ax-.006)/.007)*(1-smoothstep((ax-.028)/.008))
+                w *= 1-smoothstep((y-patch.get('backStart', -.210))/patch.get('backFade', .035))
+                target = surface-y
+                if patch.get('solid'):
+                    volume = np.maximum(np.maximum(target, base_z-z), z-top_z)
+                    lateral = smoothstep((ax-.006)/.007)*(1-smoothstep((ax-.028)/.008))
+                    w = lateral*(1-smoothstep((y-patch.get('backStart', -.210))/patch.get('backFade', .035)))
+                    w *= (z >= base_z-.003) & (z <= top_z+.003)
+                    union = parts.smin(result[i], volume, patch.get('blendM', .0015))
+                    candidate = result[i]*(1-w)+union*w
+                else:
+                    candidate = result[i]*(1-w)+target*w
+                result[i] = np.minimum(result[i], candidate)
+                active[i] |= w > 0
+            records.append({'patch': patch, 'method': 'add-only loft between actual chin and retained rolled lip'})
+            continue
         if patch.get('shape') == 'smooth':
             softened = gaussian_filter(result, patch['sigmaM']/voxel)
             front_scale = json.loads(Path(cfg['scale']).read_text())['front']
@@ -69,15 +124,17 @@ def prepare(cfg, out):
             xx, zz = np.meshgrid(axes[0], axes[2], indexing='ij')
             aperture = ((depth_at(front_gray, front_scale, xx, zz) < 95)
                         & (zz > .345) & (zz < .386) & (abs(xx) < .05))
+            if cfg.get('apertureRender'):
+                cam = next(c for c in json.loads(Path(cfg['cameras']).read_text())['cameras'] if c['id'] == 'head-front')
+                image = np.asarray(Image.open(cfg['apertureRender']).convert('L'), float)
+                size = image.shape[0]
+                row = size/2-(zz-cam['target'][2])/cam['orthoScale']*size
+                col = size/2+(xx-cam['target'][0])/cam['orthoScale']*size
+                tone = map_coordinates(image, [row.ravel(), col.ravel()], order=1, mode='nearest').reshape(xx.shape)
+                aperture = (tone < cfg.get('apertureThreshold', 100)) & (zz > .338) & (zz < .395) & (abs(xx) < .05)
             edge_distance = signed_mask(aperture, voxel)
-            safe = smoothstep((abs(edge_distance)-.003)/.003)
-            center, radii = patch['center'], patch['radii']
             for i, xval in enumerate(axes[0]):
-                radius = np.sqrt(((abs(xval)-center[0])/radii[0])**2
-                                 +((y-center[1])/radii[1])**2+((z-center[2])/radii[2])**2)
-                w = smoothstep((1-radius)/.5)*safe[i][None, :]
-                w *= smoothstep((abs(xval)-.027)/.012)*(1-smoothstep((z-.370)/.005))
-                w *= 1-smoothstep((y+.218)/.016)
+                w = smoothing_weight(xval, y, z, patch, edge_distance[i][None, :])
                 result[i] = result[i]*(1-w)+softened[i]*w
                 active[i] |= w > 0
             records.append({'patch': patch, 'method': 'local distance-field smoothing with protected aperture edges'})
@@ -136,8 +193,13 @@ def prepare(cfg, out):
                               for key in ('baseCache', 'scale', 'sideRender', 'cameras')},
               'sideSheetSha256': hashlib.sha256(Path(scale['sheet']).read_bytes()).hexdigest()}
     for tag, sign in [('add', 1), ('cut', -1)]:
+        values = np.where(active, np.clip(sign*result, -.01, .01), .01)
+        if cfg.get('holdReference'):
+            reference = np.load(cfg['holdReference']+'-'+tag+'.npz')['values']
+            weight = 1-smoothstep((axes[2]-cfg.get('holdStartZ', .413))/cfg.get('holdFade', .005))
+            values = reference+(values-reference)*weight[None, None, :]
         np.savez_compressed(str(out)+'-'+tag+'.npz', origin=origin, voxel=voxel,
-                            values=np.where(active, np.clip(sign*result, -.01, .01), .01), record=json.dumps(record))
+                            values=values, record=json.dumps(record))
     if cfg.get('diagnostic'):
         np.savez_compressed(cfg['diagnostic'], y=axes[1], z=axes[2], target=target, current=current,
                             result=np.any(result < 0, axis=0), record=json.dumps(record))

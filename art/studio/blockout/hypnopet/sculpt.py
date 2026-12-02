@@ -747,7 +747,7 @@ def tail(spec):
     return spec
 
 
-DEPTH_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-11l'
+DEPTH_GRID = 'C:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-12h'
 
 
 def sheetdepth(spec):
