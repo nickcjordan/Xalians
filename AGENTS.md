@@ -16,6 +16,12 @@ Read this before making platform, creature-lifecycle, economy, generation-access
 
 `CLAUDE.md` contains additional repository and lore guidance. Its older economy descriptions do not override the current platform design of record.
 
+## Worktrees
+
+Use `npm run wt -- new <slug>` to create a worktree and install dependencies with `npm ci` (`--no-install` explicitly skips installation). Remove finished worktrees with `npm run wt -- remove <slug> --yes`, never bare `git worktree remove`. Inspect the report first without `--yes`; `--force` permits discarding tracked changes. Use `npm run wt -- --prune --yes` for unregistered residue.
+
+Never link a worktree's or an external folder's `node_modules`, or anything else, into another checkout. Never run agents with the reference checkout as their working directory.
+
 ## Mandatory completion audit
 
 After every meaningful implementation iteration and before any completion claim, approval request or final response, follow `docs/design/autonomous-completion-audit.md`. Inspect the actual result against the original user outcome and quality reference. Identify missing work, regressions and integration failures; turn every substantive in-scope finding into a concrete next action. If an authorized action is executable, perform it and audit again in the same ongoing task. An audit report, passing tests, local improvement, PR or exported artifact is not an exit condition. Never silently reduce the task to the audit or latest phase. Do not ask Nick to find obvious defects or approve a known inadequate result.

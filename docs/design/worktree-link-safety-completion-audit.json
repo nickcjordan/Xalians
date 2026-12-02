@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "id": "worktree-link-safety",
+  "outcome": "Make worktree removal unable to reach another checkout through symlinks or junctions, install worktree dependencies by default, and publish the requested reviewable PR.",
+  "authorizedScope": "Only worktree tooling, regression tests, CI, root guidance and task audit records in this worktree. Use throwaway removal fixtures under its own untracked scratch. No changes to real other worktrees or reference checkout, no merge, stash, system-temp or home writes.",
+  "workRecord": "docs/design/worktree-link-safety-active-work.md",
+  "evidence": {
+    "script": {
+      "path": "scripts/worktrees.js",
+      "sha256": "b3154501a8feb31230b59085836c9202c85ece48545870f1ac63e97cf3cf5e2c"
+    },
+    "tests": {
+      "path": "scripts/__tests__/worktrees.test.cjs",
+      "sha256": "e42e46df2cc2edb834fc447fd37799a648204147ff5e1a035e68d3b6efb72c1b"
+    },
+    "agents": {
+      "path": "AGENTS.md",
+      "sha256": "05ca8bf00e455fb83574857aa381e832fb5e8b4bcf26a752a092cfe5a019b9d1"
+    },
+    "claude": {
+      "path": "CLAUDE.md",
+      "sha256": "936e93ad540385d854f48f38f4c7bd6664b36fa174e865adfd67305f69ec88dd"
+    },
+    "workflow": {
+      "path": ".github/workflows/worktree-safety.yml",
+      "sha256": "15b7aaf3b40d5eb6f2c5a303197298563573efc05644aa75ae15779ee68bfcb9"
+    },
+    "commands": {
+      "path": "package.json",
+      "sha256": "418d6163bc0e339fb5b83e79b8ed21f3ee238381f487529cea8e9da2648be117"
+    },
+    "testRun": {
+      "path": "untracked/worktree-safety-evidence/tests.txt",
+      "sha256": "f766e7c843a038423140c9386f515c3551f17a935a5191a6bd64ae99c11936dd"
+    },
+    "review": {
+      "path": "untracked/worktree-safety-evidence/review.txt",
+      "sha256": "79a51604aa4e2c57291e43b1c9de7127341b73b6971cc4b4b2842855d9019f1d"
+    },
+    "workRecord": {
+      "path": "docs/design/worktree-link-safety-active-work.md",
+      "sha256": "3043fa18c32f401c3158a6128accc78cafb0f174c60e340c14148b3aff69356f"
+    }
+  },
+  "criteria": [
+    {
+      "id": "installation",
+      "expectation": "New worktrees install dependencies by default, support --no-install, and remain registered after install failure.",
+      "status": "pass",
+      "assessment": "Real CLI tests run npm ci in a minimal local repository and verify success, opt-out and failure retention. Creation from a linked checkout uses the reference sibling naming convention.",
+      "evidence": [
+        "script",
+        "tests",
+        "testRun"
+      ]
+    },
+    {
+      "id": "removal",
+      "expectation": "Registered removal refuses reference, unregistered, dirty-unforced, locked, ambiguous and redirected targets, reports links and untracked files, requires confirmation, strips links before Git deletion, safely handles leftovers, and deletes only verified merged branches.",
+      "status": "pass",
+      "assessment": "CLI regressions exercise removal, force and yes independently, untracked reporting, stale registration redirection, invalid flags, Git failure fallback, other checkout preservation, and merged/unmerged branches. Independent review verified resolved safety gaps.",
+      "evidence": [
+        "script",
+        "tests",
+        "testRun",
+        "review"
+      ]
+    },
+    {
+      "id": "guard",
+      "expectation": "Removal and residue pruning never descend through links and detect newly deleted reference tracked files.",
+      "status": "pass",
+      "assessment": "Windows junction fixtures model the incident, including node_modules/xalians into tracked apps/web. All 40 reference payloads and the install sentinel survive. Both paths detect injected tracked deletions, name victims and fail. Preexisting dirty reference state remains intact.",
+      "evidence": [
+        "script",
+        "tests",
+        "testRun",
+        "review"
+      ]
+    },
+    {
+      "id": "guidance",
+      "expectation": "Short root guidance covers installation, safe removal, no cross-checkout links and no agents in the reference checkout; regressions run on Windows and Linux.",
+      "status": "pass",
+      "assessment": "Read both updated Worktrees sections and reviewed the matrix workflow. Local Windows tests passed; the workflow schedules Node 22 Windows and Linux tests on the PR.",
+      "evidence": [
+        "agents",
+        "claude",
+        "workflow",
+        "commands",
+        "testRun"
+      ]
+    },
+    {
+      "id": "publication",
+      "expectation": "Explicit-path commits are pushed and an open unmerged PR has the exact requested title and attribution footer; progress log reaches DONE.",
+      "status": "pending",
+      "assessment": "Implementation and independent review are complete. Commit, push, PR creation and final receipt remain authorized next actions.",
+      "evidence": [
+        "workRecord"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F001",
+      "criterion": "installation",
+      "status": "resolved",
+      "observation": "Creation did not install dependencies.",
+      "resolution": "Added default npm ci with opt-out and explicit failure retention.",
+      "resolutionEvidence": [
+        "script",
+        "tests",
+        "testRun"
+      ]
+    },
+    {
+      "id": "F002",
+      "criterion": "removal",
+      "status": "resolved",
+      "observation": "No safe registered removal command existed.",
+      "resolution": "Added validated confirmed removal with complete link stripping and reference guards.",
+      "resolutionEvidence": [
+        "script",
+        "tests",
+        "testRun"
+      ]
+    },
+    {
+      "id": "F003",
+      "criterion": "guidance",
+      "status": "resolved",
+      "observation": "Regression tests and root guidance did not cover the incident.",
+      "resolution": "Added actual CLI regressions, root guidance and cross-platform CI.",
+      "resolutionEvidence": [
+        "tests",
+        "testRun",
+        "agents",
+        "claude",
+        "workflow"
+      ]
+    },
+    {
+      "id": "F004",
+      "criterion": "removal",
+      "status": "resolved",
+      "observation": "An ancestor junction could redirect a registered path inside the reference checkout.",
+      "resolution": "Canonical overlap is rejected in both directions and top-level/common Git identity is checked before deletion.",
+      "resolutionEvidence": [
+        "script",
+        "tests",
+        "testRun",
+        "review"
+      ]
+    },
+    {
+      "id": "F005",
+      "criterion": "guard",
+      "status": "resolved",
+      "observation": "Unlinking legacy my-app at the root caused a subsequent ENOENT failure.",
+      "resolution": "Prune checks for the remaining root after stripping links; a regression verifies successful safe unlinking.",
+      "resolutionEvidence": [
+        "script",
+        "tests",
+        "testRun",
+        "review"
+      ]
+    },
+    {
+      "id": "F006",
+      "criterion": "publication",
+      "status": "open",
+      "observation": "The requested PR has not yet been published.",
+      "nextAction": "Commit explicit paths, push this branch, open the requested PR without merging, record publication and complete the final audit."
+    }
+  ],
+  "audit": {
+    "reviewer": "Codex primary direct review and independent adversarial review subagent",
+    "comparison": "Compared current CLI behavior and guidance to every item in the supplied brief; implementation requirements pass and publication remains the next action.",
+    "regressions": "All 19 Windows CLI tests pass, including actual reference-file preservation and injected failure guards. Syntax and whitespace checks pass. Final independent delta review found no actionable issue.",
+    "scopeCheck": "Only requested tooling, tests/CI, instruction updates and task records changed. All removal execution used throwaway scratch repositories. No actual checkout was removed.",
+    "sessionId": "worktree-link-safety-2026-12-02",
+    "requestId": "e4ca2d66-505f-4572-8fbe-2308e9a51d7d",
+    "performedAt": "2026-12-02T14:59:21.218766+00:00"
+  },
+  "stop": {
+    "kind": "continue"
+  }
+}

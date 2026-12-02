@@ -1,0 +1,20 @@
+name: Worktree safety
+on:
+  pull_request:
+    paths:
+      - 'scripts/worktrees.js'
+      - 'scripts/__tests__/worktrees.test.cjs'
+      - '.github/workflows/worktree-safety.yml'
+      - 'package.json'
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm run test:worktrees

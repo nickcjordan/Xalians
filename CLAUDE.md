@@ -196,9 +196,11 @@ Game data JSON is **a shared workspace package, not a build-time copy**: `packag
 
 ## Worktrees
 
-Agent sessions cut worktrees as siblings of this repo (`../xalians-<topic>`). When one is finished, `git worktree remove` it; when a session dies and leaves the directory behind, `npm run wt` reports what is residue and `npm run wt -- --prune --yes` deletes it.
+Agent sessions use `npm run wt -- new <slug>` to cut sibling worktrees (`../xalians-<topic>`) and install dependencies with `npm ci`; `--no-install` explicitly skips installation. Remove finished worktrees with `npm run wt -- remove <slug> --yes`, never bare `git worktree remove`. Omit `--yes` to inspect links and untracked files first; `--force` permits discarding tracked changes. `npm run wt` reports unregistered residue and `npm run wt -- --prune --yes` deletes it.
 
-Use the script rather than deleting by hand. `rm -rf` is denied globally on Nick's machine, deliberately, and the script is where the safety rules live instead: it never touches the repo itself, a registered worktree, anything that still has a `.git` entry, the local art toolkit, or anything over 2 GB; it unlinks junctions instead of following them (a junctioned `node_modules` once ate the shared install); and it stops the stale dev servers that hold a doomed directory open on Windows, but only ones whose own command line points inside it. It also offers the untracked `my-app/` that worktrees cut before the `apps/web` rename still carry.
+Never link a worktree's or an external folder's `node_modules`, or anything else, into another checkout. Never run agents with the reference checkout as their working directory.
+
+Use the script rather than deleting by hand. Removal strips every symlink and junction before Git deletes the worktree and checks for newly deleted tracked files in the reference checkout. Pruning keeps registered worktrees, directories with a `.git` entry, the local art toolkit, and anything over 2 GB without `--force`; it also offers untracked legacy `my-app/` residue and stops stale dev servers whose command lines point inside doomed directories.
 
 ## Conventions and gotchas
 

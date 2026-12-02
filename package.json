@@ -17,6 +17,7 @@
     "sync:species": "node scripts/bundleLore.js",
     "check:species": "npm run check:bundle -w packages/content",
     "wt": "node scripts/worktrees.js",
+    "test:worktrees": "node --test scripts/__tests__/worktrees.test.cjs",
     "publish": "terraform apply -auto-approve",
     "release:freeze": "node scripts/generationRelease.cjs freeze",
     "check:releases": "node scripts/generationRelease.cjs check",
