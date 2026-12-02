@@ -41,7 +41,7 @@ import {
 import { type Unit, moveAt } from "@xalians/rules/dungeon";
 import { Portrait, GroupIcon } from "../powerworksVisuals";
 import { Button } from "@/components/ui/button";
-import { SkipLink } from '@/components/system/a11y';
+import { SkipLink } from "@/components/system/a11y";
 import {
   Dialog,
   DialogContent,
@@ -59,12 +59,15 @@ import {
   forecast,
   threatWords,
   threatHP,
-  exposedEffects,
   effectIntro,
   frameState,
   frameWords,
   playbackActor,
   statusMark,
+  shortStatus,
+  shortAct,
+  recoveryAmounts,
+  introLine,
   type ResultRow,
 } from "./view";
 import {
@@ -76,6 +79,19 @@ import {
   SAVE_KEY,
   type Session,
 } from "./session";
+import { paceFrames, type PlaybackFrame } from "./playback";
+
+export function RetainedDialog({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  const retained = useRef(children);
+  if (open) retained.current = children;
+  return <>{retained.current}</>;
+}
 
 function Art({ u }: { u: Unit }) {
   return (
@@ -140,7 +156,7 @@ function Target({ run, id }: { run: BlendRun; id: string }) {
         letter(run, id) ? " " + letter(run, id) : ""
       }`}
     >
-      <span className="inline-block h-5 w-5">
+      <span className="inline-block h-4 w-4">
         <Art u={u} />
       </span>
       {u.enemy && <b>{letter(run, id)}</b>}
@@ -176,6 +192,7 @@ function Threat({
           aria-label={effectWords(e)}
         >
           <StatusIcon status={e.effect.status} group={e.effect.group} />
+          <span>{shortStatus(e.effect.status ?? e.effect.support)}</span>
           {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}
           {e.duration ? `${e.duration}t` : ""}
         </span>
@@ -226,7 +243,7 @@ function Health({
     </span>
   );
 }
-function Result({
+export function Result({
   row,
   u,
   highlight,
@@ -255,11 +272,13 @@ function Result({
           : ""
       }`}
       style={{
-        minHeight: 17,
+        minHeight: 16,
         gridColumn:
           row.area ||
+          !!facts.payoff ||
+          !!facts.zeroReason ||
           facts.label.length > 8 ||
-          (facts.effects.length > 0 && facts.hp.some((h) => h !== u.hp))
+          facts.effects.length > 0
             ? "span 2"
             : undefined,
       }}
@@ -267,123 +286,130 @@ function Result({
       <span className="flex w-4 shrink-0 justify-center border border-edge-strong font-data">
         {mark}
       </span>
-      {disabled && <Ban aria-label={facts.reason} />}
-      {row.area && u.enemy && (
-        <span
-          className="font-legend"
-          aria-label="Aims that reach this recipient"
-        >
-          {[
-            ...new Set(
-              row.cells
-                .filter(
-                  (c) =>
-                    c.legal &&
-                    (c.projection?.effects.some(
-                      (e) =>
-                        e.targetId === u.id &&
-                        e.effect.support !== "unsupported"
-                    ) ||
-                      c.projection?.branches.some((b) =>
-                        b.recipients.some(
-                          (r) =>
-                            r.id === u.id &&
-                            (r.loss ||
-                              r.gain ||
-                              r.added.length ||
-                              r.wardBefore !== r.wardAfter)
-                        )
-                      ))
-                )
-                .map((c) => letter(run, c.target))
-            ),
-          ].join("/")}
-          :
-        </span>
-      )}
-      {(facts.effects.length > 0 || facts.conditional) &&
-        facts.hp.some((h) => h !== u.hp) && (
-          <span className="absolute inset-x-5 bottom-0 flex">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
+        {disabled && <Ban aria-label={facts.reason} />}
+        {row.area && u.enemy && (
+          <span
+            className="font-legend"
+            aria-label="Aims that reach this recipient"
+          >
+            {[
+              ...new Set(
+                row.cells
+                  .filter(
+                    (c) =>
+                      c.legal &&
+                      (c.projection?.effects.some(
+                        (e) =>
+                          e.targetId === u.id &&
+                          e.effect.support !== "unsupported"
+                      ) ||
+                        c.projection?.branches.some((b) =>
+                          b.recipients.some(
+                            (r) =>
+                              r.id === u.id &&
+                              (r.loss ||
+                                r.gain ||
+                                r.added.length ||
+                                r.wardBefore !== r.wardAfter)
+                          )
+                        ))
+                  )
+                  .map((c) => letter(run, c.target))
+              ),
+            ].join("/")}
+            :
+          </span>
+        )}
+        {(facts.effects.length > 0 || facts.conditional) &&
+          facts.hp.some((h) => h !== u.hp) && (
+            <span className="absolute inset-x-5 bottom-0 flex">
+              <Health
+                hp={u.hp}
+                max={u.max}
+                after={Math.min(...facts.hp)}
+                conditional={facts.conditional}
+                thin
+              />
+            </span>
+          )}
+        {facts.label !== "–" &&
+          facts.effects.length === 0 &&
+          !facts.conditional &&
+          facts.hp.length > 0 &&
+          facts.hp.some((h) => h !== u.hp) &&
+          !facts.label.includes("+") && (
             <Health
               hp={u.hp}
               max={u.max}
               after={Math.min(...facts.hp)}
               conditional={facts.conditional}
-              thin
             />
-          </span>
-        )}
-      {facts.label !== "–" &&
-        facts.effects.length === 0 &&
-        !facts.conditional &&
-        facts.hp.length > 0 &&
-        facts.hp.some((h) => h !== u.hp) &&
-        !facts.label.includes("+") && (
-          <Health
-            hp={u.hp}
-            max={u.max}
-            after={Math.min(...facts.hp)}
-            conditional={facts.conditional}
-          />
-        )}
-      <span className="font-data">
-        {facts.label === "Too many outcomes to show" ? (
-          <>
-            Too many outcomes
-            <br />
-            to show
-          </>
-        ) : facts.label === "0" && facts.effects.length ? (
-          ""
-        ) : (
-          facts.label
-        )}
-      </span>
-      {facts.effects.map((e, i) => (
-        <span
-          key={i}
-          aria-label={effectWords(e)}
-          className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap"
-        >
-          {e.effect.support === "remove" ? (
-            <>
-              <RotateCcw />
-              clear{" "}
-              {[
-                ...new Set(
-                  row.cells.flatMap(
-                    (c) =>
-                      c.projection?.branches.flatMap((b) =>
-                        b.recipients
-                          .filter((r) => r.id === u.id)
-                          .flatMap((r) => r.removed.map((c) => c.status))
-                      ) ?? []
-                  )
-                ),
-              ].join("/")}
-            </>
-          ) : e.effect.support === "unsupported" ? (
-            <>
-              <Ban />
-              No effect: {e.effect.status ?? e.effect.type}
-            </>
-          ) : e.effect.support === "protect" ? (
-            <>
-              <Shield />½ ◷
-            </>
+          )}
+        <span className="whitespace-nowrap font-data">
+          {facts.label === "Too many outcomes to show" ? (
+            <>Preview limit</>
+          ) : facts.label === "0" &&
+            (facts.effects.length || facts.payoff) &&
+            !facts.zeroReason ? (
+            ""
           ) : (
-            <>
-              <StatusIcon status={e.effect.status} group={e.effect.group} />
-              {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}
-              {e.duration ? `${e.duration}t` : ""}
-              {e.timing === "later-conditional" ? "?" : ""}
-            </>
+            facts.label
           )}
         </span>
-      ))}
-      {facts.canceled && facts.effects.length === 0 && (
-        <Skull aria-label="Knockout or charge canceled on a branch" />
-      )}
+        {facts.zeroReason && (
+          <span className="whitespace-nowrap">
+            {facts.element} {facts.zeroReason}
+          </span>
+        )}
+        {facts.effects.map((e, i) => (
+          <span
+            key={i}
+            aria-label={effectWords(e)}
+            className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap"
+          >
+            {e.effect.support === "remove" ? (
+              <>
+                <RotateCcw />
+                clear{" "}
+                {[
+                  ...new Set(
+                    row.cells.flatMap(
+                      (c) =>
+                        c.projection?.branches.flatMap((b) =>
+                          b.recipients
+                            .filter((r) => r.id === u.id)
+                            .flatMap((r) => r.removed.map((c) => c.status))
+                        ) ?? []
+                    )
+                  ),
+                ].join("/")}
+              </>
+            ) : e.effect.support === "unsupported" ? (
+              <>
+                <Ban />
+                No effect: {e.effect.status ?? e.effect.type}
+              </>
+            ) : e.effect.support === "protect" ? (
+              <>
+                <Shield />½ ◷
+              </>
+            ) : (
+              <>
+                <StatusIcon status={e.effect.status} group={e.effect.group} />
+                <span>{shortStatus(e.effect.status ?? e.effect.support)}</span>
+                {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}
+                {e.duration ? `${e.duration}t` : ""}
+                {e.timing === "later-conditional" ? "?" : ""}
+              </>
+            )}
+          </span>
+        ))}
+        {facts.payoff && <span>{facts.payoff}</span>}
+        {facts.canceled && facts.effects.length === 0 && (
+          <Skull aria-label="Knockout or charge canceled on a branch" />
+        )}
+      </div>
     </div>
   );
 }
@@ -415,10 +441,21 @@ function boot() {
   return { session: freshSession(), fresh: true, notice: "" };
 }
 type Panel = "Guide" | "Record" | "Menu" | "Restart" | "Retreat" | null;
-type Pending = { session: Session; before: BlendRun; frames: BlendFrame[] };
+type Pending = {
+  session: Session;
+  before: BlendRun;
+  frames: PlaybackFrame[];
+  summary: string;
+};
 
-export default function PowerworksBlendPage() {
-  const [booted] = useState(boot),
+export default function PowerworksBlendPage({
+  initialSession,
+}: { initialSession?: Session } = {}) {
+  const [booted] = useState(() =>
+      initialSession
+        ? { session: initialSession, fresh: false, notice: "" }
+        : boot()
+    ),
     [session, setSession] = useState(booted.session);
   const [briefing, setBriefing] = useState(booted.fresh),
     [notice, setNotice] = useState(booted.notice);
@@ -431,6 +468,10 @@ export default function PowerworksBlendPage() {
     [beat, setBeat] = useState(0),
     [landed, setLanded] = useState(false);
   const pending = useRef<Pending | null>(null);
+  const [inspect, setInspect] = useState(false),
+    [handoff, setHandoff] = useState("");
+  const [lesson, setLesson] = useState<string | null>(null);
+  const [contextEffect, setContextEffect] = useState<string | null>(null);
   const [speed, setSpeed] = useState<1 | 2>(() => {
     try {
       return localStorage.getItem("xalians.powerworks.blend.speed") === "2"
@@ -486,17 +527,55 @@ export default function PowerworksBlendPage() {
       compact ? 32 : 56,
       play ? eventActorId : undefined
     );
-  const newEffects = exposedEffects(run).filter(
-    (e) => !session.seen.includes(e)
-  );
-  const teaching =
-    !briefing &&
-    !play &&
-    !panel &&
-    newEffects.length > 0 &&
-    run.phase === "planning";
-  const blocked =
-    briefing || !!panel || teaching || !!play || run.phase !== "planning";
+  const dismissLesson = () => {
+    if (lesson)
+      setSession((s) => ({ ...s, seen: [...new Set([...s.seen, lesson])] }));
+    setLesson(null);
+  };
+  useEffect(() => {
+    if (briefing || play || panel || !actor) {
+      setLesson(null);
+      return;
+    }
+    const family: Record<string, string> = {
+      harm: "harm",
+      displace: "displacement",
+      protect: "ward",
+      restore: "restoration",
+      remove: "clearing",
+    };
+    const m = highlight !== null ? moveAt(actor, highlight) : undefined;
+    const visible = allUnits(run)
+      .filter((u) => u.hp > 0)
+      .flatMap((u) => [
+        ...u.conditions.map((c) => c.status),
+        ...(run.orders[u.id] && run.orders[u.id].move >= -1
+          ? moveAt(u, run.orders[u.id].move).effects.map(
+              (e) => e.status ?? family[e.support]
+            )
+          : []),
+      ]);
+    const next = [
+      contextEffect,
+      ...(m?.effects.map((e) => e.status ?? family[e.support]) ?? []),
+      ...visible,
+    ].find((name) => name && !session.seen.includes(name));
+    setLesson(next ?? null);
+  }, [
+    run.active?.opportunity,
+    highlight,
+    contextEffect,
+    briefing,
+    play,
+    panel,
+    session.seen,
+  ]);
+  useEffect(() => {
+    if (!lesson) return;
+    const t = window.setTimeout(dismissLesson, 7000);
+    return () => window.clearTimeout(t);
+  }, [lesson]);
+  const blocked = briefing || !!panel || !!play || run.phase !== "planning";
   const persist = (value: Session) => {
     try {
       localStorage.setItem(SAVE_KEY, saveSession(value));
@@ -512,7 +591,11 @@ export default function PowerworksBlendPage() {
   function finish() {
     const value = claim(pending);
     if (!value) return;
-    setSession(value.session);
+    setSession((s) => ({
+      ...value.session,
+      seen: [...new Set([...s.seen, ...value.session.seen])],
+    }));
+    setHandoff(value.summary);
     setPlay(null);
     setBeat(0);
     setLanded(false);
@@ -521,7 +604,7 @@ export default function PowerworksBlendPage() {
     setAim(null);
   }
   useEffect(() => {
-    if (!play || panel) return;
+    if (!play || panel || inspect) return;
     if (reduced) {
       finish();
       return;
@@ -532,25 +615,37 @@ export default function PowerworksBlendPage() {
         setBeat(beat + 1);
         setLanded(false);
       } else finish();
-    }, (landed ? 650 : 350) / speed);
+    }, (landed ? 400 : 180) / speed);
     return () => window.clearTimeout(timer);
-  }, [play, beat, landed, speed, reduced, panel]);
+  }, [play, beat, landed, speed, reduced, panel, inspect]);
   function dispatch(command: BlendCommand) {
-    if (pending.current || briefing || teaching || panel) return;
+    if (pending.current || briefing || panel) return;
     try {
       const result = applyCommand(session, command);
+      const paced = paceFrames(run, result.frames);
+      const restored = command.kind === "continue" ? recoveryAmounts(run) : [];
+      if (restored.length)
+        paced.summary = `Recovery station: ${restored
+          .map((r) => `${r.name} +${r.amount}`)
+          .join("; ")}. ${paced.summary}`;
+      setHandoff("");
+      setLesson(null);
       persist(result.session);
-      if (result.frames.length) {
+      if (paced.frames.length) {
         const value = {
           session: result.session,
           before: run,
-          frames: result.frames,
+          frames: paced.frames,
+          summary: paced.summary,
         };
         pending.current = value;
         setPlay(value);
         setBeat(0);
         setLanded(false);
-      } else setSession(result.session);
+      } else {
+        setSession(result.session);
+        setHandoff(paced.summary);
+      }
       setSelected(null);
       setHover(null);
       setAim(null);
@@ -564,20 +659,16 @@ export default function PowerworksBlendPage() {
     if (blocked) return;
     const cells = model.cells.filter((c) => c.move === move && c.legal);
     if (!cells.length) return;
-    setSelected(move);
-    setHover(null);
-    const m = actor ? moveAt(actor, move) : null;
-    const selfOnly =
-      m &&
-      m.effects
-        .filter((e) => e.support !== "unsupported")
-        .every((e) => e.recipient === "self");
-    if (cells.length === 1 || selfOnly)
+    if (selected === move && cells.length === 1)
       dispatch({
         kind: "act",
         opportunity: run.active!.opportunity,
         order: { move, target: cells[0].target },
       });
+    else {
+      setSelected(move);
+      setHover(null);
+    }
   };
   const target = (id: string) => {
     if (blocked || selected === null) return;
@@ -592,7 +683,7 @@ export default function PowerworksBlendPage() {
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || panel || briefing || teaching)
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || panel || briefing)
         return;
       if (play) {
         if (e.code === "Space") {
@@ -627,7 +718,7 @@ export default function PowerworksBlendPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [blocked, selected, run, panel, briefing, teaching, play]);
+  }, [blocked, selected, run, panel, briefing, play]);
   function restart() {
     pending.current = null;
     setPlay(null);
@@ -656,18 +747,42 @@ export default function PowerworksBlendPage() {
         u.hp > 0 && (u.enemy || rows.some((r) => rowFacts(r).label !== "–"));
     const order = run.orders[u.id],
       move = order && order.move >= -1 ? moveAt(u, order.move) : null;
+    const intentRecipient = move?.effects
+      .filter((e) => e.support !== "unsupported")
+      .every((e) => e.recipient === "self")
+      ? u.id
+      : order?.target;
     const isActor = play ? eventActorId === u.id : actor?.id === u.id,
-      recipient = play && current?.event?.targetId === u.id;
+      recipient =
+        play && current?.events.some((f) => f.event?.targetId === u.id);
+    const impactForUnit = current?.events
+      .filter((f) => f.event?.targetId === u.id)
+      .at(-1);
     const threats =
-      incoming.data?.threats.filter((t) => t.recipientId === u.id) ?? [];
+      incoming.data?.threats.filter(
+        (t) =>
+          t.recipientId === u.id &&
+          t.outcomes.some((b) => {
+            const r = b.recipients.find((r) => r.id === u.id)!;
+            return (
+              !b.resolved ||
+              r.loss > 0 ||
+              r.gain > 0 ||
+              r.added.length > 0 ||
+              r.removed.length > 0 ||
+              r.refreshed.length > 0 ||
+              r.wardBefore !== r.wardAfter
+            );
+          })
+      ) ?? [];
     return (
       <div
         key={u.id}
         data-creature={u.id}
         data-active={isActor}
-        className={`relative flex min-w-0 flex-1 items-end ${
-          compact && u.hp > 0 ? "flex-row" : "flex-col"
-        } ${u.hp <= 0 ? "grayscale" : ""}`}
+        className={`relative flex min-w-0 flex-1 items-end ${"flex-col"} ${
+          u.hp <= 0 ? "grayscale" : ""
+        }`}
         style={{
           flex: compact && u.hp <= 0 ? "0 0 100px" : undefined,
           maxWidth:
@@ -683,7 +798,9 @@ export default function PowerworksBlendPage() {
         }}
       >
         <div
-          className={`shrink-0 transition-transform duration-3 motion-reduce:transition-none ${
+          className={`${
+            compact ? "hidden" : ""
+          } shrink-0 transition-transform duration-3 motion-reduce:transition-none ${
             isActor && play && !landed ? "translate-y-1 scale-110" : ""
           }`}
           style={{
@@ -708,9 +825,7 @@ export default function PowerworksBlendPage() {
           onClick={() => target(u.id)}
           onMouseEnter={() => setAim(selected !== null ? u.id : null)}
           onMouseLeave={() => setAim(null)}
-          className={`relative min-h-10 min-w-0 flex-1 border bg-glass px-1 py-0 text-left text-ink focus-visible:outline-2 focus-visible:outline-viable-hi disabled:opacity-100 ${
-            compact ? "" : "w-full"
-          } ${
+          className={`relative min-h-10 min-w-0 flex-1 border bg-glass px-1 py-0 text-left text-ink focus-visible:outline-2 focus-visible:outline-viable-hi disabled:opacity-100 ${"w-full"} ${
             isActor
               ? "border-viable-hi outline outline-1 outline-ink"
               : recipient
@@ -720,11 +835,13 @@ export default function PowerworksBlendPage() {
         >
           {play && recipient && landed && (
             <strong className="absolute -top-7 right-1 whitespace-nowrap bg-glass px-2 font-data text-lead">
-              {current?.event?.amount !== undefined
+              {u.hp !== priorHP
                 ? `${
                     u.hp - priorHP > 0 ? "+" : u.hp - priorHP < 0 ? "−" : ""
                   }${Math.abs(u.hp - priorHP)}`
-                : current?statusMark(current):''}
+                : impactForUnit
+                ? shortStatus(statusMark(impactForUnit))
+                : ""}
             </strong>
           )}
           <div
@@ -734,13 +851,20 @@ export default function PowerworksBlendPage() {
                 : "items-center justify-between"
             } gap-1 font-legend font-semibold leading-tight`}
           >
-            <span>
+            <span className="inline-flex min-w-0 items-center gap-1">
+              {compact && (
+                <span className="inline-block h-4 w-4 shrink-0">
+                  <Art u={u} />
+                </span>
+              )}
               {u.enemy ? `${letter(run, u.id)} · ` : ""}
               {compact
                 ? u.name.replace("Maintenance ", "").replace("Security ", "")
                 : u.name}
             </span>
-            <span className="font-data">{u.hp <= 0 ? "Down" : u.hp}</span>
+            <span data-health={u.id} className="font-data">
+              {u.hp <= 0 ? "Down" : u.hp}
+            </span>
           </div>
           <div className={compact ? "my-0 flex" : "my-0.5 flex"}>
             <Health hp={priorHP} max={u.max} after={u.hp} />
@@ -749,6 +873,12 @@ export default function PowerworksBlendPage() {
             <div
               className="flex items-center justify-center gap-0.5 border-b border-edge leading-tight [&_svg]:size-3.5"
               aria-label={`Committed ${move?.name ?? "Canceled release"}`}
+              onMouseEnter={() =>
+                setContextEffect(
+                  move?.effects.find((e) => e.status)?.status ?? null
+                )
+              }
+              onMouseLeave={() => setContextEffect(null)}
             >
               {move?.preparation === "prolonged" ? (
                 <Hourglass />
@@ -757,17 +887,17 @@ export default function PowerworksBlendPage() {
               ) : (
                 <Swords />
               )}
-              <span>{compact ? "" : move?.name ?? "Canceled release"}</span>
+              <span>{shortAct(move?.name ?? "Canceled release")}</span>
               <ArrowRight />
-              <Target run={run} id={order.target} />
+              <Target run={run} id={intentRecipient ?? order.target} />
               <span>
                 {incoming.capped ? (
-                  "Too many outcomes to show"
+                  "Forecast limit"
                 ) : (
                   <Threat
                     data={incoming.data}
                     actorId={u.id}
-                    recipient={order.target}
+                    recipient={intentRecipient ?? order.target}
                   />
                 )}
               </span>
@@ -779,20 +909,22 @@ export default function PowerworksBlendPage() {
                 compact ? "grid grid-cols-2 grid-flow-dense gap-x-1" : ""
               }
             >
-              {rows.map((r) => (
-                <Result
-                  key={r.move}
-                  row={r}
-                  u={u}
-                  highlight={highlight}
-                  aim={null}
-                  run={run}
-                />
-              ))}
+              {rows
+                .filter((r) => u.enemy || rowFacts(r, aim).label !== "–")
+                .map((r) => (
+                  <Result
+                    key={r.move}
+                    row={r}
+                    u={u}
+                    highlight={highlight}
+                    aim={aim}
+                    run={run}
+                  />
+                ))}
             </div>
           )}
           {u.hp > 0 && u.conditions.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-x-1 leading-tight [&_svg]:size-3.5">
+            <div className="flex flex-wrap items-center justify-center gap-x-1 leading-none [&_svg]:size-3.5">
               {u.conditions.map((c, i) => (
                 <span
                   key={i}
@@ -802,19 +934,11 @@ export default function PowerworksBlendPage() {
                       ? conditionWords(c, u).replace("−25%", "¼")
                       : conditionWords(c, u)
                   }`}
+                  onMouseEnter={() => setContextEffect(c.status)}
+                  onMouseLeave={() => setContextEffect(null)}
                 >
                   <StatusIcon status={c.status} group={c.group} />
-                  {compact
-                    ? c.status === "protected" ||
-                      c.group === "mending" ||
-                      c.group === "degrading"
-                      ? conditionWords(c, u)
-                          .replace("−25%", "¼")
-                          .replaceAll(" ", "")
-                      : c.remaining === Infinity
-                      ? "∞"
-                      : c.remaining + "t"
-                    : conditionWords(c, u)}
+                  {conditionWords(c, u).replace("−25%", "¼")}
                 </span>
               ))}
             </div>
@@ -841,9 +965,6 @@ export default function PowerworksBlendPage() {
       </div>
     );
   }
-  const newIntro = () => {
-    setSession({ ...session, seen: [...session.seen, ...newEffects] });
-  };
   const phaseTitle =
     run.phase === "camp"
       ? "Sector cleared"
@@ -852,6 +973,61 @@ export default function PowerworksBlendPage() {
       : run.phase === "lost"
       ? "Squad defeated"
       : "Retreated";
+  const realEnding = ["won", "lost", "retreated"].includes(run.phase);
+  const dialogOpen =
+    briefing || !!panel || (!play && (run.phase === "camp" || realEnding));
+  const selectedCells = model.cells.filter(
+    (c) => c.move === selected && c.legal
+  );
+  const commitHint =
+    selected === null
+      ? "Choose a key to preview."
+      : selectedCells.length === 1
+      ? `Target or key ${selected! < 0 ? 5 : selected! + 1} again to commit.`
+      : "Preview. Click a target to commit.";
+  const recovery = recoveryAmounts(run);
+  const priorShown = play
+    ? beat > 0
+      ? frameState(play.before, play.frames[beat - 1], play.session.run)
+      : play.before
+    : shown;
+  const priorRail = timeline(
+    priorShown,
+    size.width,
+    compact ? 32 : 56,
+    eventActorId
+  );
+  const causes =
+    play && landed
+      ? current?.events.flatMap((f) => {
+          const e = f.event;
+          if (!e) return [];
+          let id: string | undefined,
+            label = "";
+          if (e.kind === "broken" || e.kind === "displace") {
+            const owner = e.targetId ?? e.actorId;
+            if (
+              allUnits(priorShown).find((u) => u.id === owner)?.charge !==
+                null &&
+              allUnits(shown).find((u) => u.id === owner)?.charge === null
+            ) {
+              id = owner;
+              label = "Charge broken";
+            }
+          }
+          if (e.kind === "lost") {
+            id = e.actorId;
+            label = `${shortStatus(e.status ?? "Stun")}: turn blocked`;
+          }
+          if (e.kind === "status" && e.status === "slowed") {
+            id = e.targetId;
+            label = "Slow";
+          }
+          const old = priorRail.find((x) => x.id === id && !x.ghost),
+            next = rail.find((x) => x.id === id && !x.ghost);
+          return id && old ? [{ id, label, old, next, kind: e.kind }] : [];
+        }) ?? []
+      : [];
   return (
     <main
       id="main"
@@ -867,12 +1043,13 @@ export default function PowerworksBlendPage() {
       data-actor={eventActorId ?? ""}
       className="fixed inset-0 grid overflow-hidden bg-room font-body text-small text-ink [&_svg]:shrink-0"
       style={{
+        gridTemplateColumns: "minmax(0,1fr)",
         gridTemplateRows: compact
-          ? "44px 64px minmax(0,1fr) 64px"
+          ? `44px 64px minmax(0,1fr) ${play ? 84 : 56}px`
           : "44px 104px minmax(0,1fr) 96px",
       }}
     >
-      <SkipLink className="text-small focus:flex focus:min-h-10 focus:min-w-10 focus:items-center"/>
+      <SkipLink className="text-small focus:flex focus:min-h-10 focus:min-w-10 focus:items-center" />
       <header className="flex items-center gap-2 border-b border-edge-strong bg-s1 px-2">
         <Link
           to="/"
@@ -881,36 +1058,42 @@ export default function PowerworksBlendPage() {
           ← Xalians
         </Link>
         <span className="font-legend leading-tight">
-          Sector {run.room + 1}/4 · Powerworks
+          Sector {run.room + 1}/4 {compact ? "" : "· Powerworks"}
         </span>
-        <strong
-          className={`ml-auto font-legend ${play ? "" : "text-viable-hi"}`}
-          role="status"
-        >
-          {play
-            ? `${
-                current?.event?.kind === "tick"
-                  ? "Status tick"
-                  : !eventActorId
-                  ? "Resolution"
-                  : allUnits(shown).find((u) => u.id === eventActorId)?.enemy
-                  ? "Enemy act"
-                  : "Squad act"
-              } · ${
-                allUnits(shown).find((u) => u.id === eventActorId)?.name ??
-                "Resolution"
-              }`
-            : actor
-            ? `Your turn · ${actor.name}`
-            : phaseTitle}
-        </strong>
+        <div className="ml-auto min-w-0 flex-1 leading-tight" data-preview-help>
+          {lesson && !play ? (
+            <button
+              type="button"
+              className="min-h-11 w-full text-left"
+              aria-label="Dismiss effect tip"
+              onClick={dismissLesson}
+            >
+              {introLine(lesson)} Tap to dismiss.
+            </button>
+          ) : (
+            <p role="status" className="truncate" title={handoff}>
+              {play
+                ? inspect
+                  ? "Inspecting playback"
+                  : "Playback"
+                : handoff
+                ? `Since your last turn: ${handoff}`
+                : commitHint}
+            </p>
+          )}
+        </div>
         <Button
           className="min-h-10 min-w-10"
           variant="ghost"
-          size="icon"
           aria-label="Guide"
           onClick={() => setPanel("Guide")}
         >
+          <Swords />
+          <span>hit</span>
+          <Hourglass />
+          <span>charge</span>
+          <Ghost />
+          <span>fear</span>
           <BookOpen />
         </Button>
         <Button
@@ -936,21 +1119,60 @@ export default function PowerworksBlendPage() {
         className="relative border-b border-edge-strong bg-s0"
         aria-label="Timeline"
       >
-        <span className="absolute left-2 top-0 font-legend">NOW</span>
+        <div
+          className="absolute inset-x-2 top-0 flex gap-4 font-legend leading-none"
+          data-now-next
+        >
+          <span>
+            NOW {rail[0]?.unit.name}
+            {rail[0]?.unit.enemy ? ` ${letter(shown, rail[0].id)}` : ""}
+          </span>
+          <span>
+            NEXT {rail[1]?.unit.name}
+            {rail[1]?.unit.enemy ? ` ${letter(shown, rail[1].id)}` : ""}
+          </span>
+        </div>
         <span className="absolute inset-x-6 top-1/2 border-t border-edge-strong" />
         {rail
           .filter((x) => x.charging && !x.ghost)
-          .map((x) => (
-            <div
-              key={`charge-${x.id}`}
-              aria-label={`${x.unit.name} charge span to release`}
-              className="absolute top-1 border-t-4 border-double border-ink-2"
-              style={{ left: 48, width: Math.max(8, x.x - 48) }}
-            />
+          .map((x, i) => (
+            <React.Fragment key={`charge-${x.id}`}>
+              <span
+                data-charge-owner={x.id}
+                className="absolute z-10 h-4 w-4 border border-ink bg-glass"
+                style={{ left: 8 + i * 20, top: compact ? 46 : 82 }}
+              >
+                <Art u={x.unit} />
+              </span>
+              <div
+                key={`charge-${x.id}`}
+                aria-label={`${x.unit.name} charge span to release`}
+                className="absolute border-t-4 border-double border-ink-2"
+                style={{
+                  left: 24 + i * 20,
+                  width: Math.max(8, x.x + (compact ? 16 : 28) - 24 - i * 20),
+                  top: compact ? 52 : 88,
+                }}
+              />
+              <span
+                className="absolute border-l border-ink-2"
+                style={{
+                  left: x.x + (compact ? 16 : 28),
+                  top: compact ? 44 : 76,
+                  height: compact ? 10 : 14,
+                }}
+              />
+            </React.Fragment>
           ))}
         {rail.map((slot) => {
           const order = shown.orders[slot.id],
-            targetId = order?.target;
+            committed =
+              order && order.move >= -1 ? moveAt(slot.unit, order.move) : null,
+            targetId = committed?.effects
+              .filter((e) => e.support !== "unsupported")
+              .every((e) => e.recipient === "self")
+              ? slot.id
+              : order?.target;
           const previews =
             highlight === null
               ? []
@@ -998,12 +1220,20 @@ export default function PowerworksBlendPage() {
                 }`}
                 style={{
                   left: slot.x,
-                  top: compact ? 12 : 20,
+                  top: compact ? 14 : 20,
                   width: compact ? 32 : 56,
                   height: compact ? 32 : 56,
                 }}
               >
                 <Art u={slot.unit} />
+                {slot.unit.canceledRelease && !slot.ghost && (
+                  <span
+                    className="absolute inset-0 flex items-center justify-center bg-glass/80 font-data text-lead"
+                    aria-label="Release canceled"
+                  >
+                    ×
+                  </span>
+                )}
                 {slot.unit.enemy && (
                   <span className="absolute -top-1 left-0 bg-glass font-data leading-none">
                     {letter(shown, slot.id)}
@@ -1053,163 +1283,253 @@ export default function PowerworksBlendPage() {
             </React.Fragment>
           );
         })}
+        {causes.map((cause, i) => (
+          <React.Fragment key={`${cause.id}-${cause.kind}-${i}`}>
+            {cause.label === "Slow" && (
+              <span
+                data-slow-origin={cause.id}
+                className="absolute h-8 w-8 border border-dashed border-ink bg-s0 opacity-60"
+                style={{ left: cause.old.x, top: compact ? 14 : 20 }}
+              >
+                <Art u={cause.old.unit} />
+              </span>
+            )}
+            <span
+              data-rail-cause={cause.id}
+              className="absolute z-20 bg-glass px-1 font-data leading-tight"
+              style={{
+                left:
+                  (cause.label === "Slow" ? cause.next?.x : cause.old.x) ??
+                  cause.old.x,
+                top: compact ? 44 : 76,
+              }}
+            >
+              {cause.label === "Slow" ? "→ Slow" : cause.label}
+            </span>
+            {cause.label !== "Slow" && (
+              <span
+                data-blocked-slot={cause.id}
+                className="absolute z-10 flex h-8 w-8 items-center justify-center border-2 border-ink bg-glass font-data text-lead"
+                style={{ left: cause.old.x, top: compact ? 14 : 20 }}
+              >
+                {cause.label === "Charge broken" ? "×" : <Ban />}
+              </span>
+            )}
+          </React.Fragment>
+        ))}
       </div>
       <section
         className="relative grid min-h-0 gap-0 bg-cover bg-center px-2 py-0"
         aria-label="Facility battle"
-        inert={!!panel || briefing || teaching ? true : undefined}
+        inert={!!panel || briefing ? true : undefined}
         style={{
-          gridTemplateRows: compact ? "55% 45%" : "56% 44%",
+          gridTemplateRows: compact ? "max-content minmax(0,1fr)" : "56% 44%",
           backgroundImage: `url('/assets/powerworks/facility-angle-${
             run.room + 1
           }.webp')`,
         }}
       >
-        <div className="flex min-h-0 items-start justify-center gap-2">
+        <div
+          data-lane="enemies"
+          className="flex min-h-0 items-start justify-center gap-2"
+        >
           {shown.enemies.map(plate)}
         </div>
-        <div className="flex min-h-0 items-end justify-center gap-2">
+        <div
+          data-lane="squad"
+          className="flex min-h-0 items-end justify-center gap-2"
+        >
           {shown.team.map(plate)}
         </div>
       </section>
       <div
         className="flex min-h-0 gap-1 border-t border-edge-strong bg-s1 p-1"
         aria-label="Move keys"
-        inert={!!panel || briefing || teaching ? true : undefined}
+        inert={!!panel || briefing ? true : undefined}
       >
-        {play ? (
-          <>
-            <p aria-live="polite" className="flex-1 self-center leading-tight">
-              {current && play
-                ? frameWords(
-                    beat > 0 ? play.frames[beat - 1] : play.before,
-                    current
-                  )
-                : current?.text}
-              {current?.roll &&
-                ` Roll ${current.roll.roll.toFixed(1)} / ${
-                  current.roll.chance
-                }%, ${current.roll.applied ? "landed" : "failed"}.`}
-            </p>
-            <Button
-              variant="secondary"
-              className="min-h-10 text-small"
-              onClick={() => {
-                const n = speed === 1 ? 2 : 1;
-                setSpeed(n);
-                try {
-                  localStorage.setItem(
-                    "xalians.powerworks.blend.speed",
-                    String(n)
-                  );
-                } catch {}
-              }}
-            >
-              {speed}x
-            </Button>
-            <Button
-              variant="secondary"
-              className="min-h-10 text-small"
-              onClick={finish}
-            >
-              Skip
-            </Button>
-          </>
-        ) : actor && run.phase === "planning" ? (
-          <>
-            {[
-              ...actor.moves.map((m, i) => ({ m, i })),
-              ...(blendMoves(run).includes(-1)
-                ? [{ m: moveAt(actor, -1), i: -1 }]
-                : []),
-            ].map(({ m, i }) => {
-              const cells = model.cells.filter((c) => c.move === i),
-                legal = cells.some((c) => c.legal);
-              return (
-                <button
-                  key={m.key}
-                  data-move={i}
-                  disabled={blocked || !legal}
-                  onClick={() => choose(i)}
-                  onMouseEnter={() => setHover(i)}
-                  onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(i)}
-                  onBlur={() => setHover(null)}
-                  aria-pressed={selected === i}
-                  title={
-                    !legal ? cells.find((c) => c.reason)?.reason : undefined
-                  }
-                  aria-label={`${i < 0 ? 5 : i + 1}. ${m.name}${
-                    !legal
-                      ? ". " +
-                        (cells.find((c) => c.reason)?.reason ?? "Unavailable")
-                      : ""
-                  }`}
-                  className={`min-h-10 min-w-10 flex-1 border bg-glass px-1 text-left focus-visible:outline-2 focus-visible:outline-viable-hi ${
-                    highlight === i
-                      ? "border-viable-hi outline outline-1 outline-ink"
-                      : "border-edge-strong"
-                  } ${!legal ? "border-dashed" : ""}`}
+        <div className="flex min-h-0 flex-1 gap-1">
+          {play ? (
+            <>
+              <p
+                aria-live="polite"
+                className="flex-1 self-center leading-tight"
+              >
+                {current
+                  ? landed
+                    ? current.impactText
+                    : current.anticipationText
+                  : ""}
+                {landed &&
+                  current?.roll &&
+                  ` Roll ${current.roll.roll.toFixed(1)} / ${
+                    current.roll.chance
+                  }%, ${current.roll.applied ? "landed" : "failed"}.`}
+              </p>
+              <Button
+                variant="secondary"
+                className="min-h-10 text-small"
+                onClick={() => setInspect(!inspect)}
+              >
+                {inspect ? "Resume" : "Inspect"}
+              </Button>
+              {inspect && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    if (!landed) setLanded(true);
+                    else if (beat + 1 < play.frames.length) {
+                      setBeat(beat + 1);
+                      setLanded(false);
+                    } else finish();
+                  }}
                 >
-                  <strong className="block font-legend leading-tight">
-                    {i < 0 ? 5 : i + 1} ·{" "}
-                    {m.name
-                      .split(" (")[0]
-                      .replace(compact ? /^Emergency / : /^$/, "")}
-                  </strong>
-                  <span className="block leading-tight">
-                    {!legal
-                      ? actor.charge !== null
-                        ? `Release key ${actor.chargeMove + 1}`
-                        : m.signature && actor.signatureSpent
-                        ? "Spent"
-                        : actor.cooldowns[i] > 0
-                        ? `Resting ${actor.cooldowns[i]}t`
-                        : actor.bound && m.approach === "closing"
-                        ? "Bound"
-                        : "No legal aim"
-                      : m.effects.some((e) => e.support === "remove")
-                      ? "Harm + cooling"
-                      : i === -1
-                      ? "Self recoil 2"
-                      : m.effects.some(
-                          (e) =>
-                            e.support === "harm" || e.support === "displace"
-                        )
-                      ? "Reveals concealment"
-                      : m.effects.some((e) => e.support === "protect")
-                      ? "½ harm until own turn"
-                      : "Keeps concealment"}
-                  </span>
-                  <span className="flex items-center gap-1 leading-tight text-ink-2">
-                    {m.preparation === "prolonged" && (
-                      <Hourglass className="size-3.5" />
-                    )}
-                    {m.signature ? "Once · " : ""}
-                    {m.recovery}
-                  </span>
-                </button>
-              );
-            })}
-            <button
-              className="min-h-10 min-w-10 border border-edge-strong px-1 focus-visible:outline-2 focus-visible:outline-viable-hi"
-              disabled={blocked}
-              onClick={() =>
-                dispatch({
-                  kind: "act",
-                  opportunity: run.active!.opportunity,
-                  order: null,
-                })
-              }
-            >
-              Pass
-            </button>
-          </>
-        ) : (
-          <span className="self-center">
-            {phaseTitle} · {run.xp} practice XP
-          </span>
-        )}
+                  Next beat
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                className="min-h-10 text-small"
+                onClick={() => {
+                  const n = speed === 1 ? 2 : 1;
+                  setSpeed(n);
+                  try {
+                    localStorage.setItem(
+                      "xalians.powerworks.blend.speed",
+                      String(n)
+                    );
+                  } catch {}
+                }}
+              >
+                {speed}x
+              </Button>
+              <Button
+                variant="secondary"
+                className="min-h-10 text-small"
+                onClick={finish}
+              >
+                Skip
+              </Button>
+            </>
+          ) : actor && run.phase === "planning" ? (
+            <>
+              {[
+                ...actor.moves.map((m, i) => ({ m, i })),
+                ...(blendMoves(run).includes(-1)
+                  ? [{ m: moveAt(actor, -1), i: -1 }]
+                  : []),
+              ].map(({ m, i }) => {
+                const cells = model.cells.filter((c) => c.move === i),
+                  legal = cells.some((c) => c.legal);
+                return (
+                  <button
+                    key={m.key}
+                    data-move={i}
+                    disabled={blocked || !legal}
+                    onClick={() => choose(i)}
+                    onMouseEnter={() => setHover(i)}
+                    onMouseLeave={() => setHover(null)}
+                    onFocus={() => setHover(i)}
+                    onBlur={() => setHover(null)}
+                    aria-pressed={selected === i}
+                    title={
+                      !legal ? cells.find((c) => c.reason)?.reason : undefined
+                    }
+                    aria-label={`${i < 0 ? 5 : i + 1}. ${m.name}${
+                      !legal
+                        ? ". " +
+                          (cells.find((c) => c.reason)?.reason ?? "Unavailable")
+                        : ""
+                    }`}
+                    className={`min-h-10 min-w-10 flex-1 border bg-glass px-1 text-left focus-visible:outline-2 focus-visible:outline-viable-hi ${
+                      highlight === i
+                        ? "border-viable-hi outline outline-1 outline-ink"
+                        : "border-edge-strong"
+                    } ${!legal ? "border-dashed opacity-60" : ""}`}
+                  >
+                    <strong
+                      className={`block font-legend leading-tight ${
+                        !legal ? "line-through" : ""
+                      }`}
+                    >
+                      {i < 0 ? 5 : i + 1} ·{" "}
+                      {m.name
+                        .split(" (")[0]
+                        .replace(compact ? /^Emergency / : /^$/, "")}
+                    </strong>
+                    <span
+                      className={compact ? "hidden" : "block leading-tight"}
+                    >
+                      {!legal
+                        ? actor.charge !== null
+                          ? `Release key ${actor.chargeMove + 1}`
+                          : m.signature && actor.signatureSpent
+                          ? "Spent"
+                          : actor.cooldowns[i] > 0
+                          ? `Resting ${actor.cooldowns[i]}t`
+                          : actor.bound && m.approach === "closing"
+                          ? "Bound"
+                          : "No legal aim"
+                        : m.effects.some((e) => e.support === "remove")
+                        ? "Harm + cooling"
+                        : i === -1
+                        ? "Self recoil 2"
+                        : m.effects.some(
+                            (e) =>
+                              e.support === "harm" || e.support === "displace"
+                          )
+                        ? "Reveals concealment"
+                        : m.effects.some((e) => e.support === "protect")
+                        ? "½ harm until own turn"
+                        : "Keeps concealment"}
+                    </span>
+                    <span className="flex items-center gap-1 leading-tight text-ink-2">
+                      <span>{m.element ?? actor.element}</span>
+                      {m.effects.some((e) => e.status) && (
+                        <span>
+                          ·{" "}
+                          {shortStatus(
+                            m.effects.find((e) => e.status)!.status!
+                          )}
+                        </span>
+                      )}
+                      {m.preparation === "prolonged" && (
+                        <Hourglass className="size-3.5" />
+                      )}
+                      {m.signature ? "Once · " : ""}
+                      {m.recovery}
+                    </span>
+                  </button>
+                );
+              })}
+              <Button
+                variant="secondary"
+                aria-pressed={inspect}
+                title="Pause playback at each impact for inspection"
+                className="min-h-10 min-w-10 px-1 text-small"
+                onClick={() => setInspect(!inspect)}
+              >
+                {inspect ? "Inspect on" : "Inspect"}
+              </Button>
+              <button
+                className="min-h-10 min-w-10 border border-edge-strong px-1 focus-visible:outline-2 focus-visible:outline-viable-hi"
+                disabled={blocked}
+                onClick={() =>
+                  dispatch({
+                    kind: "act",
+                    opportunity: run.active!.opportunity,
+                    order: null,
+                  })
+                }
+              >
+                Pass
+              </button>
+            </>
+          ) : (
+            <span className="self-center">
+              {phaseTitle} · {run.xp} practice XP
+            </span>
+          )}
+        </div>
       </div>
       {notice && (
         <div
@@ -1227,210 +1547,224 @@ export default function PowerworksBlendPage() {
         </div>
       )}
       <Dialog
-        open={
-          briefing || teaching || !!panel || (!play && run.phase !== "planning")
-        }
+        open={dialogOpen}
         onOpenChange={(open: boolean) => {
           if (!open && panel) setPanel(null);
         }}
       >
         <DialogContent
           showCloseButton={false}
-          className="max-h-[calc(100dvh-1rem)] gap-2 overflow-y-auto p-4 text-small [&_button]:min-h-10 [&_button]:min-w-10 [&_button]:text-small"
+          style={{
+            color: "var(--color-ink)",
+            gridTemplateRows: "auto minmax(0,1fr)",
+          }}
+          className="max-h-[calc(100dvh-1rem)] gap-2 overflow-hidden p-4 text-small [&_button]:min-h-10 [&_button]:min-w-10 [&_button]:text-small"
         >
-          <DialogTitle>
-            {panel ??
-              (briefing ? "Powerworks" : teaching ? "New effects" : phaseTitle)}
-          </DialogTitle>
-          <DialogDescription>
-            {panel === "Record"
-              ? "Every resolved beat, by sector."
-              : panel === "Guide"
-              ? "Read the marks, then choose a move and its target."
-              : briefing
-              ? "A squad of four. Turn-based battles, sector by sector. Watch the timeline."
-              : teaching
-              ? "These effects are visible in the current moves, conditions, or commitments."
-              : panel
-              ? "Local blend run controls."
-              : `${run.xp} practice XP · ${run.revival} revivals left.`}
-          </DialogDescription>
-          {panel === "Guide" ? (
-            <div className="space-y-2">
-              <p>
-                Read left to right: solid portraits are next; dashed portraits
-                repeat. Spacing includes a minimum gap plus waiting time. A
-                double line spans a charge to its release. A dashed preview
-                position is conditional.
-              </p>
-              <p>
-                Numbers 1 to 4 match the result rows. 5 is the fallback strike
-                when available. Light fill is remaining health; dark hatching is
-                lost health. Dashed edges and percentages mark conditional
-                outcomes. A dash means no change; a barred circle means
-                unavailable. Hovering changes emphasis; all outcomes are already
-                visible. A/B before an area result names the enemy aims that
-                reach that recipient. Other aims leave it unchanged.
-              </p>
-              <p>
-                Swords show a committed move and its target portrait. Enemy
-                letters identify the source of incoming threats. Shields halve
-                harm until the recipient’s own opening. t counts own
-                opportunities, not seconds. ∞ means permanent. ? means
-                unresolved future choices. Charges release at the next own
-                opportunity if uninterrupted. Threat figures assume intervening
-                companions pass and current conditions persist, through existing
-                commitments only. Unknown future choices stay unknown. A quarter
-                mark means 25% less harm in its named protection scope.
-              </p>
-              <p>
-                Press 1 to 4, then A to C for an enemy, or click a legal
-                portrait plate. P passes. Space skips playback. Guide and Record
-                pause playback.
-              </p>
-              {Object.entries(effectIntro).map(([name, text]) => (
-                <p key={name}>
-                  <StatusIcon status={name} />
-                  <b>{name}:</b> {text}
-                </p>
-              ))}
+          <RetainedDialog open={dialogOpen}>
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <DialogTitle>
+                  {panel ?? (briefing ? "Powerworks" : phaseTitle)}
+                </DialogTitle>
+                {panel && (
+                  <Button variant="secondary" onClick={() => setPanel(null)}>
+                    Close
+                  </Button>
+                )}
+              </div>
+              <DialogDescription>
+                {panel === "Record"
+                  ? "Every resolved beat, by sector."
+                  : panel === "Guide"
+                  ? "The marks stay the same at both sizes."
+                  : briefing
+                  ? "A squad of four. Watch the timeline."
+                  : panel
+                  ? "Local blend run controls."
+                  : `${run.xp} practice XP · ${run.revival} revivals left.`}
+              </DialogDescription>
             </div>
-          ) : panel === "Record" ? (
-            <ol className="max-h-[50dvh] overflow-y-auto">
-              {session.record.map((r) => (
-                <li key={r.id} className="border-t border-edge py-1">
-                  Sector {r.room + 1}: {r.text}
-                  {r.frame?.roll &&
-                    ` Roll ${r.frame.roll.roll.toFixed(1)}/${
-                      r.frame.roll.chance
-                    }%: ${r.frame.roll.applied ? "landed" : "failed"}.`}
-                </li>
-              ))}
-            </ol>
-          ) : panel === "Menu" ? (
-            <>
-              <Button variant="secondary" onClick={() => setPanel("Restart")}>
-                Restart
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={run.phase !== "camp"}
-                onClick={() => setPanel("Retreat")}
-              >
-                Retreat at camp
-              </Button>
-            </>
-          ) : panel === "Restart" ? (
-            <>
-              <p>
-                Start this seed again? The current local blend run will be
-                replaced.
-              </p>
-              <Button onClick={restart}>Restart run</Button>
-            </>
-          ) : panel === "Retreat" ? (
-            <>
-              <p>Leave the facility with the practice XP earned so far?</p>
-              <Button
-                onClick={() => {
-                  setPanel(null);
-                  const result = applyCommand(session, { kind: "retreat" });
-                  setSession(result.session);
-                  persist(result.session);
-                }}
-              >
-                Retreat
-              </Button>
-            </>
-          ) : briefing ? (
-            <>
-              <div className="flex justify-around">
-                {run.team.map((u) => (
-                  <div key={u.id}>
-                    <div className="h-12 w-16">
-                      <Art u={u} />
+            <div className="min-h-0 space-y-1 overflow-y-auto" data-dialog-body>
+              {panel === "Guide" ? (
+                <>
+                  <p>
+                    Key = preview; target = commit. One target: press the key
+                    twice. P passes. Space skips.
+                  </p>
+                  <p>
+                    NOW and NEXT name the actors. Solid = next turn; dashed =
+                    repeat or conditional destination. Double line = charge; × =
+                    canceled release; barred mark = lost turn.
+                  </p>
+                  <p>
+                    A/B = aims reaching this row. Dash = no change; 0 = matchup
+                    or immunity. Crossed keys are unavailable. Threats appear
+                    once.
+                  </p>
+                  <p>
+                    t = own turns; ∞ = permanent. Release damage assumes no
+                    interruption. Inspect pauses for one beat at a time.
+                  </p>
+                  <details>
+                    <summary className="flex min-h-10 cursor-pointer items-center">
+                      Effect reference
+                    </summary>
+                    <div className="space-y-2">
+                      {Object.entries(effectIntro).map(([name, text]) => (
+                        <p key={name}>
+                          <b>{shortStatus(name)}:</b> {text}
+                        </p>
+                      ))}
                     </div>
-                    {u.name}
+                  </details>
+                </>
+              ) : panel === "Record" ? (
+                <ol>
+                  {session.record.map((r) => (
+                    <li key={r.id} className="border-t border-edge py-1">
+                      Sector {r.room + 1}: {r.text}
+                      {r.frame?.roll &&
+                        ` Roll ${r.frame.roll.roll.toFixed(1)}/${
+                          r.frame.roll.chance
+                        }%: ${r.frame.roll.applied ? "landed" : "failed"}.`}
+                    </li>
+                  ))}
+                </ol>
+              ) : panel === "Menu" ? (
+                <div className="flex gap-2">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setPanel("Restart")}
+                  >
+                    Restart
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={run.phase !== "camp"}
+                    onClick={() => setPanel("Retreat")}
+                  >
+                    Retreat at camp
+                  </Button>
+                </div>
+              ) : panel === "Restart" ? (
+                <>
+                  <p>
+                    Start this seed again? The current local blend run will be
+                    replaced.
+                  </p>
+                  <Button onClick={restart}>Restart run</Button>
+                </>
+              ) : panel === "Retreat" ? (
+                <>
+                  <p>Leave the facility with the practice XP earned so far?</p>
+                  <Button
+                    onClick={() => {
+                      setPanel(null);
+                      const result = applyCommand(session, { kind: "retreat" });
+                      setSession(result.session);
+                      persist(result.session);
+                    }}
+                  >
+                    Retreat
+                  </Button>
+                </>
+              ) : briefing ? (
+                <>
+                  <div className="flex justify-around">
+                    {run.team.map((u) => (
+                      <div key={u.id}>
+                        <div className="h-12 w-16">
+                          <Art u={u} />
+                        </div>
+                        {u.name}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p>
-                Compare all four numbered results on the creatures. Choose a
-                key, then a target. Enemies have already committed. Health
-                carries between sectors; the station restores 10.
-              </p>
-              <Button onClick={() => setBriefing(false)}>Begin</Button>
-            </>
-          ) : teaching ? (
-            <>
-              <ul className="space-y-2">
-                {newEffects.map((e) => (
-                  <li key={e}>
-                    <b>{e}:</b>{" "}
-                    {effectIntro[e] ??
-                      `${e} applies at the recipient’s own opportunities; its mark shows duration and chance.`}
-                  </li>
-                ))}
-              </ul>
-              <Button onClick={newIntro}>Understood</Button>
-            </>
-          ) : run.phase === "camp" ? (
-            <>
-              <div className="space-y-1">
-                {run.team.map((u) => (
-                  <div key={u.id} className="flex items-center gap-2">
-                    <span className="flex-1">
-                      {u.name}: {u.hp}/{u.max}
-                    </span>
-                    {u.hp <= 0 && run.revival > 0 && (
-                      <Button
-                        variant="secondary"
-                        onClick={() => dispatch({ kind: "revive", id: u.id })}
-                      >
-                        Revive {u.name}
-                      </Button>
-                    )}
+                  <p>
+                    Compare the numbered results. Choose a key to preview, then
+                    a target to commit. Enemies have already committed. Health
+                    carries between sectors.
+                  </p>
+                  <Button onClick={() => setBriefing(false)}>Begin</Button>
+                </>
+              ) : run.phase === "camp" ? (
+                <>
+                  {recovery.length > 0 && (
+                    <p>
+                      On Continue, the recovery station restores the amounts
+                      shown below.
+                    </p>
+                  )}
+                  <div className="space-y-1">
+                    {run.team.map((u) => (
+                      <div key={u.id} className="flex items-center gap-2">
+                        <span className="flex-1">
+                          {u.name}: {u.hp}/{u.max}
+                          {recovery.length > 0 &&
+                            ` · +${
+                              recovery.find((r) => r.id === u.id)!.amount
+                            } → ${recovery.find((r) => r.id === u.id)!.after}`}
+                        </span>
+                        {u.hp <= 0 && run.revival > 0 && (
+                          <Button
+                            variant="secondary"
+                            onClick={() =>
+                              dispatch({ kind: "revive", id: u.id })
+                            }
+                          >
+                            Revive {u.name}
+                          </Button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              {run.room === 1 && (
-                <p>
-                  The recovery station restores 10 health on the way into the
-                  next sector.
-                </p>
-              )}
-              <Button onClick={() => dispatch({ kind: "continue" })}>
-                Continue
-              </Button>
-              <Button variant="secondary" onClick={() => setPanel("Retreat")}>
-                Retreat
-              </Button>
-              <Button variant="secondary" onClick={() => setPanel("Record")}>
-                Record
-              </Button>
-            </>
-          ) : (
-            <>
-              <p>
-                {run.ended === "outlasted"
-                  ? "The facility outlasted the squad."
-                  : run.phase === "won"
-                  ? "All four sectors cleared."
-                  : run.phase === "lost"
-                  ? "Every companion has fallen."
-                  : "The squad left the facility."}
-              </p>
-              <Button onClick={restart}>Play again</Button>
-              <Button variant="secondary" onClick={() => setPanel("Record")}>
-                Record
-              </Button>
-            </>
-          )}
-          {panel && (
-            <Button variant="secondary" onClick={() => setPanel(null)}>
-              Close
-            </Button>
-          )}
+                  <div className="flex gap-2">
+                    <Button
+                      className="flex-1"
+                      onClick={() => dispatch({ kind: "continue" })}
+                    >
+                      Continue
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      variant="secondary"
+                      onClick={() => setPanel("Retreat")}
+                    >
+                      Retreat
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      variant="secondary"
+                      onClick={() => setPanel("Record")}
+                    >
+                      Record
+                    </Button>
+                  </div>
+                </>
+              ) : realEnding ? (
+                <>
+                  <p>
+                    {run.ended === "outlasted"
+                      ? "The facility outlasted the squad."
+                      : run.phase === "won"
+                      ? "All four sectors cleared."
+                      : run.phase === "lost"
+                      ? "Every companion has fallen."
+                      : "The squad left the facility."}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button onClick={restart}>Play again</Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setPanel("Record")}
+                    >
+                      Record
+                    </Button>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          </RetainedDialog>
         </DialogContent>
       </Dialog>
     </main>

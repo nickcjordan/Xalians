@@ -8,8 +8,17 @@ import {
   act,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import PowerworksBlendPage from "./powerworksBlendPage";
-import { SAVE_KEY, restoreSession } from "./session";
+import PowerworksBlendPage, {
+  Result,
+  RetainedDialog,
+} from "./powerworksBlendPage";
+import { createBlendRun } from "@xalians/rules/dungeon/blend";
+import {
+  SAVE_KEY,
+  restoreSession,
+  freshSession,
+  type Session,
+} from "./session";
 beforeEach(() => {
   cleanup();
   localStorage.clear();
@@ -24,20 +33,138 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-function mount() {
+function mount(initialSession?: Session) {
   return render(
     <React.StrictMode>
       <MemoryRouter>
-        <PowerworksBlendPage />
+        <PowerworksBlendPage initialSession={initialSession} />
       </MemoryRouter>
     </React.StrictMode>
   );
 }
 function begin() {
   fireEvent.click(screen.getByRole("button", { name: "Begin" }));
-  fireEvent.click(screen.getByRole("button", { name: "Understood" }));
 }
 describe("blend page input and completion", () => {
+  it("opens the first decision directly and teaches one pointed effect without a modal", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = mount();
+      begin();
+      expect(screen.queryByRole("button", { name: "Understood" })).toBeNull();
+      expect(screen.queryByText("Retreated")).toBeNull();
+      fireEvent.mouseEnter(container.querySelector('[data-move="2"]')!);
+      expect(
+        screen.getByRole("button", { name: "Dismiss effect tip" })
+      ).toHaveTextContent("Fear halves outgoing harm.");
+      act(() => vi.advanceTimersByTime(7000));
+      expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).seen).toContain(
+        "frightened"
+      );
+      expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).commands).toHaveLength(
+        0
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it.each([false, true])(
+    "first key previews, with single-target=%s; target or second key commits",
+    async (single) => {
+      const session = freshSession(1);
+      if (single) {
+        session.run.enemies[1].hp = 0;
+        delete session.run.orders.M2;
+        session.run.slots = session.run.slots.filter((x) => x.actorId !== "M2");
+      }
+      const { container } = mount(session);
+      const key = container.querySelector('[data-move="0"]')!;
+      fireEvent.click(key);
+      expect(key).toHaveAttribute("aria-pressed", "true");
+      expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).commands).toHaveLength(
+        0
+      );
+      if (single) fireEvent.click(key);
+      else fireEvent.click(container.querySelector('[data-plate="M1"]')!);
+      await act(async () => {});
+      expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).commands).toHaveLength(
+        1
+      );
+    }
+  );
+  it("retains dismissed dialog content and mounts a real ending only when opened", () => {
+    const { rerender } = render(
+      <RetainedDialog open>
+        <p>Guide instructions</p>
+      </RetainedDialog>
+    );
+    rerender(
+      <RetainedDialog open={false}>
+        <p>Retreated</p>
+      </RetainedDialog>
+    );
+    expect(screen.getByText("Guide instructions")).toBeVisible();
+    expect(screen.queryByText("Retreated")).toBeNull();
+    rerender(
+      <RetainedDialog open>
+        <p>Facility cleared</p>
+      </RetainedDialog>
+    );
+    expect(screen.getByText("Facility cleared")).toBeVisible();
+  });
+  it("puts outcome words and HP changes on the same impact frame, with paused inspection", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    try {
+      const { container } = mount();
+      begin();
+      fireEvent.click(container.querySelector('[data-move="0"]')!);
+      fireEvent.click(container.querySelector('[data-plate="M1"]')!);
+      expect(container.querySelector('[data-health="M1"]')).toHaveTextContent(
+        "14"
+      );
+      expect(screen.queryByText(/loses 6 health/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(container.querySelector('[data-health="M1"]')).toHaveTextContent(
+        "14"
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Next beat" }));
+      expect(container.querySelector('[data-health="M1"]')).toHaveTextContent(
+        "8"
+      );
+      expect(screen.getByText(/loses 6 health/)).toBeVisible();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+  it("keeps a forced capped-cell fallback to one compact line", () => {
+    const run = createBlendRun(1),
+      u = run.enemies[0];
+    const { container } = render(
+      <Result
+        row={{
+          move: 0,
+          recipient: u.id,
+          cells: [{ move: 0, target: u.id, legal: true, capped: true }],
+        }}
+        u={u}
+        highlight={null}
+        aim={null}
+        run={run}
+      />
+    );
+    expect(screen.getByText("Preview limit")).toBeVisible();
+    expect(container.querySelector("br")).toBeNull();
+    expect(screen.getByText("Preview limit")).toHaveClass("whitespace-nowrap");
+  });
   it.each(["Skip", "normal playback"])(
     "records one transaction with %s under StrictMode",
     async (mode) => {
