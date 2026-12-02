@@ -109,7 +109,9 @@ Nick on sculpt-123: "very far from being even close to ok", and on the body: the
 - depth2 (185 to 198): two-view intersection failed five times (clipping, bands, tunnels); fitted primitives from the side silhouette worked: a nose ellipsoid (194) and a rolled lower lip with the side mouth opened (196) (`recon/two_view_depth.py`, `profile_delta.py`).
 - depth3 (199 to 212): the front depth recalibrated with the side clay's midline profile (`recon/profile_calibration.py`). 199 had the clay's sloping profile but banded the mouth; 203 to 206 kept a constant forward correction and cheek smoothing.
 - Claude's check of 206 beside 123 and the clay: better nose and narrower mouth from the front, but lumpy with a doubled lip line; a prong nose in front of a flat face in profile; not better overall than 123. Not shown to Nick.
-- fit1 (from 213): the muzzle as a small set of clean parts on the pre-depth head (152), with parameters fitted by optimization to both clay views.
+- fit1 (213 to 226): the muzzle as a small set of clean parts on the pre-depth head (152), with parameters fitted by optimization to both clay views (`recon/muzzle_fit.py`). Sculpt-224 kept on Claude's judgment: the front is close to the clay (a U of its size, pads, tongue, smile creases) and clean; the side mouth reads nearly closed. Shown to Nick on the review page.
+- fit2 (227 to 240): ten attempts to open the side mouth by cuts and recessions failed (cheek slashes, shelves, detached fragments); a fitted round nose button was kept (sculpt-236, `recon/muzzle_profile.py`).
+- fit3 (from 241): the clay's muzzle is a snout narrower than the face whose side shows the mouth; 236's muzzle blends into the cheeks. A cheek recession (242) opened the side gap, but it was a tunnel (the background showed through); the tongue and inner walls must close the view across the mouth.
 
 ## Tools added in this round
 
@@ -150,3 +152,4 @@ Nick on sculpt-123: "very far from being even close to ok", and on the body: the
 23. **Monocular depth is noisy at the scale of lips and creases.** Transferring it surface for surface made lumps, doubled lines and seams; use it as low-frequency guidance and let clean parts carry the detail.
 24. **Check the candidate beside the build Nick last saw before every check-in.** Builds that each beat the previous kept build (175, 196, 206) still did not beat 123 overall; keep-or-revert against the last build alone drifts.
 25. **A brief's orchestrator note is only read if the brief says to read it.** Codex ignored guidance added mid-run until the brief told it to re-read the note before every build.
+26. **An open mouth seen from the side needs a snout with a side and an interior that stops the eye.** The clay's mouth shows in profile because the pads and lips form a narrower snout standing out from the cheeks; on a muzzle as wide as the face any side opening is a cut through the cheek. And an opening that reads white may be background seen through the head: check what a side ray hits before blaming the shading.
