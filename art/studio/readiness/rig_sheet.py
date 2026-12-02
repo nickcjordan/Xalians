@@ -40,14 +40,15 @@ def cell(arm, row, view, kind):
         sticks = Image.open(r/f'bones-{view}.png').convert('RGBA')
         return Image.alpha_composite(base, sticks).convert('RGB')
     if kind == 'bleed':
-        return on_white(r/f'bleed-{view}.png').convert('RGB')
+        return on_white(r/f'{row}-bleed-{view}.png' if (r/f'{row}-bleed-{view}.png').exists()
+                        else r/f'bleed-{view}.png').convert('RGB')
     name = f'{row}-{view}.png' if kind == 'clay' or row == 'rest' else f'{row}-distort-{view}.png'
     return on_white(r/name).convert('RGB')
 
 
 def caption(m, row, kind):
     if kind == 'bleed':
-        return f"vertices on two limbs: {m['bleedVertices']} ({100*m['bleedShare']:.1f}%)"
+        return f"vertices on two limbs: {m['bleedVertices']} ({100*m['bleedShare']:.2f}%)"
     if kind == 'bones':
         out = m['jointsOutsideSkin']
         return f"joints outside skin: {len(out)}"
@@ -67,7 +68,7 @@ def main():
     ap.add_argument('--title', default='')
     ap.add_argument('--out', type=Path, required=True)
     a = ap.parse_args()
-    rows = a.rows.split(',') if a.kind not in ('bones', 'bleed') else [a.kind]
+    rows = a.rows.split(',') if a.kind not in ('bones', 'bleed') else (a.rows.split(',') if a.kind == 'bleed' else [a.kind])
     metrics = [json.loads((arm/'metrics.json').read_text()) for arm in a.arms]
     head, cap = 70 if a.title else 0, 34
     W = CELL*len(a.arms)

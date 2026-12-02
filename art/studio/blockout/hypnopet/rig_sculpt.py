@@ -28,14 +28,16 @@ from pathlib import Path
 
 import numpy as np
 
+# Sculpt-292: hip and knee carried by body1/rump-warp.json; the planted hock is held.
+# The ball and toe follow a broad central toe, clear of the new intertoe slots.
 # hind leg on sculpt-31's slices (audit-9 critic: the shin ran 5.6 cm in front of the shank through the air notch
 # under the haunch): the knee at the front of the haunch; the hock at the bottom of the shank column (centered
 # x 0.076, y 0.21 from z 0.07 to 0.12), where it meets the foot; the metatarsals forward along the foot (centered
 # x 0.09 to 0.10 after warps-7 moved the feet in; warps-9 narrowed the foot about x 0.10)
 # the knee 1 cm higher than the first placement, so the straight shin clears the tip of the air notch under the
 # haunch by about 6 mm rather than 2 (audit-12 critic)
-HIND = {'hip': [0.08, 0.175, 0.205], 'knee': [0.098, 0.118, 0.152], 'hock': [0.077, 0.212, 0.075],
-        'tarsus': [0.0845, 0.185, 0.045], 'ball': [0.0959, 0.075, 0.025], 'toe': [0.0967, 0.045, 0.02]}
+HIND = {'hip': [0.072, 0.175, 0.19765], 'knee': [0.08842, 0.118, 0.14844], 'hock': [0.077, 0.212, 0.075],
+        'tarsus': [0.0845, 0.185, 0.045], 'ball': [0.123, 0.075, 0.028], 'toe': [0.123, 0.035, 0.027]}
 # the paw and toe joints follow warps-8's shorter forepaw (y about -0.1 scaled by 0.85)
 FORE = {'shoulder': [0.045, -0.11, 0.26], 'elbow': [0.05, -0.08, 0.185], 'wrist': [0.048, -0.095, 0.07],
         'paw': [0.05, -0.104, 0.035], 'toe': [0.052, -0.151, 0.025]}
@@ -46,7 +48,7 @@ FORE = {'shoulder': [0.045, -0.11, 0.26], 'elbow': [0.05, -0.08, 0.185], 'wrist'
 # the root in the ear's root where it joins the crown (audit-9 critic: ear1 sat in the air notch under the arch),
 # then the outer shoulder of the arch, along the root tube's center line (audit-12: 1.2 cm low, it pivoted the ear on
 # the tube's lower front edge)
-EAR = [[0.065, -0.085, 0.522], [0.118, -0.08, 0.522], [0.168, -0.065, 0.42], [0.213, -0.009, 0.28], [0.219, 0.038, 0.11]]
+EAR = [[0.065, -0.085, 0.522], [0.118, -0.08, 0.522], [0.164, -0.059, 0.42], [0.213, -0.009, 0.28], [0.219, 0.038, 0.11]]
 
 
 def bone(name, head, tail, parent=None, chain='core', mirror=False, connect=True):
@@ -59,8 +61,8 @@ def bones():
     return [
         # the spine 1.5 cm higher than the first placement, about a quarter of the trunk's depth under the back
         # (audit-12: at 35 percent a back arch would over-compress the back)
-        bone('pelvis', [0, 0.19, 0.262], [0, 0.075, 0.272]),
-        bone('spine', [0, 0.075, 0.272], [0, -0.05, 0.272], 'pelvis'),
+        bone('pelvis', [0, 0.19, 0.25066], [0, 0.075, 0.25996]),
+        bone('spine', [0, 0.075, 0.25996], [0, -0.05, 0.272], 'pelvis'),
         bone('chest', [0, -0.05, 0.272], [0, -0.085, 0.295], 'spine'),
         bone('neck', [0, -0.085, 0.295], [0, -0.12, 0.37], 'chest'),
         bone('head', [0, -0.12, 0.37], [0, -0.255, 0.405], 'neck'),
@@ -76,12 +78,17 @@ def bones():
         # The hinge sits higher and further back, behind and above the mouth corners (audit-9 critic); the tip in the
         # chin, under the deeper mouth of sculpt-37
         # (lines and tip moved by sculpt.py's lower-face map with the sculpt, sculpt-48)
-        dict(bone('jaw', [0, -0.162, 0.388], [0, -0.232, 0.3314], 'head', chain='jaw', connect=False),
-             # (sculpt-69: through the middle of the rebuilt opening, rising to its corner at y -0.226)
-             weightBelow=[[-0.40, 0.360], [-0.255, 0.362], [-0.237, 0.370], [-0.226, 0.382], [-0.212, 0.379],
-                          [-0.200, 0.372], [-0.150, 0.3604], [0.20, 0.355]],
+        dict(bone('jaw', [0, -0.172, 0.385], [0, -0.235, 0.338], 'head', chain='jaw', connect=False),
+             # The separator keeps the lower lip and tongue on the jaw and the upper lip on the head.
+             weightBelow=[[-0.40, 0.360], [-0.255, 0.362], [-0.237, 0.370], [-0.226, 0.382], [-0.212, 0.374],
+                          [-0.200, 0.367], [-0.150, 0.3604], [0.20, 0.355]],
              weightAbove=[[-0.40, 0.295], [-0.235, 0.312], [-0.200, 0.3278], [-0.160, 0.3428], [0.20, 0.35]],
-             weightRamp=0.007),
+             weightRamp=0.007, weightFloor=0.005),
+        # Sculpt-292 tongue labels keep these weights off the upper lip and nose.
+        dict(bone('tongue1', [0, -0.213, 0.364], [0, -0.229, 0.356],
+                  'jaw', chain='jaw', connect=False), weightPart='tongue'),
+        dict(bone('tongue2', [0, -0.229, 0.356], [0, -0.243, 0.351],
+                  'tongue1', chain='jaw'), weightPart='tongue'),
         bone('thigh', H['hip'], H['knee'], 'pelvis', 'hind', True, connect=False),
         bone('shin', H['knee'], H['hock'], 'thigh', 'hind', True),
         bone('ankle', H['hock'], H['tarsus'], 'shin', 'hind', True),
@@ -91,13 +98,14 @@ def bones():
         bone('forearm', F['elbow'], F['wrist'], 'upperarm', 'fore', True),
         bone('hand', F['wrist'], F['paw'], 'forearm', 'fore', True),
         bone('paw', F['paw'], F['toe'], 'hand', 'fore', True),
-        # the tail stub on the center line of the sculpt's tail ball (center y 0.234, z 0.257, radius 1.6 cm), its
+        # Sculpt-292: tail root carried with the rump and the tip shortened inside the new nub.
+        # The tail stub follows the shortened nub (center y 0.229, z 0.253), its
         # weight kept to the stub (audit-17: the chain sat in the stub's bottom third and its weight covered a 13 cm
         # patch of rump, the seam around the haunches)
-        dict(bone('tail1', [0, 0.206, 0.255], [0, 0.228, 0.257], 'pelvis', 'tail', connect=False),
-             weightNear=[0, 0.232, 0.257, 0.022, 0.012]),
-        dict(bone('tail2', [0, 0.228, 0.257], [0, 0.244, 0.258], 'tail1', 'tail'),
-             weightNear=[0, 0.232, 0.257, 0.022, 0.012]),
+        dict(bone('tail1', [0, 0.206, 0.24415], [0, 0.226, 0.251], 'pelvis', 'tail', connect=False),
+             weightNear=[0, 0.229, 0.253, 0.018, 0.008]),
+        dict(bone('tail2', [0, 0.226, 0.251], [0, 0.238, 0.253], 'tail1', 'tail'),
+             weightNear=[0, 0.229, 0.253, 0.018, 0.008]),
         bone('ear1', E[0], E[1], 'skull', 'ear', True, connect=False),
         bone('ear2', E[1], E[2], 'ear1', 'ear', True),
         bone('ear3', E[2], E[3], 'ear2', 'ear', True),
@@ -193,27 +201,30 @@ def joint_angle(a, b, c):
 def poses_and_limits():
     bs = mirrored(bones())
     rest = fk(bs, [])
-    plant_hind = lambda s, drop=0.0: [(f'ankle_{s}', 'head', rest[f'ankle_{s}'][0]+np.array([0, 0.008, -drop])),  # noqa: E731
-                                      (f'foot_{s}', 'tail', rest[f'foot_{s}'][1])]
+    def plant_hind(s):
+        # Flex the short tarsus 5 degrees about the fixed metatarsal root, lowering the hock
+        # 2.5 mm while the metatarsals and toes keep their entire rest frame on the floor.
+        pivot = rest[f'foot_{s}'][0]
+        hock = pivot+rot([1, 0, 0], -5)@(rest[f'ankle_{s}'][0]-pivot)
+        return [(f'ankle_{s}', 'head', hock), (f'foot_{s}', 'head', pivot),
+                (f'foot_{s}', 'tail', rest[f'foot_{s}'][1])]
     plant_fore = lambda s: [(f'hand_{s}', 'head', rest[f'hand_{s}'][0]), (f'paw_{s}', 'tail', rest[f'paw_{s}'][1])]  # noqa: E731
     report = {}
-    # crouch: the whole body down 3.5 cm, level, the head lifted a little by the neck, all four feet planted, so the
+    # crouch: the whole body down 3 cm, level, the head lifted a little by the neck, all four feet planted, so the
     # elbows flex as the chest lowers (audit-9 critic: tipping the hips 10 degrees nose-up made a sit-back on locked
     # forelegs; tipping it nose-down took the shoulder past its limit)
-    base = [['pelvis', 'move', [0, 0.0, -0.035]], ['neck', 'x', -3], ['tail1', 'x', -25], ['tail2', 'x', -15]]
+    base = [['pelvis', 'move', [0, 0.0, -0.030]], ['neck', 'x', -3], ['tail1', 'x', -25], ['tail2', 'x', -15]]
     crouch = list(base)
     for s in ('L', 'R'):
-        # the hock lowers 6 mm toward the ground as a real crouch folds the leg (audit-12: with the hock held at its
-        # standing height the shank lay flat over the air under the haunch; 2.2 cm put the heel through the floor, 1 cm
-        # grazed it, 6 mm rocked the foot onto its heel by 1.4 mm)
-        ang, err = solve(bs, crouch, [(f'thigh_{s}', 'x'), (f'shin_{s}', 'x'), (f'ankle_{s}', 'x')], plant_hind(s, 0.003))
-        crouch += [[f'thigh_{s}', 'x', ang[0]], [f'shin_{s}', 'x', ang[1]], [f'ankle_{s}', 'x', ang[2]]]
+        # The foot counter-rotates at the tarsus so the lowered hock cannot rock the sole.
+        ang, err = solve(bs, crouch, [(f'{b}_{s}', 'x') for b in ('thigh', 'shin', 'ankle', 'foot')], plant_hind(s))
+        crouch += [[f'{b}_{s}', 'x', a] for b, a in zip(('thigh', 'shin', 'ankle', 'foot'), ang)]
         report[f'crouch hind {s}'] = err
         ang, err = solve(bs, crouch, [(f'upperarm_{s}', 'x'), (f'forearm_{s}', 'x'), (f'hand_{s}', 'x')], plant_fore(s))
         crouch += [[f'upperarm_{s}', 'x', ang[0]], [f'forearm_{s}', 'x', ang[1]], [f'hand_{s}', 'x', ang[2]]]
         report[f'crouch fore {s}'] = err
     # stride: the stance legs stay on the ground: the left hind in mid-stance, the right fore trailing (solved like
-    # the crouch: the toe 4 cm back, the wrist lifting); the swing legs are
+    # the crouch: the toe 1 cm back with the wrist level); the swing legs are
     # posed freely, the right hind swinging forward folded and the left fore reaching forward with the elbow bent
     # the reaching forepaw hangs curled at the wrist (audit-9: bent up 25 degrees it showed its sole). The paw's angle
     # is the sum of shoulder, elbow and wrist, and the wrist curls with +x in this rig (audit-12: -20 bent it further
@@ -226,7 +237,7 @@ def poses_and_limits():
     # foot well behind the hip, which a single frame with the body still cannot give (audit-9: solving for a foot 4.5
     # to 13 cm back gave a flexed hock every time, and the hip past its limit)
     ang, err = solve(bs, stride, [('upperarm_R', 'x'), ('forearm_R', 'x'), ('hand_R', 'x')],
-                     [goal('paw_R', 'tail', [0, 0.04, 0]), goal('hand_R', 'head', [0, 0.045, 0.015])])
+                     [goal('paw_R', 'tail', [0, 0.01, 0]), goal('hand_R', 'head', [0, 0.01, 0])])
     stride += [['upperarm_R', 'x', ang[0]], ['forearm_R', 'x', ang[1]], ['hand_R', 'x', ang[2]]]
     report['stride fore R'] = err
     poses = {
@@ -247,13 +258,14 @@ def poses_and_limits():
         # the chest); the neck turned 50 degrees with most of it in the neck (a 32 and 18 split creased the throat in a
         # V where the head and neck weights meet), the near ear lifted off the shoulder and the far ear swung out so it
         # clears the tucked leg (a lop ear drapes over a leg; it never passes through it), the tail swung
-        'extreme': [['thigh_L', 'x', -38], ['shin_L', 'x', 26], ['ankle_L', 'x', -12],
+        'extreme': [['thigh_L', 'x', -38], ['shin_L', 'x', 24], ['ankle_L', 'x', -12],
                     ['upperarm_R', 'x', -30], ['upperarm_R', 'y', 10], ['forearm_R', 'x', -75], ['hand_R', 'x', 100],
                     ['neck', 'z', 38], ['head', 'pz', 12], ['head', 'px', -18], ['jaw', 'x', 12],
                     ['ear1_L', 'y', -22], ['ear2_L', 'y', -10], ['ear3_L', 'y', 10], ['ear4_L', 'y', 8],
                     ['ear1_R', 'y', 18], ['ear2_R', 'y', 8], ['ear3_R', 'y', -10], ['ear4_R', 'y', -10],
                     ['tail1', 'z', 25], ['tail2', 'z', 18]],
-        'mouth-closed': [['jaw', 'x', -12]],
+        'mouth-closed': [['jaw', 'x', -12], ['tongue1', 'px', 10], ['tongue2', 'px', 0]],
+        'mouth-open': [['jaw', 'x', 15]],
     }
     knee = joint_angle(HIND['hip'], HIND['knee'], HIND['hock'])
     hock = joint_angle(HIND['knee'], HIND['hock'], HIND['ball'])
@@ -275,6 +287,8 @@ def poses_and_limits():
         'neck': {'x': [-30, 30], 'z': [-45, 45], 'source': 'est.; turns past 45 are split onto the head'},
         'head': {'x': [-30, 25], 'z': [-30, 30], 'source': 'est.'},
         'jaw': {'x': [-15, 15], 'source': 'happy open mouth 15-25 deg total (dog photos); the rest is already open'},
+        'tongue1': {'x': [0, 60], 'source': 'estimated soft tongue fold inside the oral cavity; not a skeletal range'},
+        'tongue2': {'x': [-30, 60], 'source': 'estimated flexible tongue tip; bounded by oral clearance'},
         'skull': {'source': 'carries the crown; not posed'},
         'ear1': {'x': [-20, 20], 'y': [-25, 25], 'source': 'lop ear root: a short stiff tube'},
         'ear2': {'x': [-30, 30], 'y': [-30, 30], 'source': 'lop ear fold'},
@@ -289,10 +303,16 @@ def poses_and_limits():
 
 def skeleton():
     poses, limits, report = poses_and_limits()
-    return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: joints placed on sculpt-14 over slices against rabbit '
+    return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-292 refit over skin sections, carrying the rump warp; rabbit '
             'skeleton reference, revised after the audit-2 critic', 'bones': bones(),
             'separate': {'eye-left': 'head', 'eye-right': 'head'}, 'poses': poses, 'limits': limits,
-            'solve': report}
+            'skinning': 'dual-quaternion', 'solve': report, 'stanceOffsets': {'stride': {'fore_R': [0, 0.01, 0]}},
+            'stanceContacts': {'stride': ['hind_L', 'fore_R'], 'crouch': ['hind_L', 'hind_R', 'fore_L', 'fore_R']},
+            'weightAuditRegions': {'nose': {'part': 'nose'}, 'tongue': {'part': 'tongue'},
+                'frontUpperLip': {'part': 'mouth', 'box': [[None, None], [None, -0.235], [0.378, 0.403]]}},
+            'weightAuditFamilies': {'headFamily': ['head', 'skull', 'occiput'],
+                                   'jawFamily': ['jaw', 'tongue1', 'tongue2'],
+                                   'tongueChain': ['tongue1', 'tongue2']}}
 
 
 if __name__ == '__main__':

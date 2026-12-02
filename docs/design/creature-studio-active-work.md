@@ -35,7 +35,7 @@ Nick, 2026-10-12: "I dont want you to do anything with Akinza, that model is bei
 | Hypnopet vision board, model sheet | done | flesh-front, flesh-side, flesh-back sheet views; picks for face and horn |
 | Hypnopet body tracks A and R | track R chosen for the sculpt stage, A shelved as the joint reference | X32, X33 |
 | Studio aligned with the creature pipeline and the Akinza loop | done | `creature-studio-alignment.md` (X33) |
-| Hypnopet sculpt stage (repair list on the reconstruction) | in progress: sculpt-292 (2026-12-02); face close to the approved clay (side-open mouth ruled impractical by Nick, 2026-12-02), body pass kept horn, tail, chest, hips, hind toes; ears still open; next the body items, the rig test with a tongue bone, critic and audit before fur; shown to Nick on the review page https://claude.ai/artifact/EQdZGTmZwiHhCus9GHs8e2 | `creature-studio-hypnopet-sculpt.md` |
+| Hypnopet sculpt stage (repair list on the reconstruction) | in progress: sculpt-292 (2026-12-02); face close to the approved clay (side-open mouth ruled impractical by Nick, 2026-12-02), body pass kept horn, tail, chest, hips, hind toes; ears still open; rig refit and audited on 292 (audit-29, every pose clean except the extreme's hidden folds; closed mouth needs a corrective shape); next the body items, the rig test with a tongue bone, critic and audit before fur; shown to Nick on the review page https://claude.ai/artifact/EQdZGTmZwiHhCus9GHs8e2 | `creature-studio-hypnopet-sculpt.md` |
 | Hypnopet deformation audit (test rig) | in progress: audit-24, four deformation critic rounds; open items listed in the round log | `creature-studio-hypnopet-sculpt.md`, `art/studio/blockout/hypnopet/rig_sculpt.py` |
 
 ## Next unfinished action

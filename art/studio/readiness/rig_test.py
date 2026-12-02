@@ -35,6 +35,7 @@ clay, each pose with crushed faces in blue and stretched in amber (gray is withi
 in amber on gray. Output: metrics.json, rigged.blend, renders/*.png.
 """
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -46,6 +47,9 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from weight_rules import part_chain_weights, planted_surface, ownership_summary, contact_masks
 
 FRAME = {'center': (0.0, 0.0, 0.33), 'scale': 0.8}
 VIEWS = {'side': (1, 0, 0), 'threequarter': (0.75, -0.66, 0.2), 'front': (0, -1, 0.12)}
@@ -74,6 +78,7 @@ def args():
     ap.add_argument('--dense', action='store_true', help='pose and render the build skin itself, with the weights '
                     'solved on the remeshed proxy carried over by nearest face')
     ap.add_argument('--label', default='')
+    ap.add_argument('--views', nargs='+', choices=list(VIEWS), help='override audit cameras')
     ap.add_argument('--audit', action='store_true', help='deformation audit: eight cameras, clay, curvature and '
                     'flag looks per pose, and the plausibility limits in the skeleton file')
     return ap.parse_args(argv)
@@ -408,6 +413,11 @@ def clean_weights(body, bones, margin, smooth=0):
             drop = W2[:, i]*(1.0-keep)
             W2[:, i] -= drop
             W2[:, names.index(b['parent'])] += drop
+    for i, b in enumerate(bones):
+        if b.get('weightFloor'):
+            drop = np.where(W2[:, i] < b['weightFloor'], W2[:, i], 0)
+            W2[:, i] -= drop
+            W2[:, names.index(b['parent'])] += drop
     W2 /= np.maximum(W2.sum(axis=1, keepdims=True), 1e-9)
     changed = np.abs(W2-W0/np.maximum(W0.sum(axis=1, keepdims=True), 1e-9)).max(axis=1) > 1e-3
     groups = {g.name: g for g in body.vertex_groups}
@@ -575,12 +585,16 @@ def bone_sticks(rig):
 def main():
     a = args()
     t0 = time.time()
+    tool_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                   for p in (Path(__file__), Path(__file__).with_name('weight_rules.py'))}
+    skeleton_hash = hashlib.sha256(a.skeleton.read_bytes()).hexdigest()
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'renders').mkdir(exist_ok=True)
     spec = json.loads(a.skeleton.read_text())
     bpy.ops.wm.open_mainfile(filepath=str(a.build/'blockout.blend'))
     skin = bpy.data.objects['skin']
     dense_bvh = BVHTree.FromObject(skin, bpy.context.evaluated_depsgraph_get())
+    source_pairs = len(overlaps(mesh_arrays(skin.data), [list(p.vertices) for p in skin.data.polygons]))
     separate = [o for o in bpy.data.objects if o.name != 'skin' and o.type == 'MESH']
     dense = None
     if a.dense:
@@ -592,6 +606,10 @@ def main():
     if skin.name in bpy.data.objects:
         bpy.data.objects.remove(skin)
     rig, bones, snapped = build_armature(spec, dense_bvh)
+    # Authored part chains receive weights from exact dense build labels after cleanup.
+    for b in bones:
+        if b.get('weightPart'):
+            rig.data.bones[b['name']].use_deform = False
     joints = {}
     shafts = {}
     for b in bones:
@@ -618,6 +636,42 @@ def main():
             # an open mouth), nearest-face carrying hands one lip the other lip's weights (audit-7: a torn upper lip)
             clean_weights(body, bones, a.clean_margin, smooth=a.smooth)
             wmode += f' and cleaned there again after {a.smooth} smoothing passes'
+    if any(b.get('weightPart') for b in bones):
+        if not a.dense:
+            raise ValueError('Authored part weights require --dense and exact build labels')
+        labels = np.load(a.build/'blockout.npz')
+        points = mesh_arrays(body.data)
+        if points.shape != labels['vertices'].shape or not np.allclose(points, labels['vertices'], atol=1e-7):
+            raise ValueError('Build label coordinates do not match the posed skin')
+        names = [b['name'] for b in bones]
+        edges = np.empty(len(body.data.edges)*2, np.int64)
+        body.data.edges.foreach_get('vertices', edges)
+        W0 = weight_matrix(body, names)
+        keys = list(labels['partKeys'])
+        authored_parts = {b['weightPart'] for b in bones if b.get('weightPart')}
+        rows = np.flatnonzero(np.isin(labels['part_id'], [keys.index(k) for k in authored_parts if k in keys]))
+        if a.weights_from:
+            saved = np.load(a.weights_from/'authored-base.npz')
+            if (list(saved['names']) != names or not np.array_equal(saved['rows'], rows)
+                    or not np.allclose(saved['points'], points[rows], atol=1e-7)):
+                raise ValueError('Transferred authored weights require the same labeled skin and bones')
+            W0[rows] = saved['weights']
+        np.savez_compressed(a.out/'authored-base.npz', rows=rows, points=points[rows],
+                            weights=W0[rows], names=np.array(names))
+        W = part_chain_weights(points, W0, names, bones,
+                               labels['part_id'], labels['partKeys'], edges.reshape(-1, 2), base_weights=W0)
+        for i, name in enumerate(names):
+            group = body.vertex_groups.get(name) or body.vertex_groups.new(name=name)
+            group.remove(list(range(len(points))))
+            levels = np.round(W[:, i]*1000).astype(int)
+            for level in np.unique(levels[levels > 0]):
+                group.add(np.flatnonzero(levels == level).tolist(), float(level/1000), 'REPLACE')
+        for b in bones:
+            rig.data.bones[b['name']].use_deform = True
+        wmode += ', authored part chain weights from exact build labels'
+    for modifier in body.modifiers:
+        if modifier.type == 'ARMATURE':
+            modifier.use_deform_preserve_volume = spec.get('skinning') == 'dual-quaternion'
     for o in separate:
         bone = spec.get('separate', {}).get(o.name)
         if bone:
@@ -629,6 +683,13 @@ def main():
     W = weight_matrix(body, names)
     polys = [list(p.vertices) for p in body.data.polygons]
     unweighted = int((W.sum(axis=1) < 1e-6).sum())
+    ownership = {}
+    if a.dense and (a.build/'blockout.npz').is_file():
+        provenance = np.load(a.build/'blockout.npz')
+        points = mesh_arrays(body.data)
+        keys, ids = list(provenance['partKeys']), provenance['part_id']
+        ownership = ownership_summary(points, W, names, ids, keys,
+                                      spec.get('weightAuditRegions', {}), spec.get('weightAuditFamilies', {}))
 
     # bleed: weight above BLEED from two non-core chains
     uniq = sorted(set(chains)-{'core'})
@@ -653,6 +714,10 @@ def main():
     rest_v, rest_a = evaluated(body)
     rest_pairs = overlaps(rest_v, polys)
     total = rest_a.sum()
+    cameras = a.views or (list(AUDIT_VIEWS) if a.audit else ['side', 'threequarter', 'front'])
+    sole_masks = contact_masks(rest_v, CWall, allchains, spec.get('stanceContacts', {}))
+    bleed_colors = np.where(np.array([bleed_mask[p].any() for p in polys])[:, None],
+                            np.array([1.0, 0.62, 0.05]), np.array([0.62, 0.62, 0.62]))
     sticks = bone_sticks(rig)
     others = [o for o in bpy.data.objects if o.type == 'MESH' and o != sticks]
     for o in others:
@@ -662,13 +727,13 @@ def main():
     for o in others:
         o.hide_render = False
     bpy.data.objects.remove(sticks)
-    color_attr(body.data, 'bleed', np.where(bleed_mask[np.array([p[0] for p in polys])][:, None],
+    color_attr(body.data, 'bleed', np.where(np.array([bleed_mask[p].any() for p in polys])[:, None],
                                             np.array([1.0, 0.62, 0.05]), np.array([0.62, 0.62, 0.62])))
-    for view in ('side', 'front'):
+    for view in cameras:
         render(co, view, a.out/'renders'/f'bleed-{view}.png', 'VERTEX')
 
     results = {}
-    for pname, steps in spec['poses'].items():
+    for pname, steps in {'rest': [], **spec['poses']}.items():
         pose(rig, bones, steps)
         v, ar = evaluated(body)
         ratio = ar/np.maximum(rest_a, 1e-12)
@@ -688,19 +753,33 @@ def main():
             'intersectingFacesByChain': dict(sorted(hit.items(), key=lambda kv: -kv[1])),
             'p95AreaChange': float(np.percentile(np.abs(np.log2(np.maximum(ratio, 1e-6))), 95)),
         }
+        if bad_faces:
+            hit_points = v[np.unique(np.concatenate([polys[i] for i in bad_faces]))]
+            results[pname]['intersectionBounds'] = [hit_points.min(0).tolist(), hit_points.max(0).tolist()]
+        stance = [c for c in spec.get('stanceContacts', {}).get(pname, []) if c in sole_masks]
+        masks = {k: sole_masks[k] for k in stance}
+        offsets = spec.get('stanceOffsets', {}).get(pname, {})
+        results[pname]['plantedContactMaxErrorMeters'] = planted_surface(rest_v, v, masks, offsets)
+        results[pname]['plantedContactSamples'] = {k: int(mask.sum()) for k, mask in masks.items()}
+        results[pname]['plantedContactVerticalDriftMeters'] = {
+            k: float(np.max(np.abs(v[mask, 2]-rest_v[mask, 2]))) for k, mask in masks.items()}
+        results[pname]['expectedStanceOffsetsMeters'] = offsets
         results[pname]['limitViolations'] = check_limits(spec, steps)
         low = int(np.argmin(v[:, 2]))
         results[pname]['lowestZ'] = float(v[low, 2])           # below -0.005 is a limb through the floor
         results[pname]['lowestChain'] = allchains[int(CWall[low].argmax())]
         print(pname, json.dumps(results[pname]), flush=True)
         color_attr(body.data, 'distort', flag_colors(ratio, bad_faces, len(polys)) if a.audit else distortion_colors(ratio))
-        for view in (AUDIT_VIEWS if a.audit else ('side', 'threequarter', 'front')):
+        for view in cameras:
             render(co, view, a.out/'renders'/f'{pname}-{view}.png', 'SINGLE')
             render(co, view, a.out/'renders'/f'{pname}-distort-{view}.png', 'VERTEX')
             if a.audit:
                 render(co, view, a.out/'renders'/f'{pname}-curvature-{view}.png', 'SINGLE', cavity=True)
+        color_attr(body.data, 'bleed', bleed_colors)
+        for view in cameras:
+            render(co, view, a.out/'renders'/f'{pname}-bleed-{view}.png', 'VERTEX')
     pose(rig, bones, [])
-    for view in (AUDIT_VIEWS if a.audit else ('side', 'threequarter', 'front')):
+    for view in cameras:
         render(co, view, a.out/'renders'/f'rest-{view}.png', 'SINGLE')
         if a.audit:
             render(co, view, a.out/'renders'/f'rest-curvature-{view}.png', 'SINGLE', cavity=True)
@@ -715,9 +794,9 @@ def main():
             o.hide_render = False
         bpy.data.objects.remove(sticks)
 
-    m = {'label': a.label, 'build': str(a.build), 'skeleton': str(a.skeleton), 'retopo': method,
-         'vertices': len(body.data.vertices), 'faces': len(polys), 'weights': wmode, 'unweightedVertices': unweighted,
-         'restIntersectingPairs': len(rest_pairs), 'jointSnapMeters': snapped,
+    m = {'label': a.label, 'build': str(a.build), 'skeleton': str(a.skeleton), 'skeletonSha256': skeleton_hash, 'toolSha256': tool_hashes, 'retopo': method, 'skinning': spec.get('skinning', 'linear'),
+         'vertices': len(body.data.vertices), 'faces': len(polys), 'weights': wmode, 'unweightedVertices': unweighted, 'weightOwnership': ownership,
+         'restIntersectingPairs': len(rest_pairs), 'sourceIntersectingPairs': source_pairs, 'jointSnapMeters': snapped,
          'jointDepthMeters': joints, 'jointsOutsideSkin': sorted(k for k, d in joints.items() if d is not None and d > 0),
          'shaftsOutsideSkin': shafts,
          'bleedVertices': int(bleed_mask.sum()), 'bleedShare': float(bleed_mask.mean()),
@@ -730,4 +809,5 @@ def main():
     print('done', f"{m['minutes']:.1f} min", flush=True)
 
 
-main()
+if __name__ == '__main__':
+    main()
