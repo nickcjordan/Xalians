@@ -16,6 +16,8 @@ export type SoundEvent =
         | "knockout"
         | "yourTurn"
         | "intentChanged"
+        | "runStart"
+        | "bossArrives"
         | "sectorCleared"
         | "victory"
         | "defeat"
@@ -34,6 +36,8 @@ export const SOUND_KINDS: SoundEvent["kind"][] = [
   "knockout",
   "yourTurn",
   "intentChanged",
+  "runStart",
+  "bossArrives",
   "sectorCleared",
   "victory",
   "defeat",

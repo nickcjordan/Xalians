@@ -32,6 +32,8 @@ export const FILE_CUES = {
   chargeRelease: ["chargeRelease-primary.mp3", "chargeRelease-alternate.mp3"],
   chargeBroken: ["chargeBroken-primary.mp3", "chargeBroken-alternate.mp3"],
   knockout: ["knockout-primary.mp3", "knockout-alternate.mp3"],
+  runStart: ["runStart-primary.mp3", "runStart-alternate.mp3"],
+  bossArrives: ["bossArrives-primary.mp3", "bossArrives-alternate.mp3"],
   sectorCleared: ["sectorCleared-primary.mp3", "sectorCleared-alternate.mp3"],
   victory: ["victory-primary.mp3", "victory-alternate.mp3"],
   defeat: ["defeat-primary.mp3", "defeat-alternate.mp3"],

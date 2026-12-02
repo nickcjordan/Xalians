@@ -2,7 +2,7 @@ import React from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTurnRun, turnCommand, DEFAULT_RULES, ENEMY_HP_FACTOR, PILLAR_SAVE_VERSION, type PEvent } from "@xalians/rules/dungeon/pillars";
+import { createTurnRun, turnCommand, roomsFor, DEFAULT_RULES, ENEMY_HP_FACTOR, PILLAR_SAVE_VERSION, type PEvent } from "@xalians/rules/dungeon/pillars";
 import { Playback, beatTiming } from "./playback";
 import { playback, type Beat } from "./view";
 import { beatSounds } from "./sound";
@@ -121,6 +121,36 @@ describe("playback audio timing", () => {
 
 describe("game sound controls and handoff", () => {
   const engine = () => vi.mocked(createPowerworksSound).mock.results.at(-1)!.value;
+  it("plays runStart once when Begin admits the squad, and never on a resumed run", () => {
+    const page = render(<MemoryRouter><PowerworksTurnsPage /></MemoryRouter>);
+    expect(engine().play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Begin/ }));
+    expect(vi.mocked(engine().play).mock.calls.filter(([event]: [SoundEvent]) => event.kind === "runStart")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /Guide/ }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Guide" })).getByRole("button", { name: "Close" }));
+    expect(vi.mocked(engine().play).mock.calls.filter(([event]: [SoundEvent]) => event.kind === "runStart")).toHaveLength(1);
+    page.unmount();
+    render(<MemoryRouter><PowerworksTurnsPage /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: /^Begin/ })).toBeNull();
+    expect(engine().play).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])("plays bossArrives only when Continue opens the final sector (boss: %s)", (boss) => {
+    const state = before();
+    state.phase = "camp";
+    state.room = boss ? roomsFor(state.rules).length - 2 : 0;
+    localStorage.setItem("xalians.powerworks.turns.v1", JSON.stringify({ version: PILLAR_SAVE_VERSION, state }));
+    render(<MemoryRouter><PowerworksTurnsPage /></MemoryRouter>);
+    expect(engine().play).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /^Continue/ }));
+    const calls = vi.mocked(engine().play).mock.calls.filter(([event]: [SoundEvent]) => event.kind === "bossArrives");
+    expect(calls).toHaveLength(boss ? 1 : 0);
+    const saved = JSON.parse(localStorage.getItem("xalians.powerworks.turns.v1")!).state;
+    expect(saved.room).toBe(state.room + 1);
+    fireEvent.click(screen.getByRole("button", { name: /Guide/ }));
+    expect(vi.mocked(engine().play).mock.calls.filter(([event]: [SoundEvent]) => event.kind === "bossArrives")).toHaveLength(boss ? 1 : 0);
+  });
+
   it("unlocks on the first click, remembers mute, and triggers scripted visual impacts plus handoff", async () => {
     vi.useFakeTimers();
     render(<MemoryRouter><PowerworksTurnsPage /></MemoryRouter>);

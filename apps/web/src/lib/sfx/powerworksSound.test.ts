@@ -62,15 +62,15 @@ describe("shared Powerworks sound", () => {
     const { audio, spy, fetcher } = fakeAudio(),
       context = vi.fn(() => audio);
     const sound = createPowerworksSound({ context, fetch: fetcher });
-    sound.play({ kind: "hit" });
+    for (const kind of SOUND_KINDS) sound.play({ kind });
     expect(context).not.toHaveBeenCalled();
     expect(fetcher).not.toHaveBeenCalled();
     expect(spy.decodeAudioData).not.toHaveBeenCalled();
     expect(sound.muted).toBe(false);
     sound.unlock();
     await flush();
-    expect(fetcher).toHaveBeenCalledTimes(36);
-    expect(spy.decodeAudioData).toHaveBeenCalledTimes(36);
+    expect(fetcher).toHaveBeenCalledTimes(40);
+    expect(spy.decodeAudioData).toHaveBeenCalledTimes(40);
     expect(
       fetcher.mock.calls.every(
         ([url]) => typeof url === "string" && !/^(https?:|data:)/.test(url)
@@ -87,7 +87,7 @@ describe("shared Powerworks sound", () => {
     sound.unlock();
     await flush();
     expect(context).toHaveBeenCalledOnce();
-    expect(fetcher).toHaveBeenCalledTimes(36);
+    expect(fetcher).toHaveBeenCalledTimes(40);
   });
   it.each(SOUND_KINDS)(
     "resolves and plays both variants for %s",
@@ -131,12 +131,12 @@ describe("shared Powerworks sound", () => {
       resolveSound({ kind: "hit", size: 1 })
     );
   });
-  it("ships every mapped CC0 file, decoded levels near -16 LUFS and less than 1.5 MB of MP3s", () => {
+  it("ships every mapped licensed file, decoded levels near -16 LUFS and less than 1.5 MB of MP3s", () => {
     const dir = path.resolve(process.cwd(), "src/lib/sfx/assets") + "/",
       manifest = JSON.parse(readFileSync(dir + "manifest.json", "utf8")),
       names = Object.values(FILE_CUES).flat();
-    expect(SOUND_ASSET_URLS).toHaveLength(36);
-    expect(new Set(names).size).toBe(36);
+    expect(SOUND_ASSET_URLS).toHaveLength(40);
+    expect(new Set(names).size).toBe(40);
     expect(
       readdirSync(dir)
         .filter((name) => name.endsWith(".mp3"))
@@ -147,7 +147,14 @@ describe("shared Powerworks sound", () => {
     ).toBeLessThan(1_500_000);
     for (const asset of names) {
       const entry = manifest.find((e: { asset: string }) => e.asset === asset);
-      expect(entry).toMatchObject({ license: "CC0-1.0", source: "Kenney" });
+      if (entry.event.kind === "heal") {
+        expect(entry).toMatchObject({ license: "Generated for Xalians", source: "Generated for Xalians" });
+        expect(entry.script).toContain("synth-4");
+      } else {
+        expect(entry.license).toBe("CC0-1.0");
+        expect(entry.sourceUrl).toMatch(/^https:\/\/kenney.nl\/assets\//);
+        expect(entry.archiveSha256).toMatch(/^[a-f0-9]{64}$/);
+      }
       expect(
         resolveSound(entry.event, entry.variant === "alternate")
       ).toMatchObject({ type: "file", asset });
@@ -156,12 +163,17 @@ describe("shared Powerworks sound", () => {
           .update(readFileSync(dir + asset))
           .digest("hex")
       ).toBe(entry.assetSha256);
-      expect(entry.archiveSha256).toMatch(/^[a-f0-9]{64}$/);
       expect(entry.integratedLufs).toBeGreaterThan(-17);
       expect(entry.integratedLufs).toBeLessThan(-15);
       expect(entry.truePeakDbfs).toBeLessThan(-1);
     }
     expect(readFileSync(dir + "LICENSES.md", "utf8")).toContain("CC0");
+    for (const primary of manifest.filter((entry: { referenceSample?: string; variant: string }) => entry.referenceSample && entry.variant === "primary")) {
+      const alternate = manifest.find((entry: { name: string }) => entry.name === primary.event.kind + "-alternate");
+      expect(alternate.originalFile).toBe(primary.originalFile);
+      expect(alternate.referenceSha256).toBe(primary.referenceSha256);
+      expect(alternate.processing).toContain("+1 semitone");
+    }
   });
   it("persists mute, gates both cue types and cancels active tails", async () => {
     const { audio, spy, fetcher } = fakeAudio(),
@@ -184,8 +196,7 @@ describe("shared Powerworks sound", () => {
     ).toHaveBeenLastCalledWith();
     spy.createBufferSource.mockClear();
     spy.createOscillator.mockClear();
-    sound.play({ kind: "hit" });
-    sound.play({ kind: "tap" });
+    for (const kind of SOUND_KINDS) sound.play({ kind });
     await flush();
     expect(spy.createBufferSource).not.toHaveBeenCalled();
     expect(spy.createOscillator).not.toHaveBeenCalled();
@@ -204,7 +215,7 @@ describe("shared Powerworks sound", () => {
     expect(fetcher).not.toHaveBeenCalled();
     sound.setMuted(false);
     await flush();
-    expect(fetcher).toHaveBeenCalledTimes(36);
+    expect(fetcher).toHaveBeenCalledTimes(40);
   });
   it.each(["stop", "mute", "dispose", "stale"])(
     "prevents pending cues after %s",

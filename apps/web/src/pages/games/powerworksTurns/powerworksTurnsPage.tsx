@@ -21,6 +21,7 @@ import {
   DEFAULT_RULES,
   ENEMY_HP_FACTOR,
   PILLAR_SAVE_VERSION,
+  roomsFor,
   type TRun,
   type TCommand,
   type Fighter,
@@ -437,6 +438,7 @@ export default function PowerworksTurnsPage() {
   function begin() {
     analytics.begin();
     setBriefing(false);
+    audio.play({ kind: "runStart" });
     audio.play({ kind: "yourTurn" });
     if (run.phase === "turn") showCard(titleCard(view));
   }
@@ -482,6 +484,7 @@ export default function PowerworksTurnsPage() {
         }
       }
       if (command.kind === "revive" || (command.kind === "advance" && stationHeal(before, result.state))) audio.play({ kind: "heal" });
+      if (command.kind === "advance" && result.state.room !== before.room && result.state.room === roomsFor(result.state.rules).length - 1) audio.play({ kind: "bossArrives" });
       if (command.kind === "advance" && result.state.phase === "turn") audio.play({ kind: "yourTurn" });
       setRun(result.state);
     } catch {
