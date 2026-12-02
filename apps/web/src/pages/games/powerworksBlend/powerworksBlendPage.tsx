@@ -1208,7 +1208,7 @@ export default function PowerworksBlendPage({
           <span>↻ turns</span>
           <BookOpen />
         </Button>
-        {soundControl}
+        {!dialogOpen && soundControl}
         <Button
           className="min-h-10 min-w-10"
           variant="ghost"
@@ -1674,11 +1674,14 @@ export default function PowerworksBlendPage({
                 <DialogTitle>
                   {panel ?? (briefing ? "Powerworks" : phaseTitle)}
                 </DialogTitle>
-                {panel && (
-                  <Button variant="secondary" onClick={() => setPanel(null)}>
-                    Close
-                  </Button>
-                )}
+                <div className="ml-auto flex items-center gap-2">
+                  {soundControl}
+                  {panel && (
+                    <Button variant="secondary" onClick={() => setPanel(null)}>
+                      Close
+                    </Button>
+                  )}
+                </div>
               </div>
               <DialogDescription>
                 {panel === "Record"
@@ -1689,7 +1692,9 @@ export default function PowerworksBlendPage({
                   ? "Fight your way through the dungeon, one battle at a time, and take down the boss."
                   : panel
                   ? "Local blend run controls."
-                  : `${run.xp} practice experience · ${run.revival} ${run.revival === 1 ? "revival" : "revivals"} left.`}
+                  : `${run.xp} practice experience · ${run.revival} ${
+                      run.revival === 1 ? "revival" : "revivals"
+                    } left.`}
               </DialogDescription>
             </div>
             <div className="min-h-0 space-y-1 overflow-y-auto" data-dialog-body>
@@ -1741,7 +1746,6 @@ export default function PowerworksBlendPage({
                 </ol>
               ) : panel === "Menu" ? (
                 <div className="flex gap-2">
-                  {soundControl}
                   <Button
                     variant="secondary"
                     onClick={() => setPanel("Restart")}

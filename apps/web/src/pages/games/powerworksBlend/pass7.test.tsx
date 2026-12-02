@@ -290,6 +290,14 @@ describe("pass 7 sound and frame contract", () => {
         .mock.results.some((r) => r.value.dispose.mock.calls.length > 0)
     ).toBe(true);
   });
+  it("lets the player mute in the briefing before entering the first sector", () => {
+    mount();
+    fireEvent.click(screen.getByRole("button", { name: "Mute sound" }));
+    fireEvent.click(screen.getByRole("button", { name: "Begin" }));
+    expect(localStorage.getItem(SOUND_STORAGE_KEY)).toBe("true");
+    expect(emitted).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Unmute sound" })).toBeVisible();
+  });
 
   it.each(["camp", "won", "lost"] as const)(
     "sounds the %s arrival with the result and updates the header",
@@ -420,34 +428,58 @@ describe("pass 7 sound and frame contract", () => {
     expect(kinds()).not.toContain("guard");
   });
   it("sounds manual inspection impacts under reduced motion without replaying them", () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-    const s = freshSession(1), f = raw(s.run, { kind: "ward", actorId: "Ve", targetId: "Ve" });
-    script(s, [f]); mount(s);
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const s = freshSession(1),
+      f = raw(s.run, { kind: "ward", actorId: "Ve", targetId: "Ve" });
+    script(s, [f]);
+    mount(s);
     fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
     fireEvent.click(screen.getByRole("button", { name: "Pass" }));
     expect(kinds()).not.toContain("guard");
     fireEvent.click(screen.getByRole("button", { name: "Next beat" }));
-    expect(emitted).toHaveBeenCalledWith({ kind: "guard" }, expect.objectContaining({ landed: "true" }));
+    expect(emitted).toHaveBeenCalledWith(
+      { kind: "guard" },
+      expect.objectContaining({ landed: "true" })
+    );
     fireEvent.click(screen.getByRole("button", { name: "Next beat" }));
     expect(kinds().filter((k) => k === "guard")).toHaveLength(1);
   });
   it("sounds the boss on the frame that opens its sector before the decision handoff", async () => {
     vi.useFakeTimers();
-    const actual = await vi.importActual<typeof import("./session")>("./session");
+    const actual = await vi.importActual<typeof import("./session")>(
+      "./session"
+    );
     let s = freshSession(1);
     while (!(s.run.phase === "camp" && s.run.room === 2)) {
-      s = actual.applyCommand(s, s.run.phase === "camp" ? { kind: "continue" } : {
-        kind: "act", opportunity: s.run.active!.opportunity, order: greedyBlendPolicy(s.run),
-      }).session;
+      s = actual.applyCommand(
+        s,
+        s.run.phase === "camp"
+          ? { kind: "continue" }
+          : {
+              kind: "act",
+              opportunity: s.run.active!.opportunity,
+              order: greedyBlendPolicy(s.run),
+            }
+      ).session;
     }
-    vi.mocked(applyCommand).mockReturnValueOnce(actual.applyCommand(s, { kind: "continue" }));
+    vi.mocked(applyCommand).mockReturnValueOnce(
+      actual.applyCommand(s, { kind: "continue" })
+    );
     const r = mount(s);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(kinds()).not.toContain("bossArrives");
-    await act(async () => { await vi.advanceTimersByTimeAsync(180); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(180);
+    });
     expect(r.container.querySelector("header")).toHaveTextContent("Sector 4/4");
     expect(kinds().filter((k) => k === "bossArrives")).toHaveLength(1);
-    await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
     expect(kinds().filter((k) => k === "bossArrives")).toHaveLength(1);
   });
 });
