@@ -769,6 +769,18 @@ def sheetdepth(spec):
 REPAIRS = {'sheetdepth': sheetdepth, 'headrebuild': headrebuild, 'mouthrebuild': mouthrebuild, 'lowerface': lowerface, 'chest': chest, 'smooth': smooth, 'toes': toes, 'lids': lids, 'bridge': bridge, 'details': details, 'tail': tail, 'proportions': proportions, 'horn': horn, 'crown': crown, 'skin': skin, 'face': face, 'mouth': mouth, 'nose': nose, 'eyes': eyes}
 
 
+def muzzlefit(spec):
+    """Fit1: clean primitives on the retained pre-depth head."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.muzzle_fit import apply
+    config = Path(__file__).with_name('warps')/'fit1-selected.json'
+    return apply(spec, json.loads(config.read_text()))
+
+
+REPAIRS['muzzlefit'] = muzzlefit
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:
