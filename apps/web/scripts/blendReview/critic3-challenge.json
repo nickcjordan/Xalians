@@ -1,0 +1,345 @@
+{
+  "seed": 1,
+  "pace": "challenge",
+  "commands": [
+    {
+      "kind": "act",
+      "opportunity": 1,
+      "order": {
+        "move": 0,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 4,
+      "order": {
+        "move": 2,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 5,
+      "order": {
+        "move": 0,
+        "target": "M2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 6,
+      "order": {
+        "move": 2,
+        "target": "M1"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 7,
+      "order": {
+        "move": 0,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 9,
+      "order": {
+        "move": 0,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 11,
+      "order": {
+        "move": 0,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 13,
+      "order": {
+        "move": 2,
+        "target": "D2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 14,
+      "order": {
+        "move": 3,
+        "target": "M3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 15,
+      "order": {
+        "move": 3,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 16,
+      "order": {
+        "move": -1,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 18,
+      "order": {
+        "move": 0,
+        "target": "S2"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 20,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 22,
+      "order": {
+        "move": 0,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 23,
+      "order": {
+        "move": 0,
+        "target": "M4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 24,
+      "order": {
+        "move": 0,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 26,
+      "order": {
+        "move": 3,
+        "target": "V3"
+      }
+    },
+    {
+      "kind": "continue"
+    },
+    {
+      "kind": "act",
+      "opportunity": 28,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 30,
+      "order": {
+        "move": 0,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 32,
+      "order": {
+        "move": 0,
+        "target": "M5"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 33,
+      "order": {
+        "move": 2,
+        "target": "D4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 35,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 36,
+      "order": {
+        "move": 2,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 37,
+      "order": {
+        "move": 2,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 38,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 39,
+      "order": {
+        "move": 2,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 41,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 42,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 43,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 44,
+      "order": {
+        "move": 3,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 45,
+      "order": {
+        "move": 1,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 47,
+      "order": {
+        "move": 2,
+        "target": "B4"
+      }
+    },
+    {
+      "kind": "act",
+      "opportunity": 48,
+      "order": {
+        "move": 0,
+        "target": "B4"
+      }
+    }
+  ],
+  "shots": {
+    "142-phone-short-choice.png": 0,
+    "143-phone-short-action.png": 1,
+    "144-phone-short-choice.png": 1,
+    "145-phone-short-action.png": 2,
+    "146-phone-short-choice.png": 2,
+    "147-phone-short-action.png": 3,
+    "151-phone-short-choice.png": 3,
+    "152-phone-short-action.png": 4,
+    "155-phone-short-choice.png": 5,
+    "156-phone-short-action.png": 6,
+    "157-phone-short-choice.png": 6,
+    "158-phone-short-action.png": 7,
+    "159-phone-short-choice.png": 7,
+    "160-phone-short-action.png": 8,
+    "162-phone-short-choice.png": 8,
+    "163-phone-short-action.png": 9,
+    "165-phone-short-choice.png": 9,
+    "166-phone-short-action.png": 10,
+    "167-phone-short-choice.png": 10,
+    "168-phone-short-action.png": 11,
+    "169-phone-short-choice.png": 11,
+    "170-phone-short-action.png": 12,
+    "172-phone-short-choice.png": 12,
+    "173-phone-short-action.png": 13,
+    "177-phone-short-choice.png": 14,
+    "178-phone-short-action.png": 15,
+    "180-phone-short-choice.png": 15,
+    "181-phone-short-action.png": 16,
+    "182-phone-short-choice.png": 16,
+    "183-phone-short-action.png": 17,
+    "184-phone-short-choice.png": 17,
+    "185-phone-short-action.png": 18,
+    "187-phone-short-choice.png": 18,
+    "188-phone-short-action.png": 19,
+    "191-phone-short-choice.png": 20,
+    "192-phone-short-action.png": 21,
+    "193-phone-short-choice.png": 21,
+    "194-phone-short-action.png": 22,
+    "195-phone-short-choice.png": 22,
+    "196-phone-short-action.png": 23,
+    "197-phone-short-choice.png": 23,
+    "198-phone-short-action.png": 24,
+    "199-phone-short-choice.png": 24,
+    "200-phone-short-action.png": 25,
+    "201-phone-short-choice.png": 25,
+    "202-phone-short-action.png": 26,
+    "208-phone-short-choice.png": 27,
+    "209-phone-short-action.png": 28,
+    "210-phone-short-choice.png": 28,
+    "211-phone-short-action.png": 29,
+    "212-phone-short-choice.png": 29,
+    "213-phone-short-action.png": 30,
+    "214-phone-short-choice.png": 30,
+    "215-phone-short-action.png": 31,
+    "216-phone-short-choice.png": 31,
+    "217-phone-short-action.png": 32,
+    "218-phone-short-choice.png": 32,
+    "219-phone-short-action.png": 33,
+    "220-phone-short-choice.png": 33,
+    "221-phone-short-action.png": 34,
+    "222-phone-short-choice.png": 34,
+    "223-phone-short-action.png": 35,
+    "224-phone-short-choice.png": 35,
+    "225-phone-short-action.png": 36
+  }
+}

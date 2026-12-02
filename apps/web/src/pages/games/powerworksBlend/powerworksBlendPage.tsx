@@ -86,6 +86,8 @@ import {
   replyCauses,
   rollWords,
   squadOrder,
+  aimGroups,
+  movePrice,
   type ResultRow,
 } from "./view";
 import {
@@ -273,34 +275,45 @@ function Health({
     </span>
   );
 }
+// Branches with identical visible self results share one numbered row.
+function rowDisplayKey(row: ResultRow) {
+  const facts = rowFacts(row);
+  return JSON.stringify({ ...facts, hp: [...new Set(facts.hp)], reason: "" });
+}
 export function Result({
   row,
   u,
   highlight,
   aim,
   run,
+  sharedMoves,
 }: {
   row: ResultRow;
   u: Unit;
   highlight: number | null;
   aim: string | null;
   run: BlendRun;
+  sharedMoves?: number[];
 }) {
-  const facts = rowFacts(row, aim),
-    replies = replyCauses(row, aim),
+  const facts = rowFacts(row),
+    replies = replyCauses(row),
     disabled = !row.cells.some((c) => c.legal),
     mark = row.move < 0 ? "5" : row.move + 1;
   return (
     <div
       data-result={`${u.id}-${row.move}`}
-      aria-label={`Move ${mark}: ${facts.label}. ${facts.effects
-        .map(effectWords)
-        .join("; ")}${replies.length ? `. ${replies.join("; ")}` : ""}${
-        disabled ? `. ${facts.reason}` : ""
-      }`}
+      aria-label={`Move ${
+        sharedMoves
+          ? sharedMoves.map((i) => (i < 0 ? 5 : i + 1)).join(" and ")
+          : mark
+      }: ${facts.label}. ${facts.effects.map(effectWords).join("; ")}${
+        replies.length ? `. ${replies.join("; ")}` : ""
+      }${disabled ? `. ${facts.reason}` : ""}`}
       title={facts.reason}
       className={`relative flex min-w-0 items-center gap-0.5 border-t border-edge font-legend leading-none [&_svg]:size-3.5 ${
-        highlight === row.move
+        highlight !== null &&
+        (sharedMoves ?? [row.move]).includes(highlight) &&
+        (!aim || row.cells.some((c) => c.legal && c.target === aim))
           ? "bg-viable-tint outline outline-1 outline-ink"
           : ""
       }`}
@@ -311,60 +324,26 @@ export function Result({
           !!facts.payoff ||
           !!facts.zeroReason ||
           facts.label.length > 8 ||
+          replies.length > 0 ||
           facts.effects.length > 0
             ? "span 2"
             : undefined,
       }}
     >
-      <span className="flex w-4 shrink-0 justify-center border border-edge-strong font-data">
-        {mark}
+      <span
+        aria-label={`Moves ${(sharedMoves ?? [row.move])
+          .map((i) => (i < 0 ? 5 : i + 1))
+          .join(" and ")}`}
+        className={`flex shrink-0 justify-center border border-edge-strong font-data ${
+          sharedMoves && sharedMoves.length > 1 ? "px-0.5" : "w-4"
+        }`}
+      >
+        {sharedMoves
+          ? sharedMoves.map((i) => (i < 0 ? 5 : i + 1)).join(",")
+          : mark}
       </span>
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
         {disabled && <Ban aria-label={facts.reason} />}
-        {row.area && u.enemy && (
-          <span
-            className="inline-flex gap-0.5 font-legend"
-            aria-label="Aims that reach this recipient"
-          >
-            {[
-              ...new Set(
-                row.cells
-                  .filter(
-                    (c) =>
-                      c.legal &&
-                      (c.projection?.effects.some(
-                        (e) =>
-                          e.targetId === u.id &&
-                          e.effect.support !== "unsupported"
-                      ) ||
-                        c.projection?.branches.some((b) =>
-                          b.recipients.some(
-                            (r) =>
-                              r.id === u.id &&
-                              (r.loss ||
-                                r.gain ||
-                                r.added.length ||
-                                r.wardBefore !== r.wardAfter)
-                          )
-                        ))
-                  )
-                  .map((c) => letter(run, c.target))
-              ),
-            ].map((label) => (
-              <b
-                key={label}
-                data-aim-chip={label}
-                className={`border px-0.5 ${
-                  aim && letter(run, aim) === label
-                    ? "border-viable-hi bg-viable-tint"
-                    : "border-edge-strong"
-                }`}
-              >
-                {label}
-              </b>
-            ))}
-          </span>
-        )}
         {(facts.effects.length > 0 || facts.conditional) &&
           facts.hp.some((h) => h !== u.hp) && (
             <span className="absolute inset-x-5 bottom-0 flex">
@@ -390,7 +369,13 @@ export function Result({
               conditional={facts.conditional}
             />
           )}
-        <span className="whitespace-nowrap font-data">
+        <span
+          className={
+            facts.label.includes("aim ")
+              ? "font-legend"
+              : "whitespace-nowrap font-data"
+          }
+        >
           {facts.label === "Too many outcomes to show" ? (
             <>Preview limit</>
           ) : facts.label === "0" &&
@@ -398,14 +383,18 @@ export function Result({
             !facts.zeroReason ? (
             ""
           ) : replies.length ? (
-            ""
+            facts.label.includes("+") ? (
+              facts.label.replace(/−[\d.]+/g, "")
+            ) : (
+              ""
+            )
           ) : (
             facts.label
           )}
         </span>
         {replies.map((text) => (
           <span key={text} title={text} data-reply-cause>
-            {text.replace(/ \([^)]*\)$/, "")}
+            {text.replace(/ \([^)]*\)$/, "").replace("if aimed at", "on aim")}
           </span>
         ))}
         {facts.zeroReason && (
@@ -449,13 +438,19 @@ export function Result({
                 <Shield />
                 Half harm until next turn
               </>
+            ) : e.chance === 0 ? (
+              <>No {shortStatus(e.effect.status ?? e.effect.support)}</>
             ) : (
               <>
                 <StatusIcon status={e.effect.status} group={e.effect.group} />
                 <span>
                   {shortStatus(e.effect.status ?? e.effect.support)}
                 </span>{" "}
-                {e.chance === null ? "?" : `${Math.round(e.chance * 100)}%`}{" "}
+                {e.chance === null
+                  ? "?"
+                  : e.chance < 1
+                  ? `${Math.round(e.chance * 100)}%`
+                  : ""}{" "}
                 {e.duration ? `${e.duration}↻` : ""}
                 {e.timing === "later-conditional" ? "?" : ""}
               </>
@@ -554,6 +549,7 @@ export default function PowerworksBlendPage({
   const arrivalCues = useRef<SoundEvent[]>([]);
   const [inspect, setInspect] = useState(false),
     [handoff, setHandoff] = useState("");
+  const [lastCauses, setLastCauses] = useState<string[]>([]);
   const [lesson, setLesson] = useState<string | null>(null);
   const [contextEffect, setContextEffect] = useState<string | null>(null);
   const [speed, setSpeed] = useState<1 | 2>(() => {
@@ -721,6 +717,33 @@ export default function PowerworksBlendPage({
       seen: [...new Set([...s.seen, ...value.session.seen])],
     }));
     setHandoff(value.summary);
+    setLastCauses([
+      ...new Set(
+        value.frames.flatMap((frame) =>
+          frame.events.flatMap((f) => {
+            const e = f.event;
+            if (!e) return [];
+            const id = e.targetId ?? e.actorId;
+            const label = id ? letter(value.before, id) : "";
+            if (e.kind === "status" && e.status === "slowed")
+              return [`${label} delayed by Slow`];
+            if (
+              (e.kind === "displace" || e.kind === "broken") &&
+              id &&
+              allUnits(value.before).find((u) => u.id === id)?.charge != null &&
+              allUnits(value.session.run).find((u) => u.id === id)?.charge ==
+                null
+            )
+              return [
+                `${label} release canceled by ${shortAct(
+                  e.moveName ?? "interrupt"
+                )}`,
+              ];
+            return [];
+          })
+        )
+      ),
+    ]);
     setPlay(null);
     setBeat(0);
     setLanded(false);
@@ -774,6 +797,7 @@ export default function PowerworksBlendPage({
           .map((r) => `${r.name} +${displayHP(r.amount)}`)
           .join("; ")}. ${paced.summary}`;
       setHandoff("");
+      setLastCauses([]);
       setLesson(null);
       persist(result.session);
       if (paced.frames.length) {
@@ -818,6 +842,7 @@ export default function PowerworksBlendPage({
     else {
       setSelected(move);
       setHover(null);
+      setAim(null);
     }
   };
   const target = (id: string) => {
@@ -886,6 +911,7 @@ export default function PowerworksBlendPage({
     setPanel(null);
     setSession(freshSession(session.seed, nextPace));
     setBriefing(true);
+    setLastCauses([]);
     setSelected(null);
     setHover(null);
     setAim(null);
@@ -951,7 +977,7 @@ export default function PowerworksBlendPage({
         u.hp > 0 && (u.enemy || rows.some((r) => rowFacts(r).label !== "–"));
     const order = run.orders[u.id],
       move = order && order.move >= -1 ? moveAt(u, order.move) : null;
-    const phaseIntent = intentWords(run, u, incoming.data);
+    const phaseIntent = intentWords(run, u, incoming.data, compact);
     const intentRecipient = move?.effects
       .filter((e) => e.support !== "unsupported")
       .every((e) => e.recipient === "self")
@@ -968,7 +994,7 @@ export default function PowerworksBlendPage({
         (t) =>
           t.recipientId === u.id &&
           !rows.some((r) =>
-            rowFacts(r, aim).payoff.startsWith(letter(run, t.actorId) + " ")
+            rowFacts(r).payoff.startsWith(letter(run, t.actorId) + " ")
           ) &&
           t.outcomes.some((b) => {
             const r = b.recipients.find((r) => r.id === u.id)!;
@@ -988,38 +1014,29 @@ export default function PowerworksBlendPage({
         key={u.id}
         data-creature={u.id}
         data-active={isActor}
-        className={`relative flex min-w-0 flex-1 items-end ${"flex-col"} ${
+        className={`relative flex min-w-0 flex-1 flex-col items-end ${
           u.hp <= 0 ? "grayscale" : ""
         }`}
         style={{
           maxWidth: u.enemy ? (compact ? 380 : 340) : compact ? 320 : 270,
         }}
       >
-        <div
-          data-battle-figure={u.id}
-          className={`${
-            compact ? "absolute z-10 pointer-events-none" : ""
-          } shrink-0 transition-transform duration-3 motion-reduce:transition-none ${
-            isActor && play && !landed ? "translate-y-1 scale-110" : ""
-          }`}
-          style={{
-            height: compact ? 36 : u.enemy ? 100 : 90,
-            width: compact ? 40 : "100%",
-            bottom: compact ? (u.enemy ? -34 : undefined) : undefined,
-            top: compact && !u.enemy ? -34 : undefined,
-            left: compact
-              ? u.enemy
-                ? 0
-                : u.id === "B"
-                ? "calc(100% - 40px)"
-                : u.id === "Ve"
-                ? "65%"
-                : "25%"
-              : undefined,
-          }}
-        >
-          <Art u={u} />
-        </div>
+        {!compact && (
+          <div
+            data-battle-figure={u.id}
+            className={`${
+              compact ? "pointer-events-none" : ""
+            } shrink-0 transition-transform duration-3 motion-reduce:transition-none ${
+              isActor && play && !landed ? "translate-y-1 scale-110" : ""
+            }`}
+            style={{
+              height: compact ? 28 : u.enemy ? 100 : 90,
+              width: compact ? 28 : "100%",
+            }}
+          >
+            <Art u={u} />
+          </div>
+        )}
         <button
           type="button"
           data-plate={u.id}
@@ -1100,7 +1117,9 @@ export default function PowerworksBlendPage({
                 <Swords />
               )}
               {phaseIntent ? (
-                <span data-intent-phase={u.id}>{phaseIntent}</span>
+                <span data-intent-phase={u.id} className="min-w-0 flex-1">
+                  {phaseIntent}
+                </span>
               ) : (
                 <>
                   <span>{shortAct(move?.name ?? "Canceled release")}</span>
@@ -1128,7 +1147,19 @@ export default function PowerworksBlendPage({
               }
             >
               {rows
-                .filter((r) => u.enemy || rowFacts(r, aim).label !== "–")
+                .filter((r) => u.enemy || rowFacts(r).label !== "–")
+                .filter(
+                  (r, i, rs) =>
+                    u.enemy ||
+                    !rs
+                      .slice(0, i)
+                      .some(
+                        (other) =>
+                          rowDisplayKey(other) === rowDisplayKey(r) &&
+                          JSON.stringify(replyCauses(other)) ===
+                            JSON.stringify(replyCauses(r))
+                      )
+                )
                 .map((r) => (
                   <Result
                     key={r.move}
@@ -1137,12 +1168,28 @@ export default function PowerworksBlendPage({
                     highlight={highlight}
                     aim={aim}
                     run={run}
+                    sharedMoves={
+                      !u.enemy
+                        ? rows
+                            .filter(
+                              (other) =>
+                                rowDisplayKey(other) === rowDisplayKey(r) &&
+                                JSON.stringify(replyCauses(other)) ===
+                                  JSON.stringify(replyCauses(r))
+                            )
+                            .map((other) => other.move)
+                        : undefined
+                    }
                   />
                 ))}
             </div>
           )}
           {u.hp > 0 && u.conditions.length > 0 && (
-            <div className="flex flex-wrap items-center justify-center gap-x-1 leading-none [&_svg]:size-3.5">
+            <div
+              className={`flex flex-wrap items-center justify-center gap-x-1 leading-none [&_svg]:size-3.5 ${
+                compact ? "font-legend" : ""
+              }`}
+            >
               {u.conditions.map((c, i) => (
                 <span
                   key={i}
@@ -1153,8 +1200,17 @@ export default function PowerworksBlendPage({
                   onMouseEnter={() => setContextEffect(c.status)}
                   onMouseLeave={() => setContextEffect(null)}
                 >
-                  <StatusIcon status={c.status} group={c.group} />
-                  {conditionWords(c, u)}
+                  {(!compact || c.remaining !== Infinity) && (
+                    <StatusIcon status={c.status} group={c.group} />
+                  )}
+                  {compact
+                    ? conditionWords(c, u)
+                        .replace("permanent", "∞")
+                        .replace(" per turn", "/turn")
+                        .replace(" ∞", "∞")
+                        .replace(" −", "−")
+                        .replace(" +", "+")
+                    : conditionWords(c, u)}
                 </span>
               ))}
             </div>
@@ -1227,32 +1283,60 @@ export default function PowerworksBlendPage({
       a.slot.due - b.slot.due || Number(a.conditional) - Number(b.conditional)
   );
   const portraitSize = compact ? 32 : 56;
-  const extra = Math.max(
-    0,
-    size.width -
-      48 -
-      portraitSize -
-      12 -
-      (railEntries.length - 1) * (portraitSize + 6)
-  );
-  const horizon = Math.max(
-    1,
-    ...railEntries.map((x) => x.slot.due - shown.time)
-  );
-  const placedRail = railEntries.map((x, i) => ({
-    ...x,
-    slot: {
-      ...x.slot,
-      x:
-        48 +
-        i * (portraitSize + 6) +
-        (extra * (x.slot.due - shown.time)) / horizon,
-    },
-  }));
-  const rail = slowBranch
-    ? placedRail.filter((x) => !x.conditional).map((x) => x.slot)
-    : baseRail;
+  const railWidth = (slot: (typeof baseRail)[number]) =>
+    slot.intent && !slot.ghost ? (compact ? 104 : 128) : portraitSize;
+  const placeEntries = (input: typeof railEntries, time: number) => {
+    const entries = [...input];
+    // Keep complete committed labels; trim only distant repeat portraits if needed.
+    while (
+      entries.reduce((n, x) => n + railWidth(x.slot) + 6, 48) >
+      size.width - 12
+    ) {
+      const reverseIndex = [...entries]
+        .reverse()
+        .findIndex((x) => x.slot.ghost && !x.conditional);
+      const index = reverseIndex < 0 ? -1 : entries.length - 1 - reverseIndex;
+      if (index < 0) break;
+      entries.splice(index, 1);
+    }
+    const extra = Math.max(
+      0,
+      size.width -
+        48 -
+        12 -
+        entries.reduce((n, x) => n + railWidth(x.slot) + 6, 0)
+    );
+    const horizon = Math.max(1, ...entries.map((x) => x.slot.due - time));
+    return entries.map((x, i) => ({
+      ...x,
+      slot: {
+        ...x.slot,
+        x:
+          48 +
+          entries.slice(0, i).reduce((n, x) => n + railWidth(x.slot) + 6, 0) +
+          (extra * (x.slot.due - time)) / horizon,
+      },
+    }));
+  };
+  const placedRail = placeEntries(railEntries, shown.time);
+  const rail = placedRail.filter((x) => !x.conditional).map((x) => x.slot);
   const slowRail = placedRail.filter((x) => x.conditional).map((x) => x.slot);
+  const cancelTargets =
+    highlight !== null
+      ? shown.enemies.filter(
+          (u) =>
+            u.charge !== null &&
+            model.cells.some(
+              (c) =>
+                c.move === highlight &&
+                c.legal &&
+                (!aim || c.target === aim) &&
+                c.projection?.branches.some((b) =>
+                  b.recipients.some((r) => r.id === u.id && r.canceledRelease)
+                )
+            )
+        )
+      : [];
   const commitHint =
     run.phase !== "planning"
       ? phaseTitle
@@ -1267,12 +1351,12 @@ export default function PowerworksBlendPage({
       ? frameState(play.before, play.frames[beat - 1], play.session.run)
       : play.before
     : shown;
-  const priorRail = timeline(
-    priorShown,
-    size.width,
-    compact ? 32 : 56,
-    eventActorId
-  );
+  const priorRail = placeEntries(
+    timeline(priorShown, size.width, compact ? 32 : 56, eventActorId).map(
+      (slot) => ({ slot, conditional: false })
+    ),
+    priorShown.time
+  ).map((x) => x.slot);
   const causes =
     play && landed
       ? current?.events.flatMap((f) => {
@@ -1333,9 +1417,9 @@ export default function PowerworksBlendPage({
         gridTemplateColumns: "minmax(0,1fr)",
         gridTemplateRows: compact
           ? `44px 56px minmax(0,1fr) ${
-              !play && actor?.id === "H" && !actor.signatureSpent ? 94 : 84
+              play ? 84 : actor?.moves.some((m) => m.area) ? 104 : 96
             }px`
-          : "44px 104px minmax(0,1fr) 96px",
+          : "44px 104px minmax(0,1fr) 112px",
       }}
     >
       <SkipLink className="text-small focus:flex focus:min-h-10 focus:min-w-10 focus:items-center" />
@@ -1428,6 +1512,24 @@ export default function PowerworksBlendPage({
             NEXT {rail[1]?.unit.name}
             {rail[1]?.unit.enemy ? ` ${letter(shown, rail[1].id)}` : ""}
           </span>
+          {slowBranch && (
+            <span data-slow-label className="truncate">
+              {slowBranch.slowed.map((r) => letter(shown, r.id)).join("/")}{" "}
+              Slow, if it lands →
+            </span>
+          )}
+          {!play && actor && cancelTargets.length > 0 && (
+            <span data-cancel-cause className="truncate">
+              {cancelTargets.map((u) => letter(shown, u.id)).join("/")}:{" "}
+              {shortAct(moveAt(actor, highlight!).name)} cancels release, if it
+              lands
+            </span>
+          )}
+          {!play && lastCauses.length > 0 && (
+            <span data-last-rail-cause className="truncate">
+              {lastCauses.join("; ")}
+            </span>
+          )}
         </div>
         <span className="absolute inset-x-6 top-1/2 border-t border-edge-strong" />
         {rail
@@ -1499,6 +1601,21 @@ export default function PowerworksBlendPage({
                     )?.chance ?? 1,
                 }
               : undefined;
+          const cancelPreview =
+            !play &&
+            !slot.ghost &&
+            slot.unit.charge !== null &&
+            model.cells.some(
+              (c) =>
+                c.move === highlight &&
+                c.legal &&
+                (!aim || c.target === aim) &&
+                c.projection?.branches.some((b) =>
+                  b.recipients.some(
+                    (r) => r.id === slot.id && r.canceledRelease
+                  )
+                )
+            );
           return (
             <React.Fragment key={slot.key}>
               <div
@@ -1517,11 +1634,36 @@ export default function PowerworksBlendPage({
                 style={{
                   left: slot.x,
                   top: compact ? 14 : 20,
-                  width: compact ? 32 : 56,
-                  height: compact ? 32 : 56,
+                  width: railWidth(slot),
+                  height: slot.intent && compact ? 40 : portraitSize,
                 }}
               >
-                <Art u={slot.unit} />
+                <div style={{ width: portraitSize, height: portraitSize }}>
+                  <Art u={slot.unit} />
+                </div>
+                {slot.intent && !slot.ghost && (
+                  <span
+                    data-committed-act={slot.id}
+                    className="absolute right-0 top-0 bg-glass font-legend leading-none"
+                    style={{ left: portraitSize, minHeight: portraitSize }}
+                  >
+                    {order?.move === -2 || slot.unit.canceledRelease
+                      ? "Release interrupted"
+                      : shortAct(committed!.name)}
+                    {targetId &&
+                      order?.move !== -2 &&
+                      !slot.unit.canceledRelease && (
+                        <span className="block">
+                          →{" "}
+                          {letter(shown, targetId) ||
+                            ({ Vo: "Volt", Ve: "Vesper", H: "Hippo", B: "Bio" }[
+                              targetId
+                            ] ??
+                              targetId)}
+                        </span>
+                      )}
+                  </span>
+                )}
                 {slot.ghost && (
                   <b
                     data-repeat-badge
@@ -1548,8 +1690,21 @@ export default function PowerworksBlendPage({
                 )}
                 {slot.unit.canceledRelease && !slot.ghost && (
                   <span
-                    className="absolute inset-0 flex items-center justify-center bg-glass/80 font-data text-lead"
+                    className="absolute inset-y-0 left-0 flex items-center justify-center bg-glass/80 font-data text-lead"
+                    style={{ width: portraitSize }}
                     aria-label="Release canceled"
+                  >
+                    ×
+                  </span>
+                )}
+                {cancelPreview && (
+                  <span
+                    data-cancel-preview={slot.id}
+                    aria-label={`${shortAct(
+                      moveAt(actor!, highlight!).name
+                    )} would cancel this release if it lands`}
+                    className="absolute inset-y-0 left-0 z-20 flex items-center border-2 border-dashed border-ink bg-glass/80 font-data text-heading"
+                    style={{ width: portraitSize }}
                   >
                     ×
                   </span>
@@ -1559,47 +1714,26 @@ export default function PowerworksBlendPage({
                     {letter(shown, slot.id)}
                   </span>
                 )}
-                {slot.intent && !slot.ghost && (
-                  <span
-                    className="absolute flex items-center gap-0.5 whitespace-nowrap font-data [&_svg]:size-3.5"
-                    style={{ top: compact ? 32 : 56 }}
-                  >
-                    {order?.move === -2 ? (
-                      <Ban />
-                    ) : slot.charging ||
-                      (order &&
-                        order.move >= 0 &&
-                        moveAt(slot.unit, order.move).preparation ===
-                          "prolonged") ? (
-                      <Hourglass />
-                    ) : order &&
-                      order.move >= 0 &&
-                      moveAt(slot.unit, order.move).effects.some(
-                        (e) => e.support === "protect"
-                      ) ? (
-                      <Shield />
-                    ) : (
-                      <Swords />
-                    )}
-                    {targetId && (
-                      <span className="inline-block h-3 w-3">
-                        <Art
-                          u={allUnits(shown).find((u) => u.id === targetId)!}
-                        />
-                      </span>
-                    )}
-                  </span>
-                )}
               </div>
               {ghost && !slot.ghost && (
                 <>
                   <span
                     data-slow-connector={slot.id}
-                    className="absolute border-b border-ink"
+                    className="absolute z-20 border-b-4 border-double border-ink"
                     style={{
                       left: Math.min(slot.x, ghost.x) + (compact ? 16 : 28),
                       width: Math.max(8, Math.abs(ghost.x - slot.x)),
-                      top: compact ? 54 : 90,
+                      top: compact ? 52 : 90,
+                    }}
+                  />
+                  <span
+                    data-slow-old-position={slot.id}
+                    className="absolute z-20 border-2 border-dashed border-ink pointer-events-none"
+                    style={{
+                      left: slot.x,
+                      top: compact ? 14 : 20,
+                      width: portraitSize,
+                      height: portraitSize,
                     }}
                   />
                   <span
@@ -1670,13 +1804,37 @@ export default function PowerworksBlendPage({
         aria-label="Facility battle"
         inert={!!panel || briefing ? true : undefined}
         style={{
-          gridTemplateRows: compact ? "max-content minmax(0,1fr)" : "56% 44%",
+          gridTemplateRows: "max-content minmax(max-content,1fr)",
+          gridTemplateColumns: compact ? "72px minmax(0,1fr)" : undefined,
           zoom: compact ? 0.9 : 1,
           backgroundImage: `url('/assets/powerworks/facility-angle-${
             shown.room + 1
           }.webp')`,
         }}
       >
+        {compact && (
+          <aside
+            data-lane="figures"
+            aria-label="Creature figures"
+            className="row-span-2 grid grid-cols-2 content-center min-h-0 pointer-events-none"
+          >
+            {[...shown.enemies, ...squadOrder(shown)].map((u) => (
+              <div
+                key={u.id}
+                data-battle-figure={u.id}
+                className={`relative shrink-0 ${u.hp <= 0 ? "grayscale" : ""}`}
+                style={{ width: 36, height: 36 }}
+              >
+                <Art u={u} />
+                {u.enemy && (
+                  <span className="absolute bottom-0 left-0 bg-glass font-legend leading-none">
+                    {letter(shown, u.id)}
+                  </span>
+                )}
+              </div>
+            ))}
+          </aside>
+        )}
         <div
           data-lane="enemies"
           className="flex min-h-0 items-start justify-center gap-2"
@@ -1780,105 +1938,178 @@ export default function PowerworksBlendPage({
                 const cells = model.cells.filter((c) => c.move === i),
                   legal = cells.some((c) => c.legal);
                 return (
-                  <button
+                  <div
                     key={m.key}
-                    data-move={i}
-                    disabled={blocked || !legal}
-                    onClick={() => choose(i)}
-                    onMouseEnter={() => setHover(i)}
-                    onMouseLeave={() => setHover(null)}
-                    onFocus={() => setHover(i)}
-                    onBlur={() => setHover(null)}
-                    aria-pressed={selected === i}
-                    title={
-                      !legal ? cells.find((c) => c.reason)?.reason : undefined
-                    }
-                    aria-label={`${i < 0 ? 5 : i + 1}. ${m.name}${
-                      !legal
-                        ? ". " +
-                          (cells.find((c) => c.reason)?.reason ?? "Unavailable")
-                        : ""
-                    }`}
-                    className={`min-h-10 min-w-10 flex-1 border bg-glass px-1 text-left focus-visible:outline-2 focus-visible:outline-viable-hi ${
-                      highlight === i
-                        ? "border-viable-hi outline outline-1 outline-ink"
-                        : "border-edge-strong"
-                    } ${!legal ? "border-dashed opacity-60" : ""}`}
+                    className="flex min-w-0 flex-1 flex-col border border-edge-strong bg-glass"
                   >
-                    <strong
-                      className={`block font-legend ${
-                        compact ? "leading-none" : "leading-tight"
-                      } ${!legal ? "line-through" : ""}`}
-                    >
-                      {i < 0 ? 5 : i + 1} · {m.name.split(" (")[0]}
-                    </strong>
-                    <span data-key-consequence className="block leading-tight">
-                      {!legal
-                        ? actor.charge !== null
-                          ? `Release key ${actor.chargeMove + 1}`
-                          : m.signature && actor.signatureSpent
-                          ? "Spent"
-                          : actor.cooldowns[i] > 0
-                          ? `Resting ${actor.cooldowns[i]}↻`
-                          : actor.bound && m.approach === "closing"
-                          ? shortStatus(
-                              actor.conditions.find(
-                                (c) => c.group === "binding"
-                              )?.status ?? "restrained"
-                            )
-                          : "No legal aim"
-                        : m.effects.some((e) => e.support === "remove")
-                        ? "Harm + cooling"
-                        : i === -1
-                        ? "Self recoil 2"
-                        : m.effects.some(
-                            (e) =>
-                              e.support === "harm" || e.support === "displace"
-                          )
-                        ? "Reveals concealment"
-                        : m.effects.some((e) => e.support === "protect")
-                        ? "Half harm until next turn"
-                        : "Keeps concealment"}
-                    </span>
-                    <span
-                      className={`block text-ink-2 ${
-                        compact ? "leading-none" : "leading-tight"
+                    <button
+                      key={m.key}
+                      data-move={i}
+                      disabled={blocked || !legal}
+                      onClick={() => choose(i)}
+                      onMouseEnter={() => setHover(i)}
+                      onMouseLeave={() => setHover(null)}
+                      onFocus={() => setHover(i)}
+                      onBlur={() => setHover(null)}
+                      aria-pressed={selected === i}
+                      aria-describedby={`blend-price-${i}`}
+                      title={
+                        !legal ? cells.find((c) => c.reason)?.reason : undefined
+                      }
+                      aria-label={`${i < 0 ? 5 : i + 1}. ${m.name}${
+                        !legal
+                          ? ". " +
+                            (cells.find((c) => c.reason)?.reason ??
+                              "Unavailable")
+                          : ""
                       }`}
+                      className={`flex min-h-10 min-w-10 flex-1 shrink-0 flex-col justify-center border bg-glass px-1 pt-0.5 pb-0 text-left focus-visible:outline-2 focus-visible:outline-viable-hi ${
+                        highlight === i
+                          ? "border-viable-hi outline outline-1 outline-ink"
+                          : "border-edge-strong"
+                      } ${!legal ? "border-dashed opacity-60" : ""}`}
                     >
-                      {m.fallback
-                        ? "Neutral"
-                        : m.element
-                        ? m.element[0].toUpperCase() + m.element.slice(1)
-                        : actor.element[0].toUpperCase() +
-                          actor.element.slice(1)}
-                      {" · "}
-                      {m.signature ? "once per sector" : "reusable"}
-                      {m.preparation === "prolonged" ? " · charges" : ""}
-                    </span>
-                    {i === -1 && (
-                      <span data-fallback-note className="block leading-tight">
-                        Spent: fallback
+                      <strong
+                        className={`block font-legend ${
+                          compact ? "leading-none" : "leading-tight"
+                        } ${!legal ? "line-through" : ""}`}
+                      >
+                        {i < 0 ? 5 : i + 1} · {m.name.split(" (")[0]}
+                        {m.preparation === "prolonged" && (
+                          <span className="text-ink-2">
+                            {" "}
+                            · {m.element ?? actor.element}
+                          </span>
+                        )}
+                      </strong>
+                      <span
+                        data-key-consequence
+                        className="block leading-tight"
+                      >
+                        {!legal
+                          ? actor.charge !== null
+                            ? `Release key ${actor.chargeMove + 1}`
+                            : m.signature && actor.signatureSpent
+                            ? "Spent"
+                            : actor.cooldowns[i] > 0
+                            ? `Resting ${actor.cooldowns[i]}↻`
+                            : actor.bound && m.approach === "closing"
+                            ? shortStatus(
+                                actor.conditions.find(
+                                  (c) => c.group === "binding"
+                                )?.status ?? "restrained"
+                              )
+                            : "No legal aim"
+                          : m.effects.some((e) => e.support === "protect")
+                          ? "Half harm until next turn"
+                          : ""}
                       </span>
-                    )}
-                    {m.signature &&
-                      !actor.signatureSpent &&
-                      !actor.bound &&
-                      actor.moves.every(
-                        (other) =>
-                          other === m ||
-                          !other.effects.some(
-                            (e) =>
-                              e.support === "harm" || e.support === "displace"
-                          )
-                      ) && (
+                      {!m.area && m.preparation !== "prolonged" && (
                         <span
-                          data-fallback-intro
-                          className="block leading-tight"
+                          className={`block text-ink-2 ${
+                            compact ? "leading-none" : "leading-tight"
+                          }`}
                         >
-                          After use: recoil fallback
+                          {m.fallback
+                            ? "Neutral"
+                            : m.element
+                            ? m.element[0].toUpperCase() + m.element.slice(1)
+                            : actor.element[0].toUpperCase() +
+                              actor.element.slice(1)}
+                          {" · "}
+                          {m.signature ? "once per sector" : "reusable"}
                         </span>
                       )}
-                  </button>
+                      <span
+                        data-move-price
+                        id={`blend-price-${i}`}
+                        className="block font-legend leading-none"
+                      >
+                        {movePrice(
+                          m,
+                          actor.charge !== null && actor.chargeMove === i
+                        ).map((text) => (
+                          <span key={text} className="block">
+                            {text}
+                          </span>
+                        ))}
+                      </span>
+                      {i === -1 && (
+                        <span
+                          data-fallback-note
+                          className="block leading-tight"
+                        >
+                          Spent: fallback
+                        </span>
+                      )}
+                      {m.signature &&
+                        !actor.signatureSpent &&
+                        !actor.bound &&
+                        actor.moves.every(
+                          (other) =>
+                            other === m ||
+                            !other.effects.some(
+                              (e) =>
+                                e.support === "harm" || e.support === "displace"
+                            )
+                        ) && (
+                          <span
+                            data-fallback-intro
+                            className="block leading-tight"
+                          >
+                            After use: recoil fallback
+                          </span>
+                        )}
+                    </button>
+                    {m.area && (
+                      <div
+                        className="flex gap-x-1 px-1 font-legend leading-none"
+                        aria-label={`${m.name} aim groups`}
+                      >
+                        {aimGroups(run, cells).map((group) => (
+                          <button
+                            key={group.target}
+                            type="button"
+                            data-aim-chip={group.label}
+                            aria-label={`Aim ${
+                              group.label
+                            }: reaches ${group.recipients
+                              .map((id) => letter(run, id))
+                              .join(" and ")}`}
+                            aria-pressed={
+                              selected === i && aim === group.target
+                            }
+                            onClick={() => {
+                              setSelected(i);
+                              setAim(group.target);
+                            }}
+                            onMouseEnter={() => {
+                              setHover(i);
+                              setAim(group.target);
+                            }}
+                            onMouseLeave={() => {
+                              setHover(null);
+                              if (selected !== i) setAim(null);
+                            }}
+                            onFocus={() => {
+                              setHover(i);
+                              setAim(group.target);
+                            }}
+                            className={`min-h-11 min-w-11 border px-0.5 focus-visible:outline-2 focus-visible:outline-viable-hi ${
+                              selected === i && aim === group.target
+                                ? "border-viable-hi bg-viable-tint"
+                                : "border-edge-strong"
+                            }`}
+                          >
+                            {group.label} →{" "}
+                            {group.recipients
+                              .map((id) => letter(run, id))
+                              .join("+")}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
               {!compact && (
@@ -1940,7 +2171,9 @@ export default function PowerworksBlendPage({
             color: "var(--color-ink)",
             gridTemplateRows: "auto minmax(0,1fr)",
           }}
-          className="max-h-[calc(100dvh-1rem)] gap-2 overflow-hidden p-4 text-small [&_button]:min-h-10 [&_button]:min-w-10 [&_button]:text-small"
+          className={`max-h-[calc(100dvh-1rem)] gap-2 overflow-hidden p-4 text-small [&_button]:min-h-10 [&_button]:min-w-10 [&_button]:text-small ${
+            panel === "Guide" && compact ? "sm:max-w-3xl" : ""
+          }`}
         >
           <RetainedDialog open={dialogOpen}>
             <div>
@@ -1975,8 +2208,8 @@ export default function PowerworksBlendPage({
               {panel === "Guide" ? (
                 <>
                   <p>
-                    Key = preview; target = commit. One target: press the key
-                    twice. P passes. Space skips.
+                    Key previews; target commits. One target: press the key
+                    twice. P passes; Space skips.
                   </p>
                   <div
                     className="flex flex-wrap gap-x-3 gap-y-1"
@@ -2011,14 +2244,17 @@ export default function PowerworksBlendPage({
                     </span>
                   </div>
                   <p>
-                    Grouped aim chips name aims reaching this recipient. Dash =
-                    no change; 0 = matchup or immunity. Crossed keys are
-                    unavailable. Threats appear once.
+                    Aim chips show whole groups. Dash = no change; 0 = matchup
+                    or immunity. Crossed keys are unavailable.
+                  </p>
+                  <p data-aim-example>
+                    <b className="border border-ink px-1">Aim B → A+B+C</b> hits
+                    A, B and C together. <b>aim A: +2; aim B: 0</b> means
+                    healing depends on your aim, without a random roll.
                   </p>
                   <p>
-                    ↻ = the recipient's turns; ∞ = permanent. Release damage
-                    assumes no interruption. Inspect pauses for one beat at a
-                    time.
+                    ↻ = own turns; ∞ = permanent. Release assumes no
+                    interruption. Inspect pauses each beat.
                   </p>
                   <details className="group border border-edge-strong bg-glass px-2">
                     <summary className="flex min-h-10 cursor-pointer items-center justify-between gap-2 font-legend">

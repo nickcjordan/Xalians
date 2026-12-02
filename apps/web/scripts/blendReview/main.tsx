@@ -14,6 +14,7 @@ import { greedyBlendPolicy } from "../../../../packages/rules/src/dungeon/blend"
 import criticReplay from "./critic2-replay.json";
 import criticMobileReplay from "./critic2-mobile-replay.json";
 import criticSupplementReplay from "./critic2-supplement-replay.json";
+import { critic3Session, type Critic3Case } from "./critic3";
 const params = new URLSearchParams(location.search),
   mode = params.get("state") ?? "critic";
 let session = freshSession(Number(params.get("seed") ?? 1));
@@ -111,6 +112,7 @@ if (
   }
 }
 if (mode !== "lesson") session.seen = Object.keys(effectIntro);
+if (mode === "critic3") session = critic3Session(params.get("case") as Critic3Case);
 createRoot(document.getElementById("root")!).render(
   <MemoryRouter>
     <PowerworksBlendPage
