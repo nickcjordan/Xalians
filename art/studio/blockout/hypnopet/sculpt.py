@@ -781,6 +781,16 @@ def muzzlefit(spec):
 REPAIRS['muzzlefit'] = muzzlefit
 
 
+def profilefit(spec):
+    """Fit2: profile refinements on the retained sculpt-224 muzzle."""
+    from recon.muzzle_profile import apply
+    config = Path(__file__).with_name('warps')/'fit2-selected.json'
+    return apply(spec, json.loads(config.read_text()))
+
+
+REPAIRS['profilefit'] = profilefit
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:

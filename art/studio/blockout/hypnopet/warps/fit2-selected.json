@@ -1,0 +1,68 @@
+{
+  "build": 236,
+  "nose": {
+    "center": [
+      0,
+      -0.277,
+      0.3995
+    ],
+    "radii": [
+      0.0155,
+      0.011,
+      0.0075
+    ],
+    "taper": 0.4,
+    "blend": 0.002,
+    "nostrilDrop": 0.002,
+    "nostrilInset": 0.0002,
+    "nostrilRadii": [
+      0.0022,
+      0.0026,
+      0.0015
+    ]
+  },
+  "nosePart": [
+    {
+      "part": "nose",
+      "kind": "grid",
+      "op": "add-after",
+      "blend": 0.002,
+      "params": {
+        "file": "art\\studio\\blockout\\hypnopet\\warps\\fit2-nose-236.npz",
+        "sha256": "534da5ce5a0ef7e0026b8323e443af3115ec177e8d83d1b1ad0c54ba5506d40d",
+        "clip": {
+          "center": [
+            0.0,
+            -0.277,
+            0.3995
+          ],
+          "radii": [
+            0.06,
+            0.06,
+            0.05
+          ],
+          "blend": 0.0
+        }
+      }
+    },
+    {
+      "part": "nose",
+      "kind": "mass",
+      "op": "carve-after",
+      "mirror": "x",
+      "blend": 0.0006,
+      "params": {
+        "center": [
+          0.00806,
+          -0.2852433997431888,
+          0.3975
+        ],
+        "radii": [
+          0.0022,
+          0.0026,
+          0.0015
+        ]
+      }
+    }
+  ]
+}
