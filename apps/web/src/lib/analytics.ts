@@ -10,10 +10,11 @@ const games = oneOf('reclamation', 'expedition', 'duel');
 const arcade = oneOf('artillery', 'patience', 'sweep', 'relay', 'match');
 const result = oneOf('victory', 'defeat', 'retreat', 'draw', 'completed', 'abandoned');
 let storyEraKeys: Set<string> | undefined;
+const pace = (value: unknown) => value === undefined || oneOf('standard', 'challenge', 'quick')(value);
 const schemas: Record<string, Record<string, (value: unknown) => boolean>> = {
-  powerworks_run_started: { mode: oneOf('turn', 'classic', 'blend') },
+  powerworks_run_started: { mode: oneOf('turn', 'classic', 'blend'), pace },
   powerworks_encounter_finished: { index: count, result },
-  powerworks_run_finished: { result: oneOf('victory', 'defeat', 'retreat'), encounters_cleared: count, minutes: count },
+  powerworks_run_finished: { result: oneOf('victory', 'defeat', 'retreat'), encounters_cleared: count, minutes: count, pace },
   arcade_game_started: { game_id: arcade },
   arcade_game_finished: { game_id: arcade, won: oneOf(true, false) },
   game_started: { game: games },
@@ -49,7 +50,7 @@ export function safeProperties(event: string, props: Props = {}): Props | null {
   const safe: Props = {};
   for (const [key, validate] of Object.entries(schema)) {
     if (!validate(props[key])) return null;
-    safe[key] = props[key];
+    if (props[key] !== undefined) safe[key] = props[key];
   }
   return safe;
 }

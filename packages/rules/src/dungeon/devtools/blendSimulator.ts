@@ -14,6 +14,7 @@ import {
   greedyBlendPolicy,
   seatBlendEncounter,
   type BlendRun,
+  type BlendConfig,
 } from "../blend.ts";
 import { projectBlendAct, projectBlendPass } from "../blend-preview.ts";
 import {
@@ -385,9 +386,10 @@ export function simulateRun(
   seed: number,
   policy: Policy,
   variant: Variant = "baseline",
-  diagnostics = true
+  diagnostics = true,
+  config: BlendConfig = {}
 ): RunMeasurement {
-  let s = createExperimentRun(seed, variant),
+  let s = variant === "baseline" ? createBlendRun(seed, config) : createExperimentRun(seed, variant),
     clock = 0;
   const draw = randomSource(seed ^ 0xa5a5f00d);
   const r: RunMeasurement = {

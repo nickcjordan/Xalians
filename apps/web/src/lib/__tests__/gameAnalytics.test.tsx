@@ -14,9 +14,9 @@ it.each(['turn', 'classic', 'blend'] as const)('records %s run, encounters and t
   a.transition({ room: 0, phase: mode === 'turn' ? 'turn' : 'planning' }, { room: 0, phase: 'camp' });
   a.transition({ room: 0, phase: 'camp' }, { room: 0, phase: 'retreated' });
   a.transition({ room: 0, phase: 'retreated' }, { room: 0, phase: 'retreated' });
-  expect(track).toHaveBeenNthCalledWith(1, 'powerworks_run_started', { mode });
+  expect(track).toHaveBeenNthCalledWith(1, 'powerworks_run_started', { mode, ...(mode === 'blend' ? { pace: 'standard' } : {}) });
   expect(track).toHaveBeenNthCalledWith(2, 'powerworks_encounter_finished', { index: 1, result: 'victory' });
-  expect(track).toHaveBeenNthCalledWith(3, 'powerworks_run_finished', { result: 'retreat', encounters_cleared: 1, minutes: 2 });
+  expect(track).toHaveBeenNthCalledWith(3, 'powerworks_run_finished', { result: 'retreat', encounters_cleared: 1, minutes: 2, ...(mode === 'blend' ? { pace: 'standard' } : {}) });
   expect(track).toHaveBeenCalledTimes(3);
   vi.restoreAllMocks();
 });
@@ -44,4 +44,11 @@ it('counts an encounter lost to opening enemy turns during advance without overc
   powerworksAnalytics('turn').transition({ room: 0, phase: 'camp' }, { room: 1, phase: 'lost' });
   expect(track).toHaveBeenCalledWith('powerworks_encounter_finished', { index: 2, result: 'defeat' });
   expect(track).toHaveBeenCalledWith('powerworks_run_finished', expect.objectContaining({ result: 'defeat', encounters_cleared: 1 }));
+});
+
+it.each(['standard', 'challenge', 'quick'] as const)('records actual %s pace at start and saved-run finish', pace => {
+  powerworksAnalytics('blend').begin(pace);
+  expect(track).toHaveBeenCalledWith('powerworks_run_started', { mode: 'blend', pace });
+  powerworksAnalytics('blend').transition({ room: 0, phase: 'planning', pace }, { room: 0, phase: 'lost', pace });
+  expect(track).toHaveBeenCalledWith('powerworks_run_finished', expect.objectContaining({ result: 'defeat', pace }));
 });

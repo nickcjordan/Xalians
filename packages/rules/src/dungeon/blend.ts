@@ -6,6 +6,8 @@ import {
   type ActOptions, type ActWindow, type BattleEvent, type Frame,
   type Move, type Order, type Run, type Unit, type EffectObservation,
 } from "./index.ts";
+import { advanceBlendBattle, isBlendPace, type BlendConfig } from "./blend-pace.ts";
+export { BLEND_PACES, BLEND_PACE_SETTINGS, isBlendPace, advanceBlendBattle, type BlendPace, type BlendConfig } from "./blend-pace.ts";
 import { readEffect } from "./reading.ts";
 import { generateXalian, getSpeciesTemplates } from "../generator/canonicalCreatureRelease.ts";
 import { ENCOUNTER_XP, FINAL_ENCOUNTER_XP, TARGET_SIZE_WEIGHT } from "./levers.ts";
@@ -30,7 +32,7 @@ export type BlendStats = {
   charges: { started: number; released: number; broken: number };
   redirects: number; stalledWindows: number;
 };
-export type BlendRun = Run & {
+export type BlendRun = Run & BlendConfig & {
   mode: "blend"; time: number; slots: BlendSlot[]; preparing: Preparation[];
   active: BlendOpportunity | null; nextOpportunity: number;
   tieOrder: string[]; tieCursor: number;
@@ -132,8 +134,11 @@ export function seatBlendEncounter(battle: Run): BlendRun {
   for (const u of s.enemies) plan(s, u);
   return s;
 }
-export function createBlendRun(seed = 1): BlendRun {
-  const battle = createRun(seed);
+export function createBlendRun(seed = 1, config: BlendConfig = {}): BlendRun {
+  if (config.pace !== undefined && !isBlendPace(config.pace)) throw new Error("Invalid blend pace.");
+  const battle: Run & BlendConfig = createRun(seed);
+  // Omit the default field to preserve existing Standard fingerprints.
+  if (config.pace && config.pace !== "standard") battle.pace = config.pace;
   const templates = getSpeciesTemplates();
   const ids = unitIds(BLEND_SQUAD.map(([species]) => species));
   battle.team = BLEND_SQUAD.map(([species, ordinal], i) => {
@@ -143,7 +148,7 @@ export function createBlendRun(seed = 1): BlendRun {
   });
   // Classic entry shuffles each row once; regenerate entry with the pinned team.
   battle.phase = "camp"; battle.room = -1; battle.rng = seed >>> 0;
-  return advanceBlend(seatBlendEncounter(command(battle, { kind: "advance" }))).state;
+  return advanceBlend(seatBlendEncounter(advanceBlendBattle(battle, true))).state;
 }
 type ProjectionControl = {
   choose?: ActOptions["choose"];
@@ -467,7 +472,7 @@ export function blendCommand(previous: BlendRun, action: BlendCommand, observeRo
     return commandResult(s, frames);
   }
   if (s.phase !== "camp") throw new Error("Blend camp action outside camp.");
-  const battle = command(s, action.kind === "continue" ? { kind: "advance" } : action as { kind: "revive"; id: string } | { kind: "retreat" });
+  const battle = action.kind === "continue" ? advanceBlendBattle(s) : command(s, action as { kind: "revive"; id: string } | { kind: "retreat" });
   if (action.kind !== "continue") return commandResult(Object.assign(s, battle), frames);
   const next = seatBlendEncounter(battle);
   next.stats = s.stats;
