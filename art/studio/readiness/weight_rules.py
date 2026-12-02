@@ -3,6 +3,100 @@ import numpy as np
 import heapq
 
 
+def root_blend_weights(points, weights, names, fields, transferred=False):
+    """Replace a root's heat-weight boundary with a broad continuous skin blend.
+
+    Each field partitions only its declared chain and parent weight. Other anatomy
+    keeps its weights, and a smooth activation region protects distal joints.
+    Reversed ranges make a descending smoothstep without a separate cutoff rule.
+    Transferred weights already contain the field, so require a fresh solve instead
+    of accumulating another blend in its partial activation region.
+    """
+    if fields and transferred:
+        raise ValueError('Root weight fields require fresh weights, not --weights-from')
+    def envelope(ramps):
+        value = np.ones(len(points))
+        for ramp in ramps:
+            coordinate = points[:, ramp['axis']]*ramp.get('scale', 1)
+            if ramp.get('absolute'):
+                coordinate = np.abs(coordinate)
+            lo, hi = ramp['range']
+            t = np.clip((coordinate-lo)/(hi-lo), 0, 1)
+            value *= t*t*(3-2*t)
+        return value
+
+    out = weights.copy()
+    for field in fields:
+        cols = [names.index(name) for name in field['chain']]
+        parent = names.index(field['parent'])
+        root = names.index(field['root']) if field.get('root') else None
+        alpha = envelope(field['blend'])
+        share = envelope(field['field']) if root is not None else np.zeros(len(points))
+        chain_mass = out[:, cols].sum(1)
+        mass = chain_mass+out[:, parent]
+        if field.get('preserveChain'):
+            # A root taper may release skin to its parent without recruiting new
+            # skin or changing the distal joints' existing relative influences.
+            share = np.minimum(share, chain_mass/np.maximum(mass, 1e-12))
+            ratio = mass*share/np.maximum(chain_mass, 1e-12)
+            out[:, cols] *= (1-alpha+alpha*ratio)[:, None]
+        else:
+            out[:, cols] *= 1-alpha[:, None]
+            if root is not None:
+                out[:, root] += alpha*mass*share
+        out[:, parent] = (1-alpha)*out[:, parent]+alpha*mass*(1-share)
+    return out
+
+
+def smooth_region_weights(points, weights, names, edges, regions):
+    """Diffuse root weights over surface edges, with fixed weights outside each box.
+
+    Only the declared chain and parent partition changes. The box has a smooth
+    border, and its outer rows supply fixed boundary values for the diffusion.
+    """
+    out = weights.copy()
+    for region in regions:
+        lower, upper = np.asarray(region['box'], float).T
+        inside = ((points >= lower) & (points <= upper)).all(1)
+        rows = np.flatnonzero(inside)
+        if not len(rows):
+            continue
+        selected = edges[inside[edges].any(1)]
+        local_rows = np.unique(np.concatenate([rows, selected.ravel()]))
+        index = np.full(len(points), -1, int)
+        index[local_rows] = np.arange(len(local_rows))
+        e = index[selected]
+        active = inside[local_rows]
+        degree = np.bincount(e.ravel(), minlength=len(local_rows))
+        active &= degree > 0
+        degree = np.maximum(degree, 1)
+        cols = [names.index(name) for name in region['chain']]
+        parent = names.index(region['parent'])
+        mass = out[local_rows][:, cols].sum(1)+out[local_rows, parent]
+        value = out[local_rows][:, cols]/np.maximum(mass[:, None], 1e-12)
+        before = value.copy()
+        for _ in range(region['iterations']):
+            for col in range(len(cols)):
+                v = value[:, col]
+                total = (np.bincount(e[:, 0], weights=v[e[:, 1]], minlength=len(v))
+                         +np.bincount(e[:, 1], weights=v[e[:, 0]], minlength=len(v)))
+                value[active, col] = .5*v[active]+.5*total[active]/degree[active]
+        side = region.get('sideFade')
+        if side:
+            for col, name in enumerate(region['chain']):
+                sign = side['signs'].get(name)
+                if sign is not None:
+                    t = np.clip(sign*points[local_rows, 0]/side['width'], 0, 1)
+                    value[:, col] *= t*t*(3-2*t)
+        distance = np.minimum(points[local_rows]-lower, upper-points[local_rows]).min(1)
+        t = np.clip(distance/region['fade'], 0, 1)
+        blend = t*t*(3-2*t)
+        value = before+(value-before)*blend[:, None]
+        out[np.ix_(local_rows, cols)] = mass[:, None]*value
+        out[local_rows, parent] = mass*(1-value.sum(1))
+    return out
+
+
 def attachment_fade(points, edges, mask, width=0.006):
     """Distance along a labeled surface from its attachment to the surrounding skin."""
     edge_mask = mask[edges]

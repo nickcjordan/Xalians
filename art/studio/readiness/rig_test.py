@@ -49,7 +49,8 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from weight_rules import part_chain_weights, planted_surface, ownership_summary, contact_masks
+from weight_rules import (part_chain_weights, planted_surface, ownership_summary, contact_masks,
+                          root_blend_weights, smooth_region_weights)
 
 FRAME = {'center': (0.0, 0.0, 0.33), 'scale': 0.8}
 VIEWS = {'side': (1, 0, 0), 'threequarter': (0.75, -0.66, 0.2), 'front': (0, -1, 0.12)}
@@ -591,6 +592,8 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'renders').mkdir(exist_ok=True)
     spec = json.loads(a.skeleton.read_text())
+    if a.weights_from and (spec.get('rootWeightFields') or spec.get('surfaceWeightSmoothing')):
+        raise ValueError('Root weight fields require fresh weights, not --weights-from')
     bpy.ops.wm.open_mainfile(filepath=str(a.build/'blockout.blend'))
     skin = bpy.data.objects['skin']
     dense_bvh = BVHTree.FromObject(skin, bpy.context.evaluated_depsgraph_get())
@@ -669,6 +672,24 @@ def main():
         for b in bones:
             rig.data.bones[b['name']].use_deform = True
         wmode += ', authored part chain weights from exact build labels'
+    if spec.get('rootWeightFields') or spec.get('surfaceWeightSmoothing'):
+        names = [b['name'] for b in bones]
+        before = weight_matrix(body, names)
+        points = mesh_arrays(body.data)
+        W = root_blend_weights(points, before, names, spec.get('rootWeightFields', []))
+        if spec.get('surfaceWeightSmoothing'):
+            edges = np.empty(len(body.data.edges)*2, np.int64)
+            body.data.edges.foreach_get('vertices', edges)
+            W = smooth_region_weights(points, W, names, edges.reshape(-1, 2), spec['surfaceWeightSmoothing'])
+        for i, name in enumerate(names):
+            if np.max(np.abs(W[:, i]-before[:, i])) < 1e-7:
+                continue
+            group = body.vertex_groups.get(name) or body.vertex_groups.new(name=name)
+            group.remove(list(range(len(W))))
+            levels = np.round(W[:, i]*10000).astype(int)
+            for level in np.unique(levels[levels > 0]):
+                group.add(np.flatnonzero(levels == level).tolist(), float(level/10000), 'REPLACE')
+        wmode += ', continuous root weight fields'
     for modifier in body.modifiers:
         if modifier.type == 'ARMATURE':
             modifier.use_deform_preserve_volume = spec.get('skinning') == 'dual-quaternion'
@@ -797,6 +818,10 @@ def main():
     m = {'label': a.label, 'build': str(a.build), 'skeleton': str(a.skeleton), 'skeletonSha256': skeleton_hash, 'toolSha256': tool_hashes, 'retopo': method, 'skinning': spec.get('skinning', 'linear'),
          'vertices': len(body.data.vertices), 'faces': len(polys), 'weights': wmode, 'unweightedVertices': unweighted, 'weightOwnership': ownership,
          'restIntersectingPairs': len(rest_pairs), 'sourceIntersectingPairs': source_pairs, 'jointSnapMeters': snapped,
+         'restIntersectionDetails': [{'faces': list(pair),
+             'bounds': [rest_v[np.unique(np.concatenate([polys[i] for i in pair]))].min(0).tolist(),
+                        rest_v[np.unique(np.concatenate([polys[i] for i in pair]))].max(0).tolist()]}
+             for pair in sorted(rest_pairs)[:16]],
          'jointDepthMeters': joints, 'jointsOutsideSkin': sorted(k for k, d in joints.items() if d is not None and d > 0),
          'shaftsOutsideSkin': shafts,
          'bleedVertices': int(bleed_mask.sum()), 'bleedShare': float(bleed_mask.mean()),

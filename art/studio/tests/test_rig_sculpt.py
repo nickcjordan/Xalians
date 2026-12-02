@@ -10,10 +10,94 @@ spec = importlib.util.spec_from_file_location(
 rig = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rig)
 from readiness.weight_rules import (attachment_fade, contact_masks, ownership_summary,
-                                   part_chain_weights, planted_surface)
+                                   part_chain_weights, planted_surface, root_blend_weights, smooth_region_weights)
 
 
 class RigSculptTests(unittest.TestCase):
+    def test_sided_surface_diffusion_releases_opposite_thigh_weight(self):
+        points = np.array([[x, 0, 0] for x in [-.04, -.02, 0, .02, .04]])
+        weights = np.tile([.3, .3, .4], (5, 1))
+        edges = np.array([[i, i+1] for i in range(4)])
+        regions = [{'chain': ['left', 'right'], 'parent': 'core', 'iterations': 2,
+                    'box': [[-.1, .1], [-.1, .1], [-.1, .1]], 'fade': .01,
+                    'sideFade': {'width': .03, 'signs': {'left': 1, 'right': -1}}}]
+        result = smooth_region_weights(points, weights, ['left', 'right', 'core'], edges, regions)
+        np.testing.assert_allclose(result.sum(1), 1)
+        np.testing.assert_array_equal(result[:3, 0], 0)
+        np.testing.assert_array_equal(result[2:, 1], 0)
+        np.testing.assert_allclose(result[:, 0], result[::-1, 1])
+
+    def test_surface_diffusion_smooths_a_seam_and_protects_distal_skin(self):
+        points = np.array([[x, 0, 0] for x in range(7)], float)
+        weights = np.zeros((7, 3))
+        weights[:, 1] = .8
+        weights[:, 2] = .2
+        weights[3, :2] = [.8, 0]
+        edges = np.array([[i, i+1] for i in range(6)])
+        region = {'chain': ['thigh'], 'parent': 'pelvis', 'box': [[.5, 5.5], [-1, 1], [-1, 1]],
+                  'fade': .5, 'iterations': 10}
+        result = smooth_region_weights(points, weights, ['thigh', 'pelvis', 'ear'], edges, [region])
+        np.testing.assert_allclose(result.sum(1), weights.sum(1))
+        np.testing.assert_array_equal(result[[0, 6]], weights[[0, 6]])
+        np.testing.assert_array_equal(result[:, 2], weights[:, 2])
+        self.assertLess(result[3, 0], weights[3, 0])
+        self.assertGreater(result[2, 0], 0)
+        np.testing.assert_allclose(result[:, 0], result[::-1, 0])
+        self.assertTrue((result >= 0).all())
+
+    def test_conservative_root_taper_preserves_joint_ratios_and_does_not_recruit_skin(self):
+        points = np.array([[0, 0, .5], [0, 0, .5]])
+        weights = np.array([[.6, .3, .1], [0, 0, 1.]])
+        fields = [{'chain': ['thigh', 'shin'], 'parent': 'pelvis', 'root': 'thigh',
+                   'preserveChain': True, 'blend': [], 'field': [{'axis': 2, 'range': [1, 0]}]}]
+        result = root_blend_weights(points, weights, ['thigh', 'shin', 'pelvis'], fields)
+        np.testing.assert_allclose(result.sum(1), 1)
+        self.assertAlmostEqual(result[0, 0]/result[0, 1], 2)
+        np.testing.assert_allclose(result[0], [1/3, 1/6, .5])
+        np.testing.assert_array_equal(result[1], weights[1])
+
+    def test_root_fields_reject_repeated_transfer_blending(self):
+        with self.assertRaisesRegex(ValueError, 'fresh weights'):
+            root_blend_weights(np.zeros((1, 3)), np.ones((1, 1)), ['root'], [{'root': 'root'}], transferred=True)
+
+    def test_core_only_region_preserves_mass_without_a_moving_root(self):
+        result = root_blend_weights(np.zeros((1, 3)), np.array([[.25, .75]]), ['spine', 'arm'],
+                                    [{'chain': ['arm'], 'parent': 'spine', 'blend': []}])
+        np.testing.assert_array_equal(result, [[1, 0]])
+
+    def test_root_blend_preserves_other_anatomy_and_distal_joints(self):
+        bones = rig.mirrored(rig.bones())
+        names = [b['name'] for b in bones]
+        points = np.array([[.08, .19, .20], [.12, .08, .02], [.21, .03, .20]])
+        weights = np.zeros((3, len(names)))
+        weights[:, names.index('thigh_L')] = .6
+        weights[:, names.index('pelvis')] = .3
+        weights[:, names.index('ear4_L')] = .1
+        fields = [{'chain': ['thigh_L'], 'parent': 'pelvis', 'root': 'thigh_L',
+                   'blend': [{'axis': 2, 'range': [.13, .17]},
+                             {'axis': 0, 'absolute': True, 'range': [.18, .155]}],
+                   'field': [{'axis': 2, 'range': [.29, .125]}]}]
+        result = root_blend_weights(points, weights, names, fields)
+        np.testing.assert_allclose(result.sum(1), weights.sum(1))
+        np.testing.assert_array_equal(result[:, names.index('ear4_L')], weights[:, names.index('ear4_L')])
+        np.testing.assert_array_equal(result[1:], weights[1:])
+        self.assertLess(result[0, names.index('thigh_L')], .6)
+        self.assertTrue((result >= 0).all())
+
+    def test_haunch_field_is_symmetric_and_continuous_at_midline(self):
+        names = [b['name'] for b in rig.mirrored(rig.bones())]
+        points = np.array([[.08, .19, .20], [-.08, .19, .20], [0, .19, .20], [1e-6, .19, .20]])
+        weights = np.zeros((4, len(names)))
+        weights[:, names.index('pelvis')] = 1
+        fields = [{'chain': [f'thigh_{side}'], 'parent': 'pelvis', 'root': f'thigh_{side}',
+                   'blend': [], 'field': [{'axis': 0, 'scale': sign, 'range': [0, .105]}]}
+                  for side, sign in [('L', 1), ('R', -1)]]
+        result = root_blend_weights(points, weights, names, fields)
+        self.assertAlmostEqual(result[0, names.index('thigh_L')], result[1, names.index('thigh_R')])
+        self.assertEqual(result[0, names.index('thigh_R')], 0)
+        self.assertEqual(result[2, names.index('thigh_L')], 0)
+        self.assertLess(result[3, names.index('thigh_L')], 1e-8)
+
     def test_stance_goals_are_feasible_after_refit(self):
         poses, limits, report = rig.poses_and_limits()
         for name, error in report.items():

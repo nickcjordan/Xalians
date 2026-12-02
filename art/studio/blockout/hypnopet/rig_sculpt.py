@@ -28,7 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
-# Sculpt-292: hip and knee carried by body1/rump-warp.json; the planted hock is held.
+# Sculpt-315: section checks retain the hip, knee, jaw, toe and ear joints inside
+# the revised skin. The planted hock is held.
 # The ball and toe follow a broad central toe, clear of the new intertoe slots.
 # hind leg on sculpt-31's slices (audit-9 critic: the shin ran 5.6 cm in front of the shank through the air notch
 # under the haunch): the knee at the front of the haunch; the hock at the bottom of the shank column (centered
@@ -202,18 +203,18 @@ def poses_and_limits():
     bs = mirrored(bones())
     rest = fk(bs, [])
     def plant_hind(s):
-        # Flex the short tarsus 5 degrees about the fixed metatarsal root, lowering the hock
-        # 2.5 mm while the metatarsals and toes keep their entire rest frame on the floor.
+        # Flex the short tarsus 15 degrees about the fixed metatarsal root. The
+        # hock lowers while the metatarsals and toes keep their rest frame.
         pivot = rest[f'foot_{s}'][0]
-        hock = pivot+rot([1, 0, 0], -5)@(rest[f'ankle_{s}'][0]-pivot)
+        hock = pivot+rot([1, 0, 0], -15)@(rest[f'ankle_{s}'][0]-pivot)
         return [(f'ankle_{s}', 'head', hock), (f'foot_{s}', 'head', pivot),
                 (f'foot_{s}', 'tail', rest[f'foot_{s}'][1])]
     plant_fore = lambda s: [(f'hand_{s}', 'head', rest[f'hand_{s}'][0]), (f'paw_{s}', 'tail', rest[f'paw_{s}'][1])]  # noqa: E731
     report = {}
-    # crouch: the whole body down 3 cm, level, the head lifted a little by the neck, all four feet planted, so the
+    # crouch: the body down 3.5 cm and back 2 cm, level, with all four feet planted, so the
     # elbows flex as the chest lowers (audit-9 critic: tipping the hips 10 degrees nose-up made a sit-back on locked
     # forelegs; tipping it nose-down took the shoulder past its limit)
-    base = [['pelvis', 'move', [0, 0.0, -0.030]], ['neck', 'x', -3], ['tail1', 'x', -25], ['tail2', 'x', -15]]
+    base = [['pelvis', 'move', [0, 0.020, -0.035]], ['neck', 'x', -3], ['tail1', 'x', -25], ['tail2', 'x', -15]]
     crouch = list(base)
     for s in ('L', 'R'):
         # The foot counter-rotates at the tarsus so the lowered hock cannot rock the sole.
@@ -301,12 +302,41 @@ def poses_and_limits():
     return poses, limits, report
 
 
+def root_weight_fields():
+    """Keep local tail, elbow and ventral trunk ownership continuous."""
+    fields = []
+    # Keep the nub's underside on the rump until its broad attachment begins to turn.
+    fields.append({'chain': ['tail1', 'tail2'], 'parent': 'pelvis', 'root': 'tail1', 'preserveChain': True,
+                   'blend': [{'axis': 0, 'absolute': True, 'range': [.06, .035]},
+                             {'axis': 1, 'range': [.17, .195]}, {'axis': 2, 'range': [.20, .225]}],
+                   'field': [{'axis': 1, 'range': [.202, .246]}]})
+    for s in ('L', 'R'):
+        fields.append({'chain': [f'{b}_{s}' for b in ('forearm', 'hand', 'paw')],
+                       'parent': f'upperarm_{s}', 'root': f'forearm_{s}',
+                       'blend': [{'axis': 2, 'range': [.11, .14]}, {'axis': 2, 'range': [.25, .22]},
+                                 {'axis': 1, 'range': [-.03, -.065]}],
+                       'field': [{'axis': 2, 'range': [.225, .12]}]})
+    # The ventral midline must follow the trunk, without stray forelimb influences.
+    fields.append({'chain': [b['name'] for b in mirrored(bones()) if b['name'] != 'pelvis'],
+                   'parent': 'pelvis',
+                   'blend': [{'axis': 0, 'absolute': True, 'range': [.03, .012]},
+                             {'axis': 1, 'range': [-.015, .005]}, {'axis': 1, 'range': [.05, .025]},
+                             {'axis': 2, 'range': [.15, .17]}, {'axis': 2, 'range': [.205, .185]}]})
+    return fields
+
+
 def skeleton():
     poses, limits, report = poses_and_limits()
-    return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-292 refit over skin sections, carrying the rump warp; rabbit '
+    return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-315 refit over skin sections, carrying the rump warp; rabbit '
             'skeleton reference, revised after the audit-2 critic', 'bones': bones(),
             'separate': {'eye-left': 'head', 'eye-right': 'head'}, 'poses': poses, 'limits': limits,
             'skinning': 'dual-quaternion', 'solve': report, 'stanceOffsets': {'stride': {'fore_R': [0, 0.01, 0]}},
+            'rootWeightFields': root_weight_fields(),
+            'surfaceWeightSmoothing': [{'chain': ['thigh_L', 'thigh_R'], 'parent': 'pelvis',
+                'box': [[-.15, .15], [.035, .27], [.155, .31]], 'fade': .025, 'iterations': 900,
+                'sideFade': {'width': .03, 'signs': {'thigh_L': 1, 'thigh_R': -1}}},
+                {'chain': ['tail1', 'tail2'], 'parent': 'pelvis',
+                 'box': [[-.045, .045], [.175, .265], [.205, .295]], 'fade': .012, 'iterations': 200}],
             'stanceContacts': {'stride': ['hind_L', 'fore_R'], 'crouch': ['hind_L', 'hind_R', 'fore_L', 'fore_R']},
             'weightAuditRegions': {'nose': {'part': 'nose'}, 'tongue': {'part': 'tongue'},
                 'frontUpperLip': {'part': 'mouth', 'box': [[None, None], [None, -0.235], [0.378, 0.403]]}},
