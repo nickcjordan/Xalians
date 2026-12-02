@@ -74,8 +74,8 @@ describe("blend run pace", () => {
       expect(s.pace).toBe(pace);
       expect(Object.fromEntries(s.team.map(u => [u.id, [u.max, u.moves]]))).toEqual(Object.fromEntries(team.map(u => [u.id, [u.max, u.moves]])));
       if (room === 3) {
-        expect(next.team.every(u => u.hp === (pace === "challenge" ? 6 : 5.9))).toBe(true);
-        expect(s.log).toContain(`Recovery station: +${pace === "challenge" ? 5 : 4.9} HP to standing squad members.`);
+        expect(next.team.every(u => u.hp === 6)).toBe(true);
+        expect(s.log).toContain(`Recovery station: +5 HP to standing squad members.`);
       }
     }
   });

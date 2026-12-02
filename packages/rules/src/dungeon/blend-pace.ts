@@ -21,7 +21,8 @@ export const isBlendPace = (value: unknown): value is BlendPace =>
 export function applyBlendTuning(s: Run, tuning: BlendTuning, includeTeam: boolean): Run {
   for (const u of includeTeam ? [...s.team, ...s.enemies] : s.enemies) {
     const scale = (tuning.hp ?? 1) * (u.enemy ? tuning.enemyHP ?? 1 : 1);
-    u.hp *= scale; u.max *= scale;
+    // Whole numbers only: a halved 71 shows 36, never 35.5.
+    u.hp = Math.round(u.hp * scale); u.max = Math.round(u.max * scale);
     for (const m of [...u.moves, ...u.passives]) {
       if (!u.enemy && tuning.repeatSignatures?.includes(u.species)) m.signature = false;
       for (const e of m.effects) {
@@ -37,7 +38,7 @@ export function applyBlendTuning(s: Run, tuning: BlendTuning, includeTeam: boole
 /** The station's proportional heal, shared with experimental fixtures. */
 export function applyBlendRecovery(previous: Run, next: Run, tuning: BlendTuning): void {
   if (next.room !== 3 || tuning.hp === undefined || tuning.hp === 1) return;
-  const recovery = RECOVERY_STATION_HP * tuning.hp;
+  const recovery = Math.round(RECOVERY_STATION_HP * tuning.hp);
   for (const u of next.team) {
     const before = previous.team.find(t => t.id === u.id)!;
     if (before.hp > 0) u.hp = Math.min(u.max, before.hp + recovery);

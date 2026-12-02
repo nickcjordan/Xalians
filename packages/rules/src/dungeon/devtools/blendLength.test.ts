@@ -26,7 +26,7 @@ describe("blend length fixtures", () => {
       expect(u.max).toBe(prior.max);
       expect(u.moves).toEqual(prior.moves);
     }
-    expect(s.enemies.find(u => u.id === "V3")!.max).toBeCloseTo(Math.round(48 * MACHINE_HP_FACTOR) * 0.6 * 1.2);
+    expect(s.enemies.find(u => u.id === "V3")!.max).toBe(Math.round(Math.round(48 * MACHINE_HP_FACTOR) * 0.6 * 1.2));
     s.phase = "camp"; s.enemies.forEach(u => u.hp = 0);
     s.team.forEach(u => { u.hp = u.max / 4; });
     const before = structuredClone(s);
