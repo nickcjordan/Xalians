@@ -791,6 +791,16 @@ def profilefit(spec):
 REPAIRS['profilefit'] = profilefit
 
 
+def snoutfit(spec):
+    """Fit3: form a distinct snout on the retained fitted head."""
+    from recon.snout_fit import apply
+    config = Path(__file__).with_name('warps')/'fit3-selected.json'
+    return apply(spec, json.loads(config.read_text()))
+
+
+REPAIRS['snoutfit'] = snoutfit
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:

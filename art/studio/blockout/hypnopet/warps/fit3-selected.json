@@ -1,0 +1,65 @@
+{
+  "sourceSpec": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-236\\spec.json",
+  "recession": 0.014,
+  "widths": [
+    0.026,
+    0.052,
+    0.105
+  ],
+  "heights": [
+    0.318,
+    0.348,
+    0.39,
+    0.449
+  ],
+  "depths": [
+    -0.325,
+    -0.29,
+    -0.23,
+    -0.14
+  ],
+  "protectEyes": true,
+  "eyeFade": 0.8,
+  "oralColor": [
+    0.008,
+    0.006,
+    0.005
+  ],
+  "grids": {
+    "add": {
+      "file": "art/studio/blockout/hypnopet/warps/fit3-254-add.npz",
+      "sha256": "cf7220b555422db19efc77063a589771a3ebba4edf67fddb86de5f431f103221",
+      "clip": {
+        "center": [
+          0,
+          -0.235,
+          0.3765
+        ],
+        "radii": [
+          0.2,
+          0.22,
+          0.2
+        ],
+        "blend": 0.0
+      }
+    },
+    "cut": {
+      "file": "art/studio/blockout/hypnopet/warps/fit3-254-cut.npz",
+      "sha256": "206c5eb67816366562e1084bb4f37d793e81c81c70fecc010373df8bc196e743",
+      "clip": {
+        "center": [
+          0,
+          -0.235,
+          0.3765
+        ],
+        "radii": [
+          0.2,
+          0.22,
+          0.2
+        ],
+        "blend": 0.0
+      }
+    }
+  },
+  "sourceSha256": "a4ea3e10496850fe7401b97cd05312eae4ecf57dab3ecf6f362af653d4740a93"
+}

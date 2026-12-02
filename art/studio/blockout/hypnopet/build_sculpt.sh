@@ -9,13 +9,17 @@ cd "$(dirname "$0")/../../../.."
 B=C:/dev/art-data/studio/blockout/hypnopet
 N=$1; PREV=${2:-sculpt-87}
 V=${3:-head-front,head-threequarter-left,head-side-left,side-left}
-REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit}
+REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit}
 python art/studio/blockout/hypnopet/sculpt.py --base $B/body-recon-5/spec.json --repairs $REPAIRS --out $B/sculpt-$N/spec.json >/dev/null
 python -c "import json;p='$B/sculpt-$N/spec.json';s=json.load(open(p));s['voxel']=0.0015;json.dump(s,open(p,'w'),indent=1)"
 python art/studio/runner.py blender --log sculpt-$N art/studio/blockout.py -- --spec $B/sculpt-$N/spec.json --out $B/sculpt-$N/build 2>&1 | tail -1 | cut -c1-200
 grep "BLOCKOUT DONE\|REFUSED" C:/dev/art-data/studio/blender/logs/sculpt-$N.log | cut -c1-300 | head -3
 if grep -q "BLOCKOUT REFUSED" C:/dev/art-data/studio/blender/logs/sculpt-$N.log; then
     exit 1
+fi
+if [[ ",$REPAIRS," == *",snoutfit,"* ]]; then
+    python art/studio/runner.py blender --log sculpt-$N-oral art/studio/recon/oral_review.py -- \
+        --build $B/sculpt-$N/build --spec $B/sculpt-$N/spec.json --cameras $B/board/cameras.json 2>&1 | tail -1
 fi
 python art/studio/board.py --build $B/sculpt-$N/build --before $B/$PREV/build --cameras $B/board/cameras.json \
     --refs $B/board/refs.json --out $B/board/s$N-head --views $V --label "sculpt-$N" --before-label "$PREV" \
