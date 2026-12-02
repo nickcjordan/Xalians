@@ -98,6 +98,19 @@ Nick on sculpt-94 against sculpt-87: "94 looks noticeably worse than 87, it look
 
 Lessons: compare every candidate with the last build Nick reacted to before showing it; the reconstruction is the authority, and replacing it with authored volumes lost the chin; the sheet's side muzzle and side eye are not what a 3D model consistent with its front view produces (the generator, given the sheet, makes the same shallow muzzle every time), so the remaining side-view gap is partly the sheet's own inconsistency between views.
 
+## Face passes against the approved clay (2026-12-01, afternoon)
+
+Nick on sculpt-123: "very far from being even close to ok", and on the body: the approved bare clay is the body target, the fur makes the fluff. Eight Codex runs worked the face against the approved clay views (`codex-runs\face1` to `fit1`):
+
+- face1, face2 (135 to 154): small carves, masses and warps on the existing mouth assembly. Kept: the eye opening carve (135), the nose 4 mm forward and a nose-to-pad crease (144, 146), forehead softening (150), cheek support (152). Every mouth, muzzle-depth and jaw attempt failed.
+- face3 (155 to 159): the mouth assembly rewritten to measured outlines. Four rebuilds failed (slot mouths, buried nose, corner slots). A smaller pupil (158) read as a startled stare and was set aside; the eye paint stays as Nick approved it.
+- mesh1 (161 to 169): a mouth cut and nose relief on the finished mesh. The cut was clean by 162 but the mouth stayed closed or distorted; nothing kept.
+- depth1 (171 to 180): Depth Anything V2 on the clay views (`targets\depth\`), the front depth calibrated to the model and transferred into the mid-face (`recon/sheet_depth.py`). Sculpt-175 had the clay's face from the front (triangular nose, pads, U mouth, smile creases), but the side regressed (flat face, beak jaw) and the surface was lumpy.
+- depth2 (185 to 198): two-view intersection failed five times (clipping, bands, tunnels); fitted primitives from the side silhouette worked: a nose ellipsoid (194) and a rolled lower lip with the side mouth opened (196) (`recon/two_view_depth.py`, `profile_delta.py`).
+- depth3 (199 to 212): the front depth recalibrated with the side clay's midline profile (`recon/profile_calibration.py`). 199 had the clay's sloping profile but banded the mouth; 203 to 206 kept a constant forward correction and cheek smoothing.
+- Claude's check of 206 beside 123 and the clay: better nose and narrower mouth from the front, but lumpy with a doubled lip line; a prong nose in front of a flat face in profile; not better overall than 123. Not shown to Nick.
+- fit1 (from 213): the muzzle as a small set of clean parts on the pre-depth head (152), with parameters fitted by optimization to both clay views.
+
 ## Tools added in this round
 
 - `parts/spiral.py`: `twist` (turns tighten toward the tip), `depthTip` (ridge depth growing toward the tip) and `fade` (how far below the tip the ridges fade).
@@ -132,3 +145,8 @@ Lessons: compare every candidate with the last build Nick reacted to before show
 18. **A limb's midline rule must stop near its root.** Faded everywhere, it handed the inner edges of forepaws standing 1.5 cm from the midline to the chest, and they tore into spikes in the crouch.
 19. **Critics disagree with each other and the sheet's views disagree with one another.** Record the sheet's disagreements (head height, eye shape in profile, ear and hip widths, tail height) and judge by the views the sprites use; a trial that a critic asked for and that read worse on the board was undone and recorded (the two- and three-strand horns).
 20. **Some shapes resist this toolset.** Five rounds of carves and masses moved the mouth toward the sheet but never matched it: the reconstruction's muzzle walls fight every carved opening near its sides. The next attempt should rebuild the lower face around the target mouth (a fresh face reconstruction from the sheet, or a lip loop built as one swept part around a cavity) rather than carve further.
+21. **Patches on a stack of interacting parts fail; replace the stack or fit it.** About 50 builds of one more carve, mass, warp or mesh cut on the mouth all failed (holes, rims, lobes, shelves). What moved the face was taking the shape from the approved clay itself (depth transfer) and fitting clean primitives to it (the nose ball, the rolled lip).
+22. **Front depth constrains only what faces the front camera.** Transferred alone it flattened the muzzle's sides and profile; calibrated on anchors that miss the muzzle's front, it compressed the muzzle's forward reach by about 2 cm. The side clay's midline profile is the anchor that fixes it.
+23. **Monocular depth is noisy at the scale of lips and creases.** Transferring it surface for surface made lumps, doubled lines and seams; use it as low-frequency guidance and let clean parts carry the detail.
+24. **Check the candidate beside the build Nick last saw before every check-in.** Builds that each beat the previous kept build (175, 196, 206) still did not beat 123 overall; keep-or-revert against the last build alone drifts.
+25. **A brief's orchestrator note is only read if the brief says to read it.** Codex ignored guidance added mid-run until the brief told it to re-read the note before every build.
