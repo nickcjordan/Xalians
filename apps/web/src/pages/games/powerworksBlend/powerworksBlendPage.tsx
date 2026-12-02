@@ -370,10 +370,11 @@ export function Result({
             />
           )}
         <span
+          data-result-label
           className={
             facts.label.includes("aim ")
               ? "font-legend"
-              : "whitespace-nowrap font-data"
+              : "whitespace-nowrap font-legend"
           }
         >
           {facts.label === "Too many outcomes to show" ? (
@@ -1078,29 +1079,51 @@ export default function PowerworksBlendPage({
                 : ""}
             </strong>
           )}
-          <div className="flex items-center justify-between gap-1 font-legend font-semibold leading-tight">
+          <div
+            data-plate-header
+            className={`${
+              compact
+                ? "grid grid-cols-[2rem_minmax(0,1fr)_auto] gap-x-1"
+                : "flex justify-between gap-1"
+            } items-center font-legend font-semibold leading-tight`}
+          >
+            {compact && (
+              <span
+                data-battle-figure={u.id}
+                data-plate-portrait={u.id}
+                className={`row-span-2 inline-block h-8 w-8 shrink-0 ${
+                  u.hp <= 0 ? "grayscale" : ""
+                }`}
+              >
+                <Art u={u} />
+              </span>
+            )}
             <span
               data-creature-name
               className="inline-flex min-w-0 items-center gap-1"
             >
-              {compact && (
-                <span className="inline-block h-4 w-4 shrink-0">
-                  <Art u={u} />
-                </span>
-              )}
               {u.enemy ? `${letter(run, u.id)} · ` : ""}
               {u.name}
             </span>
             <span data-health={u.id} className="font-data">
               {u.hp <= 0 ? "Down" : displayHP(u.hp)}
             </span>
+            {compact && (
+              <div className="col-span-2 col-start-2 flex self-start">
+                <Health hp={priorHP} max={u.max} after={u.hp} />
+              </div>
+            )}
           </div>
-          <div className={compact ? "my-0 flex" : "my-0.5 flex"}>
-            <Health hp={priorHP} max={u.max} after={u.hp} />
-          </div>
+          {!compact && (
+            <div className="my-0.5 flex">
+              <Health hp={priorHP} max={u.max} after={u.hp} />
+            </div>
+          )}
           {!play && order && (
             <div
-              className="flex flex-wrap items-center justify-center gap-0.5 border-b border-edge font-legend leading-tight [&_svg]:size-3.5"
+              className={`flex flex-wrap items-center justify-center gap-0.5 font-legend ${
+                compact ? "leading-none" : "border-b border-edge leading-tight"
+              } [&_svg]:size-3.5`}
               aria-label={`Committed ${move?.name ?? "Canceled release"}`}
               onMouseEnter={() =>
                 setContextEffect(
@@ -1216,7 +1239,11 @@ export default function PowerworksBlendPage({
             </div>
           )}
           {!play && !u.enemy && threats.length > 0 && (
-            <div className="flex flex-wrap gap-x-0 border-t border-edge leading-tight [&_svg]:size-3.5">
+            <div
+              className={`flex flex-wrap gap-x-0 border-t border-edge ${
+                compact ? "leading-none" : "leading-tight"
+              } [&_svg]:size-3.5`}
+            >
               {threats.map((t) => (
                 <span
                   key={t.actorId}
@@ -1805,36 +1832,12 @@ export default function PowerworksBlendPage({
         inert={!!panel || briefing ? true : undefined}
         style={{
           gridTemplateRows: "max-content minmax(max-content,1fr)",
-          gridTemplateColumns: compact ? "72px minmax(0,1fr)" : undefined,
           zoom: compact ? 0.9 : 1,
           backgroundImage: `url('/assets/powerworks/facility-angle-${
             shown.room + 1
           }.webp')`,
         }}
       >
-        {compact && (
-          <aside
-            data-lane="figures"
-            aria-label="Creature figures"
-            className="row-span-2 grid grid-cols-2 content-center min-h-0 pointer-events-none"
-          >
-            {[...shown.enemies, ...squadOrder(shown)].map((u) => (
-              <div
-                key={u.id}
-                data-battle-figure={u.id}
-                className={`relative shrink-0 ${u.hp <= 0 ? "grayscale" : ""}`}
-                style={{ width: 36, height: 36 }}
-              >
-                <Art u={u} />
-                {u.enemy && (
-                  <span className="absolute bottom-0 left-0 bg-glass font-legend leading-none">
-                    {letter(shown, u.id)}
-                  </span>
-                )}
-              </div>
-            ))}
-          </aside>
-        )}
         <div
           data-lane="enemies"
           className="flex min-h-0 items-start justify-center gap-2"

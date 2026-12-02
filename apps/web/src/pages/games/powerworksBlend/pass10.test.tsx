@@ -41,6 +41,46 @@ afterEach(() => {
 
 describe("critic 3 presentation corrections", () => {
   it.each([
+    "161-phone-three-enemies-dense",
+    "179-phone-interrupted-stale-threat",
+    "204-phone-slow-preview",
+  ] as const)("places each phone figure in its own header in %s", (name) => {
+    const { container } = mount(name);
+    expect(container.querySelector('[data-lane="figures"]')).toBeNull();
+    const plates = container.querySelectorAll("[data-plate]");
+    expect(plates.length).toBeGreaterThanOrEqual(6);
+    expect(container.querySelectorAll("[data-battle-figure]")).toHaveLength(
+      plates.length
+    );
+    for (const plate of plates) {
+      const portrait = plate.querySelector(
+        "[data-plate-header] [data-plate-portrait]"
+      );
+      expect(portrait).toHaveAttribute(
+        "data-battle-figure",
+        plate.getAttribute("data-plate")
+      );
+      expect(portrait).toHaveClass("h-8", "w-8");
+    }
+    for (const label of container.querySelectorAll("[data-result-label]")) {
+      expect(label).toHaveClass("font-legend");
+      expect(label).not.toHaveClass("font-data");
+    }
+  });
+  it("keeps desktop standing figures outside the plates", () => {
+    vi.stubGlobal("innerWidth", 1280);
+    vi.stubGlobal("innerHeight", 720);
+    const { container } = mount("161-phone-three-enemies-dense");
+    expect(container.querySelectorAll("[data-plate-portrait]")).toHaveLength(0);
+    expect(
+      container.querySelectorAll("[data-battle-figure]").length
+    ).toBeGreaterThanOrEqual(6);
+    expect(
+      container.querySelector("[data-plate] [data-battle-figure]")
+    ).toBeNull();
+  });
+
+  it.each([
     ["179-phone-interrupted-stale-threat", "V3", 21],
     ["053-standard-broken-charge", "V3", 24],
   ] as const)(
