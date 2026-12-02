@@ -1,0 +1,42 @@
+[
+ {
+  "index": 32,
+  "params": {
+   "file": "art/studio/blockout/hypnopet/warps/fix1-smile-add.npz",
+   "sha256": "286c86b54003805d0e1e4fe68e10623fd4da0c2edbb00e120f51552cc491e35f",
+   "clip": {
+    "center": [
+     0,
+     -0.235,
+     0.3765
+    ],
+    "radii": [
+     0.2,
+     0.22,
+     0.2
+    ],
+    "blend": 0.0
+   }
+  }
+ },
+ {
+  "index": 33,
+  "params": {
+   "file": "art/studio/blockout/hypnopet/warps/fix1-smile-cut.npz",
+   "sha256": "a0be8d280a83e1c0b0775c8b75fd2756192d8343075c0c0e9e7a986619f1cb1a",
+   "clip": {
+    "center": [
+     0,
+     -0.235,
+     0.3765
+    ],
+    "radii": [
+     0.2,
+     0.22,
+     0.2
+    ],
+    "blend": 0.0
+   }
+  }
+ }
+]

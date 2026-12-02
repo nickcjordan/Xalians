@@ -908,6 +908,120 @@ def bodyhindtoes(spec):
 REPAIRS['bodyhindtoes'] = bodyhindtoes
 
 
+def softfeet(spec):
+    """Fix1 critic 2: low toe domes with short, shallow dividing grooves."""
+    for part in spec['parts']:
+        if part['part'] != 'toes':
+            continue
+        p = part['params']
+        hind = p['center'][1] > 0
+        if part.get('op') == 'carve':
+            p['center'][1] = .015 if hind else -.197
+            p['center'][2] = .047 if hind else .038
+            p['radii'][1] = .025 if hind else .014
+            p['radii'][2] = .027 if hind else .021
+            part['blend'] = .0025
+        elif hind:
+            p['center'][2] -= .004
+            p['radii'][2] *= .81
+            part['blend'] = .007
+        else:
+            p['center'][2] -= .002
+            p['radii'][2] *= .88
+            part['blend'] = .006
+    import hashlib
+    path = Path(__file__).with_name('warps')/'fix1-feet.npz'
+    body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
+    body['params'].update(file=path.as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return spec
+
+
+REPAIRS['softfeet'] = softfeet
+
+
+def _fix1_body_grid(spec, name):
+    import hashlib
+    path = Path(__file__).with_name('warps')/('fix1-'+name+'.npz')
+    body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
+    body['params'].update(file=path.as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return spec
+
+
+def softchest(spec):
+    """Fix1 critic 3: fair the brisket shelf inward into the upper arms."""
+    return _fix1_body_grid(spec, 'chest')
+
+
+REPAIRS['softchest'] = softchest
+
+
+def softears(spec):
+    """Fix1 critic 1: taper the rear blade edge while holding the root and front."""
+    return _fix1_body_grid(spec, 'ears')
+
+
+REPAIRS['softears'] = softears
+
+
+def softsmile(spec):
+    """Fix1 critic 4: blend corner tracks and thin the front lower mouth rim."""
+    config = Path(__file__).with_name('warps')/'fix1-smile.json'
+    for row in json.loads(config.read_text()):
+        part = spec['parts'][row['index']]
+        if part['part'] != 'mouth' or part['kind'] != 'grid':
+            raise ValueError('Smile repair pair no longer identifies the mouth')
+        part['params'] = copy.deepcopy(row['params'])
+    return spec
+
+
+REPAIRS['softsmile'] = softsmile
+
+
+def softtorso(spec):
+    """Fix1 critic 5: fair flank bands and the upper rump inward."""
+    return _fix1_body_grid(spec, 'torso')
+
+
+REPAIRS['softtorso'] = softtorso
+
+
+def softhorn(spec):
+    """Fix1 critic 6: compact the attachment and round the spiral valleys."""
+    for part in spec['parts']:
+        if part['part'] != 'horn':
+            continue
+        if part['kind'] == 'sweep':
+            for point in part['params']['points']:
+                t = max(0, min(1, (point['p'][2]-.503)/.057))
+                point['r'] *= .80+.20*t*t*(3-2*t)
+            part['blend'] = .004
+        elif part['kind'] == 'spiral':
+            part['params'].update(groove=1.0, depth=.17, depthTip=.20)
+            part['params']['profile'][0][1] = .0275
+            part['params']['profile'][1][1] = .0265
+    return spec
+
+
+REPAIRS['softhorn'] = softhorn
+
+
+def softnose(spec):
+    """Fix1 critic 7: compact soft triangular wings with retained nostrils and pigment."""
+    import hashlib
+    folder = Path(__file__).with_name('warps')
+    nose = json.loads((folder/'fix1-nose.json').read_text())
+    index = next(i for i, p in enumerate(spec['parts'])
+                 if p['part'] == 'nose' and p['kind'] == 'grid' and p.get('op') == 'add-after')
+    spec['parts'][index] = nose
+    source = folder/'fix1-nose-review-source.json'
+    spec['oralReview'].update(sourceSpec=source.resolve().as_posix(),
+                              sourceSha256=hashlib.sha256(source.read_bytes()).hexdigest())
+    return spec
+
+
+REPAIRS['softnose'] = softnose
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:

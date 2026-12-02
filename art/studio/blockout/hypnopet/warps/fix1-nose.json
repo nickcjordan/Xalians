@@ -1,0 +1,23 @@
+{
+ "part": "nose",
+ "kind": "grid",
+ "op": "add-after",
+ "blend": 0.002,
+ "params": {
+  "file": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/fix1-nose.npz",
+  "sha256": "b95f216cded2b04f6cebd6957428fe1f5874bad42b1ef470d79d1c6872ad3d7f",
+  "clip": {
+   "center": [
+    -0.00021749999999999547,
+    -0.2651,
+    0.399425
+   ],
+   "radii": [
+    0.069165,
+    0.05539999999999995,
+    0.044050000000000034
+   ],
+   "blend": 0.0
+  }
+ }
+}
