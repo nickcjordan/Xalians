@@ -821,6 +821,93 @@ def buttonchin(spec):
 REPAIRS['buttonchin'] = buttonchin
 
 
+def bodyhorn(spec):
+    """Body1: carry diagonal spiral flutes into a fine, continuously tapered point."""
+    horn = next(p for p in spec['parts'] if p['part'] == 'horn' and p['kind'] == 'spiral')
+    horn['params'].update({
+        'profile': [[0, .0300], [.24, .0275], [.405, .0248], [.59, .0200],
+                    [.774, .0138], [.90, .0072], [.97, .0026], [1, .0008]],
+        'ridges': 3, 'turns': 5.6, 'twist': 1.05, 'depth': .19,
+        'depthTip': .22, 'groove': .75, 'fade': .045})
+    return spec
+
+
+REPAIRS['bodyhorn'] = bodyhorn
+
+
+def bodytail(spec):
+    """Body1: shorten the existing bare tail to a rounded nub with one clean root."""
+    nub = next(p for p in spec['parts'] if p['part'] == 'tail' and p['kind'] == 'mass')
+    nub.update(op='add-after', blend=.008)
+    nub['params'].update(center=[0, .225, .267], radii=[.016, .019, .016])
+    spec['parts'].append({'part': 'tail', 'kind': 'mass', 'op': 'carve', 'blend': .005,
+                          'params': {'center': [0, .249, .264],
+                                     'radii': [.027, .034, .033], 'exponent': 2.0}})
+    return spec
+
+
+REPAIRS['bodytail'] = bodytail
+
+
+def bodychest(spec):
+    """Body1: advance the brisket and lift only the center arch between the forelegs."""
+    import hashlib
+    path = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/chest-287.npz')
+    body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
+    body['params']['file'] = path.as_posix()
+    body['params']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    spec['parts'].append({'part': 'chest', 'kind': 'mass', 'op': 'carve', 'blend': .007,
+                          'params': {'center': [0, .015, .112],
+                                     'radii': [.025, .26, .065], 'exponent': 2.0}})
+    return spec
+
+
+REPAIRS['bodychest'] = bodychest
+
+
+def bodyrump(spec):
+    """Body1: lower the pelvis and narrow the hips, leaving the ears and planted feet held."""
+    import hashlib
+    path = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/rump-288.npz')
+    body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
+    body['params']['file'] = path.as_posix()
+    body['params']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    # The tail addition and its cavity follow the same map as the skin around them.
+    carried = json.loads(path.with_name('tail-carried.json').read_text())
+    for item in carried:
+        if spec['parts'][item['index']]['part'] != 'tail':
+            raise ValueError('Carried tail index no longer identifies the tail')
+        spec['parts'][item['index']] = copy.deepcopy(item['part'])
+    return spec
+
+
+REPAIRS['bodyrump'] = bodyrump
+
+
+def bodyhindtoes(spec):
+    """Body1: four broad padded hind toes across the existing foot, with a joined sole."""
+    spec['parts'] = [p for p in spec['parts']
+                     if not (p['part'] == 'toes' and p['params']['center'][1] > 0)]
+    # A shared dorsal forefoot supports the toe domes, rather than leaving tall pads on a low slab.
+    spec['parts'].append({'part': 'toes', 'kind': 'mass', 'mirror': 'x', 'blend': .007,
+                          'params': {'center': [.114, .090, .033],
+                                     'radii': [.042, .065, .030], 'exponent': 2.0}})
+    for x, y, z in ((.085, .071, .031), (.104, .056, .034),
+                    (.123, .056, .034), (.142, .071, .031)):
+        spec['parts'].append({'part': 'toes', 'kind': 'mass', 'mirror': 'x', 'blend': .005,
+                              'params': {'center': [x, y, z],
+                                         'radii': [.014, .040, .0305], 'exponent': 2.0}})
+    for x in (.0945, .1135, .1325):
+        spec['parts'].append({'part': 'toes', 'kind': 'mass', 'mirror': 'x',
+                              'op': 'carve', 'blend': .002,
+                              'params': {'center': [x, .020, .049],
+                                         'radii': [.0022, .028, .034], 'exponent': 2.0}})
+    return spec
+
+
+REPAIRS['bodyhindtoes'] = bodyhindtoes
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:

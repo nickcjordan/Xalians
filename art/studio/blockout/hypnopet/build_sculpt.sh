@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../../../.."
 B=C:/dev/art-data/studio/blockout/hypnopet
 N=$1; PREV=${2:-sculpt-87}
 V=${3:-head-front,head-threequarter-left,head-side-left,side-left}
-REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,sideprofile,buttonchin}
+REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,sideprofile,buttonchin,bodyhorn,bodytail,bodychest,bodyrump,bodyhindtoes}
 python art/studio/blockout/hypnopet/sculpt.py --base $B/body-recon-5/spec.json --repairs $REPAIRS --out $B/sculpt-$N/spec.json >/dev/null
 python -c "import json;p='$B/sculpt-$N/spec.json';s=json.load(open(p));s['voxel']=0.0015;json.dump(s,open(p,'w'),indent=1)"
 python art/studio/runner.py blender --log sculpt-$N art/studio/blockout.py -- --spec $B/sculpt-$N/spec.json --out $B/sculpt-$N/build 2>&1 | tail -1 | cut -c1-200
@@ -26,7 +26,17 @@ python art/studio/board.py --build $B/sculpt-$N/build --before $B/$PREV/build --
     --samples 24 --looks clay 2>&1 | tail -1
 D=$(ls -d $B/board/s$N-head/clay/sculpt-$N*)
 O="art/studio/review/sheet_overlay.py"; C="--cameras $B/board/cameras.json --scale art/studio/blockout/hypnopet/sheet_scale.json"
-python $O overlay --render "$D/head-front.png" --camera head-front $C --view front --box -0.10,0.10,0.28,0.58 --out $B/board/s$N-head/ov-front.jpg >/dev/null
-python $O overlay --render "$D/head-side-left.png" --camera head-side-left $C --view side --box -0.30,-0.10,0.28,0.58 --out $B/board/s$N-head/ov-side.jpg >/dev/null
-python $O profile --render "$D/head-side-left.png" --camera head-side-left $C --chart $B/board/s$N-head/profile.png > $B/board/s$N-head/profile.txt
+if [[ -f "$D/head-front.png" ]]; then
+    python $O overlay --render "$D/head-front.png" --camera head-front $C --view front --box -0.10,0.10,0.28,0.58 --out $B/board/s$N-head/ov-front.jpg >/dev/null
+fi
+if [[ -f "$D/head-side-left.png" ]]; then
+    python $O overlay --render "$D/head-side-left.png" --camera head-side-left $C --view side --box -0.30,-0.10,0.28,0.58 --out $B/board/s$N-head/ov-side.jpg >/dev/null
+    python $O profile --render "$D/head-side-left.png" --camera head-side-left $C --chart $B/board/s$N-head/profile.png > $B/board/s$N-head/profile.txt
+fi
+if [[ -f "$D/front.png" ]]; then
+    python $O overlay --render "$D/front.png" --camera front $C --view front --box -0.29,0.29,0.00,0.69 --res 0.0006 --out $B/board/s$N-head/ov-body-front.jpg >/dev/null
+fi
+if [[ -f "$D/side-left.png" ]]; then
+    python $O overlay --render "$D/side-left.png" --camera side-left $C --view side --box -0.30,0.29,0.00,0.69 --res 0.0006 --out $B/board/s$N-head/ov-body-side.jpg >/dev/null
+fi
 echo "review images in $B/board/s$N-head"
