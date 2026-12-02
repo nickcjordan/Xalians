@@ -32,8 +32,16 @@ Follow `C:/dev/art-data/xalians-platform/worktree-safety-brief.md`: install depe
 - F003 resolved: Incident regression coverage and root guidance were missing. Tests model the junction into a reference install containing a workspace link back into tracked files. The docs cover all four requested rules, and CI exercises Windows and Linux.
 - F004 resolved: Independent review found ancestor junctions could redirect stale registrations into reference files before the final guard detected damage. Removal now rejects canonical overlap in both directions and verifies top-level/common Git identity before any deletion. Regression tests preserve the reference victim and stale replacement directories.
 - F005 resolved: A legacy `my-app` root junction was safely unlinked, then pruning failed on the absent root. Pruning now skips absent roots after link stripping. Tests also preserve clones and nested registered worktrees.
-- F006 open: Publication and final audit remain. Commit with explicit paths, push, open the requested PR without merging, record its link and observed verification, and run the final completion gate.
+- F006 resolved: Implementation commit `5a477077` was pushed, and [PR #840](https://github.com/nickcjordan/Xalians/pull/840) is open against `main` without merging. Its exact title and final attribution line were verified through GitHub. The Worktree safety workflow passed both Node 22 jobs on Windows and Ubuntu: [run 46909209010](https://github.com/nickcjordan/Xalians/actions/runs/46909209010). Final independent review passed all 19 tests with no remaining actionable issue.
 
 ## Next unfinished action
 
-Complete publication and bind the final audit to the actual PR and current artifacts. No implementation defect remains known after direct and independent review.
+None. The requested implementation, documentation, local verification, independent review and PR publication are complete. The task-specific completion gate is bound to current files and saved PR/CI evidence. The PR is open and unmerged; no other real checkout was removed or changed.
+
+## Final verification
+
+- All 19 local Windows regressions passed; independent review also passed all 19.
+- The new Node 22 Windows and Ubuntu CI jobs both passed.
+- PR title, footer, head/base branches, open state and null merge time were inspected.
+- Progress milestones were appended to the specified external progress log.
+- Completion gate and explicit-path publication of the audit record finish the task; no follow-up implementation remains.
