@@ -496,6 +496,7 @@ describe("pass 7 plain language and run events", () => {
     fireEvent.click(screen.getByRole("button", { name: "Begin" }));
     expect(track).toHaveBeenCalledExactlyOnceWith("powerworks_run_started", {
       mode: "blend",
+      pace: "standard",
     });
     expect(kinds()).toEqual(["tap", "runStart", "yourTurn"]);
   });

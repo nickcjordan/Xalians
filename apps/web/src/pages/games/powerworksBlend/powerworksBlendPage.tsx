@@ -42,12 +42,16 @@ import {
 } from "lucide-react";
 import {
   blendMoves,
+  isBlendPace,
+  type BlendPace,
   type BlendRun,
   type BlendFrame,
   type BlendCommand,
 } from "@xalians/rules/dungeon/blend";
 import { type Unit, moveAt } from "@xalians/rules/dungeon";
 import { Portrait, GroupIcon } from "../powerworksVisuals";
+import { readPace, savePace } from "./pace";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { SkipLink } from "@/components/system/a11y";
 import {
@@ -57,6 +61,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import {
+  displayHP,
   comparison,
   allUnits,
   letter,
@@ -233,9 +238,9 @@ function Health({
         thin ? "h-0.5" : "h-1.5"
       }`}
       role="img"
-      aria-label={`${hp} health; ${
+      aria-label={`${displayHP(hp)} health; ${
         conditional ? "conditional projection" : "projected"
-      } ${after}`}
+      } ${displayHP(after)}`}
     >
       <span
         className="absolute inset-y-0 left-0 bg-ink"
@@ -430,7 +435,7 @@ export function Result({
     </div>
   );
 }
-function boot() {
+function boot(pace: BlendPace) {
   const seed = new URLSearchParams(location.search).get("seed");
   if (seed !== null)
     return {
@@ -439,7 +444,8 @@ function boot() {
           Number(seed) >= 0 &&
           Number(seed) <= 4294967295
           ? Number(seed)
-          : 1
+          : 1,
+        pace
       ),
       fresh: true,
       notice: "",
@@ -449,13 +455,13 @@ function boot() {
     if (raw) return { session: restoreSession(raw), fresh: false, notice: "" };
   } catch {
     return {
-      session: freshSession(),
+      session: freshSession(1, pace),
       fresh: true,
       notice:
         "The saved replay is incompatible or damaged. A new local blend run has started.",
     };
   }
-  return { session: freshSession(), fresh: true, notice: "" };
+  return { session: freshSession(1, pace), fresh: true, notice: "" };
 }
 type Panel = "Guide" | "Record" | "Menu" | "Restart" | "Retreat" | null;
 type Pending = {
@@ -492,10 +498,11 @@ export default function PowerworksBlendPage({
       {muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
     </Button>
   );
+  const [nextPace, setNextPace] = useState(readPace);
   const [booted] = useState(() =>
       initialSession
         ? { session: initialSession, fresh: false, notice: "" }
-        : boot()
+        : boot(nextPace)
     ),
     [session, setSession] = useState(booted.session);
   const [briefing, setBriefing] = useState(booted.fresh),
@@ -729,7 +736,7 @@ export default function PowerworksBlendPage({
       const restored = command.kind === "continue" ? recoveryAmounts(run) : [];
       if (restored.length)
         paced.summary = `Recovery station: ${restored
-          .map((r) => `${r.name} +${r.amount}`)
+          .map((r) => `${r.name} +${displayHP(r.amount)}`)
           .join("; ")}. ${paced.summary}`;
       setHandoff("");
       setLesson(null);
@@ -842,12 +849,37 @@ export default function PowerworksBlendPage({
     pending.current = null;
     setPlay(null);
     setPanel(null);
-    setSession(freshSession(session.seed));
+    setSession(freshSession(session.seed, nextPace));
     setBriefing(true);
     setSelected(null);
     setHover(null);
     setAim(null);
   }
+  const paceChoice = (
+    <div className="space-y-1" data-tier="chrome">
+      <p className="type-legend" id="blend-pace-label">Run length{briefing ? "" : " for next run"}</p>
+      <ToggleGroup type="single" value={nextPace} aria-labelledby="blend-pace-label"
+        className="grid w-full grid-cols-3 items-stretch" onValueChange={(value: string) => {
+          if (!isBlendPace(value)) return;
+          savePace(value);
+          setNextPace(value);
+          if (briefing) setSession(freshSession(session.seed, value));
+        }}>
+        {([
+          ["standard", "Standard", "Four sectors at full strength"],
+          ["challenge", "Short (challenge)", "Faster fights, harder hits"],
+          ["quick", "Short (quick)", "Fastest fights"],
+        ] as const).map(([value, title, description]) => (
+          <ToggleGroupItem key={value} value={value} aria-label={title}
+            aria-describedby={`blend-pace-${value}`}
+            className="h-auto min-h-16 flex-col gap-1 whitespace-normal px-2 py-2 font-body normal-case tracking-normal">
+            <span>{title}</span>
+            <span id={`blend-pace-${value}`} className="text-small font-normal text-ink-2">{description}</span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </div>
+  );
   const selectable = (u: Unit) =>
     !blocked &&
     selected !== null &&
@@ -947,7 +979,7 @@ export default function PowerworksBlendPage({
               {u.hp !== priorHP
                 ? `${
                     u.hp - priorHP > 0 ? "+" : u.hp - priorHP < 0 ? "−" : ""
-                  }${Math.abs(u.hp - priorHP)}`
+                  }${displayHP(Math.abs(u.hp - priorHP))}`
                 : impactForUnit
                 ? shortStatus(statusMark(impactForUnit))
                 : ""}
@@ -967,7 +999,7 @@ export default function PowerworksBlendPage({
               {u.name}
             </span>
             <span data-health={u.id} className="font-data">
-              {u.hp <= 0 ? "Down" : u.hp}
+              {u.hp <= 0 ? "Down" : displayHP(u.hp)}
             </span>
           </div>
           <div className={compact ? "my-0 flex" : "my-0.5 flex"}>
@@ -1745,7 +1777,9 @@ export default function PowerworksBlendPage({
                   ))}
                 </ol>
               ) : panel === "Menu" ? (
-                <div className="flex gap-2">
+                <div className="space-y-3">
+                  {paceChoice}
+                  <div className="flex gap-2">
                   <Button
                     variant="secondary"
                     onClick={() => setPanel("Restart")}
@@ -1759,6 +1793,7 @@ export default function PowerworksBlendPage({
                   >
                     Retreat at camp
                   </Button>
+                  </div>
                 </div>
               ) : panel === "Restart" ? (
                 <>
@@ -1791,7 +1826,7 @@ export default function PowerworksBlendPage({
                   <div className="flex justify-around">
                     {run.team.map((u) => (
                       <div key={u.id}>
-                        <div className="h-12 w-16">
+                        <div className="h-12 w-16 [@media(max-height:440px)]:h-6">
                           <Art u={u} />
                         </div>
                         {u.name}
@@ -1803,9 +1838,10 @@ export default function PowerworksBlendPage({
                     a target to commit. Enemies have already committed. Health
                     carries between sectors.
                   </p>
+                  {paceChoice}
                   <Button
                     onClick={() => {
-                      analytics.begin();
+                      analytics.begin(run.pace ?? "standard");
                       arrivalCues.current.push(
                         { kind: "runStart" },
                         { kind: "yourTurn" }
@@ -1828,11 +1864,11 @@ export default function PowerworksBlendPage({
                     {run.team.map((u) => (
                       <div key={u.id} className="flex items-center gap-2">
                         <span className="flex-1">
-                          {u.name}: {u.hp}/{u.max}
+                          {u.name}: {displayHP(u.hp)}/{displayHP(u.max)}
                           {recovery.length > 0 &&
                             ` · +${
-                              recovery.find((r) => r.id === u.id)!.amount
-                            } → ${recovery.find((r) => r.id === u.id)!.after}`}
+                              displayHP(recovery.find((r) => r.id === u.id)!.amount)
+                            } → ${displayHP(recovery.find((r) => r.id === u.id)!.after)}`}
                         </span>
                         {u.hp <= 0 && run.revival > 0 && (
                           <Button

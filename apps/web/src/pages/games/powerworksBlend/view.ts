@@ -1,4 +1,5 @@
 import {
+  advanceBlendBattle,
   blendInterval,
   blendMoves,
   type BlendRun,
@@ -15,13 +16,15 @@ import {
 import {
   moveAt,
   damagePreview,
-  command,
   matchup,
   protectionDegree,
   tickAmount,
   type Unit,
   type Condition,
 } from "@xalians/rules/dungeon";
+
+/** Keep fractional pace health readable without changing engine precision. */
+export const displayHP = (value: number) => Math.round(value * 10000) / 10000;
 
 export const allUnits = (s: Pick<BlendRun, "team" | "enemies">) => [
   ...s.team,
@@ -143,9 +146,7 @@ export function frameWords(
       : "");
   const delta = target.hp - old.hp,
     healing = e.kind === "restore" || e.group === "mending" || delta > 0;
-  const outcome = `${name(target)} ${healing ? "recovers" : "loses"} ${Math.abs(
-    delta
-  )} health`;
+  const outcome = `${name(target)} ${healing ? "recovers" : "loses"} ${displayHP(Math.abs(delta))} health`;
   const actor = units.find((u) => u.id === e.actorId);
   return (
     (e.kind === "tick"
@@ -569,7 +570,7 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
     ).flatMap((b) => {
       const r = directChange(row, p, b.branchIndexes[0]);
       const change =
-        `${r.loss ? `−${r.loss}` : ""}${r.gain ? `+${r.gain}` : ""}` || "0";
+        `${r.loss ? `−${displayHP(r.loss)}` : ""}${r.gain ? `+${displayHP(r.gain)}` : ""}` || "0";
       return [
         {
           hp: r.after,
@@ -692,14 +693,14 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
   return {
     label: charge
       ? `charge → ${
-          [...new Set(release)].map((n) => (n ? `−${n}` : "0")).join(" or ") ||
+          [...new Set(release)].map((n) => (n ? `−${displayHP(n)}` : "0")).join(" or ") ||
           "?"
         } if released`
       : changed
       ? `${branches.join(" or ")}${unresolved ? "; ? later" : ""}${
           charge && release.some(Boolean)
             ? `; then ${[...new Set(release)]
-                .map((n) => `−${n}`)
+                .map((n) => `−${displayHP(n)}`)
                 .join(" or ")} on release`
             : ""
         }`
@@ -820,7 +821,7 @@ export function conditionWords(c: Condition, u: Unit) {
 }
 export function recoveryAmounts(s: BlendRun) {
   if (s.phase !== "camp") return [];
-  const next = command(s, { kind: "advance" });
+  const next = advanceBlendBattle(s);
   if (
     !next.log.slice(s.log.length).some((t) => t.startsWith("Recovery station:"))
   )
@@ -858,8 +859,8 @@ export function threatWords(
     const r = b.recipients.find((r) => r.id === recipient)!;
     const text =
       [
-        r.loss ? `−${r.loss}` : "",
-        r.gain ? `+${r.gain}` : "",
+        r.loss ? `−${displayHP(r.loss)}` : "",
+        r.gain ? `+${displayHP(r.gain)}` : "",
         r.wardAfter && !r.wardBefore ? "half harm until next turn" : "",
       ]
         .filter(Boolean)
@@ -887,7 +888,7 @@ export function threatHP(
   for (const b of intent.outcomes) {
     const r = b.recipients.find((r) => r.id === recipient)!;
     const text =
-      `${r.loss ? "−" + r.loss : ""}${r.gain ? "+" + r.gain : ""}${
+      `${r.loss ? "−" + displayHP(r.loss) : ""}${r.gain ? "+" + displayHP(r.gain) : ""}${
         r.wardAfter && !r.wardBefore ? "half harm" : ""
       }` || "0";
     values.set(text, (values.get(text) ?? 0) + b.probability);

@@ -93,3 +93,23 @@ describe("blend local replay and Record", () => {
     expect(claim(pending)).toBeNull();
   });
 });
+
+describe("pace save contract", () => {
+  it.each(["standard", "challenge", "quick"] as const)("restores %s throughout a whole run", pace => {
+    let session = freshSession(7, pace);
+    while (["planning", "camp"].includes(session.run.phase)) {
+      const command = session.run.phase === "camp" ? { kind: "continue" as const } : {
+        kind: "act" as const, opportunity: session.run.active!.opportunity, order: greedyBlendPolicy(session.run),
+      };
+      session = applyCommand(session, command).session;
+      if (session.commands.length % 8 === 0 || session.run.phase !== "planning") expect(restoreSession(saveSession(session))).toEqual(session);
+    }
+    expect(JSON.parse(saveSession(session)).pace).toBe(pace);
+  });
+  it("restores an old Standard save and rejects edited pace", () => {
+    const data = JSON.parse(saveSession(freshSession(7))); delete data.pace;
+    expect(restoreSession(JSON.stringify(data))).toEqual(freshSession(7));
+    expect(() => restoreSession(JSON.stringify({ ...data, pace: "custom" }))).toThrow();
+    expect(() => restoreSession(JSON.stringify({ ...data, pace: "quick" }))).toThrow(/differs/);
+  });
+});

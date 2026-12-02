@@ -152,3 +152,16 @@ describe('outbound privacy contract', () => {
     expect(a.safeProperties('story_part_opened', { era: 'typed text' })).toBeNull();
   });
 });
+
+it('allows only three coarse pace values while preserving legacy callers', async () => {
+  const a = await import('../analytics');
+  for (const pace of ['standard', 'challenge', 'quick']) {
+    expect(a.safeProperties('powerworks_run_started', { mode: 'blend', pace, seed: 'private' })).toEqual({ mode: 'blend', pace });
+    expect(a.safeProperties('powerworks_run_finished', { result: 'victory', encounters_cleared: 4, minutes: 10, pace })).toEqual({ result: 'victory', encounters_cleared: 4, minutes: 10, pace });
+  }
+  for (const pace of ['private', null, 1, {}]) {
+    expect(a.safeProperties('powerworks_run_started', { mode: 'blend', pace })).toBeNull();
+    expect(a.safeProperties('powerworks_run_finished', { result: 'victory', encounters_cleared: 4, minutes: 10, pace })).toBeNull();
+  }
+  expect(a.safeProperties('powerworks_run_started', { mode: 'classic' })).toEqual({ mode: 'classic' });
+});

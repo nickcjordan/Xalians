@@ -1,10 +1,11 @@
-/** In-memory pacing fixtures. No shipped rules, cards, or interface are modified. */
+/** In-memory pacing experiments, reusing the shipped run-length settings. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { advanceBlend, BLEND_SQUAD, blendCommand, greedyBlendPolicy,
   seatBlendEncounter, type BlendRun } from "../blend.ts";
 import { command, createRun, damagePreview, readCompanion, unitIds,
   type Run, type Order } from "../index.ts";
-import { DISPLACE_HARM_FACTOR, RECOVERY_STATION_HP } from "../levers.ts";
+import { applyBlendRecovery, applyBlendTuning, BLEND_PACE_SETTINGS } from "../blend-pace.ts";
+import { DISPLACE_HARM_FACTOR } from "../levers.ts";
 import { projectBlendAct, projectBlendPass } from "../blend-preview.ts";
 import { generateXalian, getSpeciesTemplates } from "../../generator/canonicalCreatureRelease.ts";
 import { choices, positionValue, previewRanking, randomSource, type Ranked } from "./blendSimulator.ts";
@@ -18,15 +19,15 @@ export type LengthFixture = {
   remove?: string[];
   slow?: number;
   signatures?: boolean;
-  repeatSignatures?: string[];
+  repeatSignatures?: readonly string[];
   reliableBind?: boolean;
   impactOnly?: boolean;
 };
 export type LengthPolicy = "random" | "greedy" | "lookahead";
 /** The two measured options. Each has an explicit target miss in the external report. */
 export const LENGTH_PACKAGES: Record<string, LengthFixture> = {
-  "swarm-and-bind": { name: "swarm-and-bind", hp: 0.5, repeatSignatures: ["vespersyn"], enemyDamage: 1.35, reliableBind: true },
-  "cannon-compact": { name: "cannon-compact", hp: 0.49, enemyHP: 0.96, repeatSignatures: ["hippochamp"], enemyDamage: 1.25, reliableBind: true },
+  "swarm-and-bind": { name: "swarm-and-bind", ...BLEND_PACE_SETTINGS.challenge },
+  "cannon-compact": { name: "cannon-compact", ...BLEND_PACE_SETTINGS.quick },
 };
 const units = (s: Pick<Run, "team" | "enemies">) => [...s.team, ...s.enemies];
 const compact = (s: BlendRun) => { s.log = []; s.trace = []; return s; };
@@ -34,16 +35,11 @@ const compact = (s: BlendRun) => { s.log = []; s.trace = []; return s; };
 /** Called before seating or planning. Squad scaling happens only at genesis. */
 export function applyLengthFixture(s: Run, f: LengthFixture, includeTeam: boolean): Run {
   s.enemies = s.enemies.filter(u => !f.remove?.includes(u.id));
+  applyBlendTuning(s, f, includeTeam);
   for (const u of includeTeam ? units(s) : s.enemies) {
-    const scale = (f.hp ?? 1) * (u.enemy ? f.enemyHP ?? 1 : 1);
-    u.hp *= scale; u.max *= scale;
     for (const m of [...u.moves, ...u.passives]) {
-      if (!u.enemy && (f.signatures === false || f.repeatSignatures?.includes(u.species))) m.signature = false;
+      if (!u.enemy && f.signatures === false) m.signature = false;
       for (const e of m.effects) {
-        if (f.reliableBind && !u.enemy && u.species === "voltish" && m === u.moves[1] && e.support === "bind")
-          e.likelihood = "likely";
-        if (u.enemy && (e.support === "harm" || e.support === "displace"))
-          e.intensity *= f.enemyDamage ?? 1;
         if (e.status === "slowed" && f.slow !== undefined) {
           e.opportunities = f.slow;
           if (f.slow === 0) { e.support = "unsupported"; e.reason = "Length fixture without Slow."; }
@@ -87,12 +83,7 @@ export function lengthCamp(previous: BlendRun, f: LengthFixture): BlendRun {
   if (nextRoom === undefined) throw new Error("No next fixture encounter.");
   const routed = structuredClone(s); routed.room = nextRoom - 1;
   const battle = command(routed, { kind: "advance" });
-  // Keep recovery proportional to the common HP scale. Revival already uses max HP.
-  if (nextRoom === 3)
-    for (const u of battle.team) {
-      const before = s.team.find(t => t.id === u.id)!;
-      if (before.hp > 0) u.hp = Math.min(u.max, before.hp + RECOVERY_STATION_HP * (f.hp ?? 1));
-    }
+  applyBlendRecovery(s, battle, f);
   const next = seatBlendEncounter(applyLengthFixture(battle, f, false));
   next.stats = structuredClone(s.stats);
   next.stats.encounters.push({ room: next.room, opportunities: {} });

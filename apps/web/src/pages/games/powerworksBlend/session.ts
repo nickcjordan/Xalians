@@ -4,8 +4,10 @@ import {
   type BlendRun,
   type BlendCommand,
   type BlendFrame,
+  type BlendPace,
+  isBlendPace,
 } from "@xalians/rules/dungeon/blend";
-import { frameWords, recoveryAmounts } from "./view";
+import { displayHP, frameWords, recoveryAmounts } from "./view";
 
 export const SAVE_KEY = "xalians.powerworks.blend.v1";
 const VERSION = 1;
@@ -23,10 +25,10 @@ export type Session = {
   record: RecordBeat[];
   seen: string[];
 };
-export const freshSession = (seed = 1): Session => ({
+export const freshSession = (seed = 1, pace: BlendPace = "standard"): Session => ({
   seed,
   commands: [],
-  run: createBlendRun(seed),
+  run: createBlendRun(seed, { pace }),
   record: [],
   seen: [],
 });
@@ -75,7 +77,7 @@ export function applyCommand(
                 room: session.run.room,
                 text: `Recovery station: ${recovered
                   .map(
-                    (r) => `${r.name} +${r.amount} (${r.before} → ${r.after})`
+                    (r) => `${r.name} +${displayHP(r.amount)} (${displayHP(r.before)} → ${displayHP(r.after)})`
                   )
                   .join("; ")}.`,
               },
@@ -102,6 +104,7 @@ export function saveSession(session: Session) {
     version: VERSION,
     rules: RULES,
     seed: session.seed,
+    pace: session.run.pace ?? "standard",
     commands: session.commands,
     seen: session.seen,
     fingerprint: encode(session.run),
@@ -114,11 +117,12 @@ export function restoreSession(raw: string): Session {
     data.version !== VERSION ||
     data.rules !== RULES ||
     !Number.isInteger(data.seed) ||
+    (data.pace !== undefined && !isBlendPace(data.pace)) ||
     !Array.isArray(data.commands) ||
     data.commands.length > 2000
   )
     throw new Error("Incompatible blend save.");
-  let session = freshSession(data.seed);
+  let session = freshSession(data.seed, data.pace ?? "standard");
   for (const c of data.commands) {
     if (!c || !["act", "continue", "revive", "retreat"].includes(c.kind))
       throw new Error("Invalid saved command.");

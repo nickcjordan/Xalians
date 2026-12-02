@@ -1,0 +1,2451 @@
+{
+  "source": "origin/main 4c11abb7, before pass 8",
+  "runs": [
+    {
+      "seed": 1,
+      "commands": [
+        {
+          "kind": "act",
+          "opportunity": 1,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 4,
+          "order": {
+            "move": 3,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 5,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 6,
+          "order": {
+            "move": 2,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 7,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 9,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 10,
+          "order": {
+            "move": -1,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 11,
+          "order": {
+            "move": 0,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 12,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 14,
+          "order": {
+            "move": 0,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 16,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 18,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 19,
+          "order": {
+            "move": 3,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 21,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 23,
+          "order": {
+            "move": -1,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 25,
+          "order": {
+            "move": 2,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 26,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 28,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 30,
+          "order": {
+            "move": -1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 32,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 34,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 35,
+          "order": {
+            "move": 2,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 36,
+          "order": {
+            "move": 1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 37,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 39,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 40,
+          "order": {
+            "move": 2,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 41,
+          "order": {
+            "move": 0,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 43,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 45,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 46,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 47,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 49,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 50,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 51,
+          "order": {
+            "move": -1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 52,
+          "order": {
+            "move": 1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 54,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 55,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 57,
+          "order": {
+            "move": 0,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 59,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 61,
+          "order": {
+            "move": 0,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 62,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 64,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 65,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 67,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 68,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 70,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 71,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 73,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 74,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 76,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 77,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 78,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 80,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 81,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 83,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 84,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 86,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 87,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 89,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 91,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 92,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 94,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 95,
+          "order": {
+            "move": -1,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 96,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 98,
+          "order": {
+            "move": 3,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 99,
+          "order": {
+            "move": 2,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 100,
+          "order": {
+            "move": -1,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 101,
+          "order": {
+            "move": 3,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 103,
+          "order": {
+            "move": 3,
+            "target": "D4"
+          }
+        }
+      ],
+      "hashes": [
+        "88ee8f6c8a3d00409e268b4a3a283100e7e7ba15c1258385df0436f231f4900a",
+        "ecf2304b87d86af656f7c0f109d1dc30eeb98c77d08da24da64f103a59e9d8b4",
+        "607df0a6a5a8466c43fe226908b32b76187574aa8805f863b2586e984c3c3504",
+        "42df1a6c7e21b0a5ef0f659e48e301771af9e90bdd5ad67c8c4972d8dad3f2f6",
+        "e0d7859bb8f5de32dc6284117d3d76d425a9334274f9339631089525e40804a1",
+        "b20023314be31defd8530f0e1e9229476e4d6e027b3ba747da64f80bce6e52f3",
+        "6265d95d3b0df412ab8a76b324aecbb92be221e2f413119cce85aae283aba063",
+        "3af43b68732f0abee72ee8563a232a9d14c8c0272a0c391bdb8ab9fc2c02c50a",
+        "74011b6a377864bf7a45e80c47d599a48645f0ce359cdfd861998aecde52137e",
+        "2e2225864b596f1e10d46759eda44730a7008b921039f2d1288e2d958bc8f368",
+        "a1b1e9c7a0611eac769d20a45a6ef239fc674f365bdb68d909f83b5adea18662",
+        "8a65b9fb8702f85c53097d8f73b370810d2b09812606768d29b598f23497520a",
+        "5a758a22ff2bb28eedfa2a03a4a8c340c8737cac33656c59b5984a7fd3470e7a",
+        "3d2a211a03bd9bafae16787dfbb0c89114a74fc4c3bf933b9d02cf3f2c2857e6",
+        "b55de7be8df01a4db5788e2d72a55d965d653a2f1179ab9a7ef45c2be0fade3e",
+        "dc21cd6c39c0b30ea41fa7f79ebf8ffbad3b22c6a1496b0800e92c3ccf1629c1",
+        "730e73c213a8c4c2a4caf6cd1e373038268baa5987442095f334484a7ee53c41",
+        "5ef0af87eacddcc29b1b721d63014b1f3cc3b12c29fc6b9ab7b9a2aa65feb674",
+        "d656b24e15d77c75604c70da807352689f3fe261984fbc4b7dd2742c43ff1907",
+        "048f65b18652fdd5893398ff58e2047c09d528ac6b2a60d949e23951078f43db",
+        "7c736ef08f408bb4341d638a932444b63a79e27531eab6c180ecc5557c2f07ab",
+        "ca95170f87cd9b8fd36fdb61822a26bc3aa095e80a3955d1e3bac9fab7361bcd",
+        "002c190f3dbeb2575dccb730c7fc50e3afeba1935fc9188992797f69212c724f",
+        "c26bba5d15c9ac7b9ebb655529a2b91fd20778c609c5f32e5c303b5616fd3ffb",
+        "411e9a2cbf2ad2a9f8def8d042d24e8521e9b4c936e1f876b380b473124f95f1",
+        "c7cf91fe49bc1fc9b2975e9c1958da3e9d10ca528ed6cbe0388b249074c0feda",
+        "0442c0816c43facdd2d74f18f60d7208e853d65e3e64b14e4d389dd22567bc78",
+        "37696cd9b0b00a37578b4c433fdafcb28898c102b2fe24a7c448f249d4ca3bf7",
+        "f4c140477f31093428c971b2f2c64f62ae0864b2d358514903a9cbeed07fad64",
+        "4a092e318ab2650a7f353759e0bd9eddb35c7fb6f60c112f0cbe3ed0ae644b30",
+        "93f4f268679193ef19485aa3f4247c402cffe1600110e7564c76a92788c45b0c",
+        "aabcfadf1cccd368d90ea036c0c0119c9f6ce6595f06f692aa6b31dc82bf11ae",
+        "419b725fa364f177313c4ecc3b7c6b504414f259a76f1d50da5b3b047701af90",
+        "7e03117a6e4333f180411826cb011f864c6935bf45b412eb0e2695777cc997c9",
+        "be2f84fc121223597f694233b05157da9466c5213678fd14f17babb0da7108d3",
+        "4beca5108a433454ce111dc8441c4d1a653c3dccac84f1b5ff76eb4a375566c5",
+        "0f2f7a9fdba3805aa433a0b6bd4b92e51a5bd6a18178265126afb82ccb96b6a7",
+        "5a4f0687b4c074d643192807ba459478d875c930c91f889f90dc163da95c311e",
+        "c1de88261f3163e7faa4b700bb27da925161104b54406d65cce56bc1a1aa4cd0",
+        "93db33106b416ef81c132a25c0e73852d795edc52627227303353ca3512db570",
+        "3840a305e3816d5528dc45a7c971dd42c47f799cdc6ee6b165e1669a437f2bbe",
+        "508d890b67656648f6605108461df6d7c49f70c7735e3d75bcf719b96a657d01",
+        "57c22889ad9fc25d93321fa728592510a0bf0e6949631d6198fe4391c7e8c99a",
+        "76879f0ffeeb840b72e03d0940d6b1ee82c01cd0cc72ef70456d876540493493",
+        "2ae5fd4613dd46fc9dae0ae42eb9f10a3d77b314a8a188b02d75ff4075e2416b",
+        "4e0d49f46e49729da2f05dbf14fda93c1bf45e36131afb84ea19c5d6f6cf1d32",
+        "f1cd2da4dea975ab123498531ddb4cf014c7f4484cce32cb5dc74517703df356",
+        "f49557952970206534283f638522e1f8d5cd3f96bb1cf079567f7408b2e81a04",
+        "6c443f3952884393c07d3fde8c5f5b462560093545020c0b5fd9103a4bdd8597",
+        "86036b7743b7e60e0a55820bdec6cce0b298817a472a2d3231322130fe0cb4d0",
+        "9c8b026164f326a96931eefba63e6447ac6f058d160b35768ccf4d0d63fc795d",
+        "6385773721ca88c8c5fc71b23dd8b0744e335aa3e58b74029df698cd5d8e90da",
+        "a0c6e23ad77bc51be7c39e9be54385f7d7617bcaa2dd4e144ff73311158897ec",
+        "491b38e3d35c088351fb30e0195d498d29861258816546610b46a8038caa9088",
+        "ff20b3db6451d42e759e349545b4e752301384b93f9a2eec56e218f205604670",
+        "b6c8ea80a1bd4e096a0b093cd5d0cdb36140d0133ed2bafe806fe76fb1a9e264",
+        "55d803a3eb750b5d13f78d0dda3ae1175ecfdfa812f070069635ffeb7e53b211",
+        "1bb814d7a791b89068cfc6c92dc0645dd35b70751c7318f654c18bfea17622ea",
+        "5309b3e3131736fac846ad6066bc5a5823ab26f4d8c7c46a12159235973a0f31",
+        "6a40d2e09f581e8966fff9f7208ba2900d9bda0760217d7e2aab41843be8a467",
+        "a2d347f054b083c62f9bed19635bf4f17286af6b40466ed991aacdf6d6187541",
+        "36c0fd9569e1c8462bc9e51082a7917d2a847ed59b9bda7e7515edf32a82a94d",
+        "b263b3650810db58e46aad81812509bdb8f8823935cfcf61c986ff597ed36fc3",
+        "4ad260d533a685e3f6dc0444ec3f905ceb2939df746c2fdf75a2fa601738e6ee",
+        "1233f0e9f8322ac3bd6c3943b3a86a2f79601d3095a34b1762f408b12262cb68",
+        "fe75824527209bea7c1992da19d9cfb08c8478324f6ab42cf6e3b972ff73b194",
+        "e0243e2977d5d959cf839bf52ae6d11ceb6448c66356d491e0565479c69cf829",
+        "f680242653c9de087b5c7df618b95102fed59be3cf915693852dfebb930b1f89",
+        "431618e3643a876c755ec7ef84d1ec7d52456f1769921f2c7d3478a69c248d1c",
+        "a0799d24e53ad6cb595002d2ea36c7308d9f5040458051f441b2e8d775ea0190",
+        "65770ce436069fe3da8bee032cfa9790c0b14248582ac98b0073c89c9eb0c7e6",
+        "c2d2bd51c793b915b542735270cd950d194b337f9b60f38b48ba13af82158741",
+        "882195cfa62fa785cca29655f4603d5d17ddd61c48c77a637db807263ed5123e"
+      ]
+    },
+    {
+      "seed": 7,
+      "commands": [
+        {
+          "kind": "act",
+          "opportunity": 1,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 4,
+          "order": {
+            "move": 3,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 5,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 6,
+          "order": {
+            "move": 2,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 7,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 9,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 10,
+          "order": {
+            "move": -1,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 11,
+          "order": {
+            "move": 0,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 12,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 14,
+          "order": {
+            "move": 0,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 16,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 18,
+          "order": {
+            "move": 2,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 19,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 21,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 23,
+          "order": {
+            "move": -1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 25,
+          "order": {
+            "move": 2,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 26,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 28,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 30,
+          "order": {
+            "move": -1,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 31,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 33,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 34,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 36,
+          "order": {
+            "move": 1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 37,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 38,
+          "order": {
+            "move": 3,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 40,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 41,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 43,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 45,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 46,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 47,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 49,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 50,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 51,
+          "order": {
+            "move": 1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 53,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 54,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 56,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 57,
+          "order": {
+            "move": 2,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "revive",
+          "id": "H"
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 59,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 61,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 63,
+          "order": {
+            "move": 0,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 64,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 66,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 68,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 70,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 71,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 73,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 75,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 77,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 78,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 80,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 82,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 84,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 85,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 86,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 90,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 91,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 92,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 96,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 97,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 99,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 102,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 103,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 104,
+          "order": {
+            "move": 3,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 107,
+          "order": {
+            "move": 3,
+            "target": "M5"
+          }
+        }
+      ],
+      "hashes": [
+        "75e214f8bffdd8ad4c4c54e3279213785e67fd990345561ea9bb7ef5f25c074e",
+        "4b6b9249e646137ccda5572da0072c6fbe0161d608376a1e1bba0b43bdc113c3",
+        "3648bddc975325d1457fcb9d9ea98bc9df147b6837694e76cd80042bf9b361e4",
+        "3acaa1d3b4cdbe231c5d37dde71283de3dd53a34681832144e3037d459d98b7a",
+        "e0a1f8a280504de139fa3ad4f75fad126c1de45ba1646f7ecf1ebfea66568107",
+        "964a4a40af233a35cc57c241b56e8b594c6d6db8e35c3cfa58ab1711fd5df31d",
+        "606ca786387f8fcb3da4661c45e90d631b5685ec38a0a8f108abd1110018d965",
+        "886e532df11d9712725a0934d85f27590bc5a9d37fddeae11a7e3f9ba8889cf0",
+        "2c9f1ea7332b17742702bc53948f9c6bb73fc8d811905421ed66a38c1460a804",
+        "d7f7c5f320a9735d9ae5f6a1a7d14566f6dd1e5237476d76bebc00af673c9860",
+        "00aeff36446d83951a51722f635255edfeb927f9b8251311dd6585d10185d266",
+        "3da807013c96a968b9c060d5c6442e1d74515d866c0ce2e612e06596fa0d9a88",
+        "cf8c4f91deac7b150e55a93b986bb5aaf163fcd73539b511d13cb5bfa7db33eb",
+        "f9d118c557c660dda034461ed434609a6961a56cb1011251d06fa0e1c55edc7f",
+        "ce55765b92a18638f69e27bc8577a09255b9845b6610d8f6a656ce8ed492da91",
+        "749caf03edc2ee9f9cb255a518bdc812b9feaf0d7eec8e9be55e5fd12189716f",
+        "b0bea1e2e20c4f35b2ef1e77e84eb3e22feab44be1a6cca1eba56b146b8e65f8",
+        "515395d9a7661f72266bb62773d29447d87209103b4f5a134665c125562bcc3c",
+        "c66134558a69153f53a3a34b604df32aa1f8a8451068c2eae0ae33318efa2bf2",
+        "0a1f2790bf19ebf764e4dfaf7fcc9ca9980fa0a1d82abf01c53cfbad78c4baab",
+        "9810a25015b164d5c4097064d91d84080a6e46cd99d19de09589d00f86036c5b",
+        "66c6a352a2e8d0244702b31027823abdf4cf6c73eaf277ec48ffef3cc635be5b",
+        "21c4f1691a0559e9801231d8e647ad4ad5ca7769f8db983fb49cfda71e685d1c",
+        "6f482d15cd7971026a0ee5c55bde56c0dcc4d4f2ae72a0a1251ee8641213733f",
+        "1b89078ddc81f363eb2ac787b4e876a4f441cc5b369f9963e2f47e0ec4475626",
+        "4a4b64a4fbb92bf9ee73c6ebdad2918a907ba02401d787642b8d45da69a15426",
+        "21a31fcfa679621288e64e69675dcf65a53be6d7a8152417da234f46bdcf6352",
+        "240143842b4579c68323db07c0d61e4cdb63074c49b401cd23ca68bcc3b8ffbc",
+        "f97316477359234ef919598679433a98cad137064fa084f808257b811731f6b3",
+        "ccbc8a86275a56b9957e84ea88e8d284d4c86f6fc50c7a29c26bd45af4ad0a09",
+        "aa1d9664004f76952ccf680b4cab80ddfea615a0618981fffdcfcfd195438957",
+        "43a8428336113d3eb784a66b1c8ed10cb91c3d989da12bef6a4d5b50d4caf230",
+        "595ecf304e9cfbbd896d8dc613dbb4c02d5acbc631127ae849640f7ceb302902",
+        "b69fb9a7b6a66d4cb2f8546890a093fe7cdb994cb22906424175a4cbba07c573",
+        "3e9e6896b8176f4634af82ceaf3d8ca50151eec4f1fbd1da63ad8507bc80b0d5",
+        "c443faff052f6fb29f0ea4ea9cde893cb0ac6fee9ddaa7b989fa5ce0eb9cbbbe",
+        "89e4e8f365ca725c541110781d7241a6e723fe0bc4e400ee971f87db0ad0fb05",
+        "126fdbd44875d352928097a8b63f6d1f28a8d8ab4a09cfa91d0ec5c560d1bb74",
+        "debd7d9098ec908453bb358dac0891189fdd3f5351b6191d5f25e0d97cf8e207",
+        "79c784061170b947a47b5d6d3b2bff8d7717b8456aa99bc235623c2adc0c55c6",
+        "98da20275c5c42c4e8c5fc2f0bd97947b49e3e5eda36d27965897c33a421d37d",
+        "aadf81edfbc9872a1fc42c1698fb9a127f964640ab24c00c51f1d8a44d4cd0dc",
+        "c3946ebde918feab9a979f030adbbf2fd8826dc12859c641fb20086a246a0d96",
+        "1298c801793bb88634891f8428e1fa9220efb755dd9003d3fca0646b4b73416c",
+        "2a26d4471188a87b67e6636b6a0c30d781d45810558ca9af022f00f9da16f472",
+        "91d3d5c28a4888470be106de1c2845d9fb06fbfdcc2bbdf0e9e71789ae8fc8ab",
+        "867cad8879f7603fda2f72741213e16199691f20903d57bbf569006f9d1bb15d",
+        "8d5e52f4e14eeb52bad9e43d7c2917eee287199c62be71335e17f2f15cad4091",
+        "6d429cae2b36266cbe3f5d4297c292a56d9a7fff2114c2f4e1ca4836b09ead20",
+        "a8f8086cfac4ba432085f2154a19b79014f1444bfdeb6eb2ecacd7e1046ac076",
+        "057daea774f9e4daa268546c0554992925bc6366bb270aed3a20bd7b43ff3b21",
+        "2d22e65b76c55871419fa3fe04c86de4c42f2e0290217bf4d4b24f0098ba3959",
+        "3594cc747fe7dc36d38920b5cbc017b7267ee279999b1b3ddc116d3f34992dc8",
+        "865750a7b591e026d3018b95cdd76488e3c2ccbd288e2ab314a00f9e0bb5d4ec",
+        "10c13ab8724ecdbd10a92e9fd025c6eb359ff64651b761b3e70b302ce5bfb723",
+        "82dac60421345ec28e5f3f0c95c090fa8720031f1845231ede6d9b67008ae2c5",
+        "685bf48a87b0e16d7493228f143152862ce2756f3b6d1a3e32be4f1831abab7f",
+        "f961144dd85523191f8b4bd40290487c5e7dbe47f308091c4a03d8a9aca9fcfd",
+        "a861774af6ae8214bf56d571245a65ca5bd0d6fd183fbc721cb4744052aec6ef",
+        "762e29989494ea836527c25712fdeced01b3849a481ee4a035cb06006c972ab8",
+        "1045ddd125b4d19d943810633b803cb97b2cb09957517113c3a153c6a01f5964",
+        "089894ba5895fb8f609434893a84925e9ff3daa06bb2c0ab5a3833f718303c19",
+        "db50058114834f58d1186f04468f4348bfb9b412ffb56af78f2ef946f2574e7b",
+        "5db2f5b1a4c4cad36884a0ba225c68c32d49d2ddc2aa4bd9df0f1c7df990ee5f",
+        "fed5ceafc0eb36788f16f621bf3f4d23e93190d9a7cacd9171062b8a08ed713c",
+        "e6c6058aef0bc42a18fcf20a89690e47f0f2b943ed6b42882b40ab3737067755",
+        "b639874b3c4bfb56cc1947a83b601505865ce0c10934e4d5dccb9157e62b9068",
+        "4146af671357994ea5a779f5778d23b95f4c58100173082753307a16806ba331",
+        "622d9403df2f5e895af4040da17c3d2b1a0c7b7562bb9428f61ababffd62588d",
+        "5c9fc8b5a0341de5635a9ba91e1b9ae14846839a54a6942e2142236579f2b664"
+      ]
+    },
+    {
+      "seed": 19,
+      "commands": [
+        {
+          "kind": "act",
+          "opportunity": 1,
+          "order": {
+            "move": 0,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 4,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 5,
+          "order": {
+            "move": 0,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 6,
+          "order": {
+            "move": 2,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 7,
+          "order": {
+            "move": 3,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 9,
+          "order": {
+            "move": 3,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 10,
+          "order": {
+            "move": -1,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 11,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 12,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 14,
+          "order": {
+            "move": 0,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 16,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 18,
+          "order": {
+            "move": 2,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 19,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 21,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 23,
+          "order": {
+            "move": -1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 25,
+          "order": {
+            "move": 2,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 26,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 28,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 30,
+          "order": {
+            "move": -1,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 31,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 33,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 34,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 36,
+          "order": {
+            "move": 1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 37,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 38,
+          "order": {
+            "move": 3,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 40,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 41,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 43,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 45,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 46,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 47,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 49,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 51,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 52,
+          "order": {
+            "move": -1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 53,
+          "order": {
+            "move": 1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 55,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 57,
+          "order": {
+            "move": 3,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 59,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 61,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 63,
+          "order": {
+            "move": 0,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 64,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 66,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 68,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 70,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 71,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 73,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 75,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 77,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 78,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 80,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 82,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 84,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 85,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 89,
+          "order": {
+            "move": -1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 90,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 91,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 95,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 96,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 101,
+          "order": {
+            "move": 2,
+            "target": "M5"
+          }
+        }
+      ],
+      "hashes": [
+        "243a00575c2a0f638de7d87abc860371464d4a7a4933fc47c1564df97d97c911",
+        "703047e125ae4841f13848c91eac419056469360d808bbea8460ba81854cf9b3",
+        "3f60220382fd56a84e501859930044648bf22dabd1380b826f1c23ec1017d4ba",
+        "c12a31d76f9ddd587ae8816ba7d4fb3c66b80de6cf81f88e09cb17838737bebe",
+        "40426d507fca21ede306691ba14aaf2331b049b33d78426ca1ee7d4709a91b82",
+        "e07559dadfe771d6ff69879547555f681700bc50e1cb7ea4f38b76d5eb41b468",
+        "1ca84726ffa3497873941f950c8dccc738dc72f3c13ea03ef2710efc3cfa5594",
+        "4726d7b6bcf4c7951ebe2a941df8d670cf11b5568c86baf0bd6bfa40db09eebc",
+        "abbee9fd27c95bdaef77ab00e6652145f845d729c32c437a59e0ff33f9ece447",
+        "973fd612f75c26175be9b39d8f50dd55df3f45fc4e954dec399351a1bc2f23b1",
+        "b6d1298515448958f8c28d89c0c08b62a67321940783e99c7619dec7015e7b76",
+        "b61f48403e326054f817964f21dbcc97098f95bdc0585561193c51efb85978e8",
+        "5ae956287cd0b27adef34b167aad9d54fefec0d17667b8d2e2e1c7ca04a8bb20",
+        "9f6acb07d1709c15b7bd1f015321b25bf8d1ae09865c51b838982b163016a598",
+        "93ddd802c44bdb4930d496d08bda87129dface513979763b3239ebb9e3dbfe98",
+        "7de31c235fba56c0023db2fe8bd8a9ca4df0fdb905e49d5d4da6c3482bc03d45",
+        "61024308709a58961530eb1921c69c19b7c14115fac37a4a4fc81d3cadaedf54",
+        "e46a7c8371c994c910610e0850912b415e585075e87503512162dde0d0ed9e28",
+        "6d92dc8f9f6f5aff07de80009f963ab17c2b04b88daf94546324d83c402d2f7d",
+        "b5439c92d9fd94aeaa7b6d45f3027159892447d00f698e3e0b1be41db66e2135",
+        "72352402128e49ddb2d44e153ef128fd8f4266abe3f149df0cee4286f319d94f",
+        "df65d5e233a39dc14b4b9c419637c5671d68e3ba187276ea7305a4df7b4c0584",
+        "4f6f21686d964ac6a7ae2e26ef5aaa0de04b5d48e1923ae52753917df8c71dbc",
+        "f7d9642db4bd2811e9f8dafc75dacf9578f1666bcd040f80022f3c4577bcdc0a",
+        "6136ecde9649cb5a72336fda8e6d2b8c97f0053ed1c722a771cce67c1c478fc7",
+        "46491afb11fe648f520b42df1448cd0049017af5a7e65d5774d30ac2af6351d8",
+        "c2a27f070b3f3e653eb7ca4dba67435488b4d965ea4f9f77af0339e58c68726a",
+        "f3e9eebbaca2ac5fd76ebd341e055967ea79621920a20100923d0debf4c32f6c",
+        "9a0e88c576a6d8e9b694f31cb475245801e767513aefc108e732ddc382a15ea4",
+        "57acb226dae40ece0769a69a1d3b0841e5c1fa1997f6483406de07e0eb5ddae5",
+        "a8245ff162989a9b0cac859b344748e40988478b6d141f240e4cf340af2c7839",
+        "56fe38f66697a9d9ba28046beb2f45b4a6d3e0a0509bd8140a63d4fc397c6976",
+        "0b48c3d23811a8aa1dd1e6a522633bde5e4f69070b6f00ccf14f014c7081c357",
+        "8525c3dc5839b25c02aeb6d39daa0f0fe0d55e3d078fe092fdaf951146440a75",
+        "f066c7857d171e6e80e14eee9ce96050dbf2536b23d31a2672b53e62ea6e398e",
+        "d5d91cd00c91d9a54d16328bee08fb7ada65842c8cde77d564729a88961f7a40",
+        "310a8fa10c23b2ec54653e445221dd43bbd2cf1dbb9647f75abde0fd6892e66b",
+        "c840d9b8e70464465722cf4260ca7d16cbdeef366bc5541d1976fd2bab01f512",
+        "fab4ea40b02034f0b65a4e791c59947dab0fa1f7f107a8b79165f4e7f66585b7",
+        "ca32baadfbc56bdc04ddbb820012432c5ae20c4eb37c43dca110539735fa600a",
+        "1682e5577309206f63a9343ce3e818e3c79e65fb3c14e5bc42580c82753e0523",
+        "8d75d4433ab3321facc7f9249978380a6ceceb12fd163b34ae97b44335aada65",
+        "8500ed08578b4d035ff1b08f8cee0366382c7d9c2e70b48f5271ce622727ae3c",
+        "8e6fee42d725bb99ffe59760ac9d182a487feabbb9d9a1d6f8ab2831bf3b9b21",
+        "a9336efe947f5041c6f89412628b696de4e9ec813dd811141735ac776f596401",
+        "6fdd12c9571a1e665eab2d89171e81c6b78784d1d34d1438e628508bd99f92f1",
+        "dad4717a0311d820fb79f0102c24834612fe53e6db61c89eb434fcc51b12dcd2",
+        "b5f1b52f37c2b13dc1f63c6697f1041ae8f7b18a68c0c5a4b298bd7c8feba605",
+        "059661e5ac1d0c2289177c8a84a59d8cdc1fc8c1ca2876251df370fbc5135dea",
+        "37a3b18af0b1ca18a0b00d49a44eeac8665f505df5b924959151abcd400a9e4d",
+        "62d29646f0dc85930e97bef95c7f75b274bf9fe1e9da84f4451f36cea6048195",
+        "a3f12d455349cb0d0152b15da21ce806d13aaf28daeaab87caca7b9e9b42e8d1",
+        "a73efd93bae69bc808f999f9810eee9340a8a8b35498f403850c2bcf6fefa148",
+        "eb7b499a5c454272d33e4a440f1d140dd8c7a3d44e2960905bfa228dc89c8057",
+        "d5ccc89f6922aadd20df96ef42db77ae0ff2c7590fb4b77a4d06a3cfb8d41a5a",
+        "2ebd21f77871d33926b96c47d564ff075738e0d6e0f592a73ee55a9f8c3167d2",
+        "21aa55ae702ea9eccc56cdc3c4835e4376fb322f79398bc78036d8f0a5ae8468",
+        "5174c8beada5acc578b14517679ab567caaa152982b4feea5938c35bb244bf52",
+        "05df6e3424751665c15d4d25756e2030a2c106efd55e1df2a63e6da292429e2b",
+        "cce2e64ebef1a51f1464b7e6cb4f1aa0255a41466a25db59168f550be058945b",
+        "e8577aecb0cad3df5d5c0386f1ec330e72e4ef19af5d456332652b65884beb70",
+        "068ad667782fbeaa1ba233f8a1c14e31f4153eaf421d06ee739f45e302d3478b",
+        "74a30b6e0dbedd341a34f8445feb74998a4bd3cfa126c95747cd6318550ad1a5"
+      ]
+    },
+    {
+      "seed": 1001,
+      "commands": [
+        {
+          "kind": "act",
+          "opportunity": 1,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 4,
+          "order": {
+            "move": 3,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 5,
+          "order": {
+            "move": 0,
+            "target": "M1"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 6,
+          "order": {
+            "move": 2,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 7,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 9,
+          "order": {
+            "move": 3,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 10,
+          "order": {
+            "move": -1,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 11,
+          "order": {
+            "move": 0,
+            "target": "M2"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 12,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 14,
+          "order": {
+            "move": 0,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 16,
+          "order": {
+            "move": 0,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 18,
+          "order": {
+            "move": 2,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 19,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 21,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 23,
+          "order": {
+            "move": -1,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 25,
+          "order": {
+            "move": 2,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 26,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 28,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 30,
+          "order": {
+            "move": -1,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 32,
+          "order": {
+            "move": 3,
+            "target": "M3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 33,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 34,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 36,
+          "order": {
+            "move": 1,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 38,
+          "order": {
+            "move": 3,
+            "target": "S2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 39,
+          "order": {
+            "move": 3,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 41,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 42,
+          "order": {
+            "move": 2,
+            "target": "D2"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 44,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 46,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 47,
+          "order": {
+            "move": 0,
+            "target": "M4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 48,
+          "order": {
+            "move": 0,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 50,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 51,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 52,
+          "order": {
+            "move": -1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 53,
+          "order": {
+            "move": 1,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 55,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 56,
+          "order": {
+            "move": 3,
+            "target": "V3"
+          }
+        },
+        {
+          "kind": "continue"
+        },
+        {
+          "kind": "act",
+          "opportunity": 58,
+          "order": {
+            "move": 0,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 60,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 62,
+          "order": {
+            "move": 0,
+            "target": "M5"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 63,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 65,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 66,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 68,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 70,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 71,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 74,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 75,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 76,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 79,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 80,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 82,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 84,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 85,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 88,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 89,
+          "order": {
+            "move": 0,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 90,
+          "order": {
+            "move": 2,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 93,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 94,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 95,
+          "order": {
+            "move": 1,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 98,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 99,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 102,
+          "order": {
+            "move": 3,
+            "target": "B4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 103,
+          "order": {
+            "move": 2,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 105,
+          "order": {
+            "move": 3,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 106,
+          "order": {
+            "move": 2,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 108,
+          "order": {
+            "move": 3,
+            "target": "D4"
+          }
+        },
+        {
+          "kind": "act",
+          "opportunity": 109,
+          "order": {
+            "move": 2,
+            "target": "D4"
+          }
+        }
+      ],
+      "hashes": [
+        "629136701d48065f508517e964a55355c745fa5b67ef58b7bbba80f6d0ae34a9",
+        "a5e65d1cb5d1ded153d62e7f1877cfab1395ab92fce85dfc4c61073536dd74ab",
+        "2b851191d021d30133972671f59a194561ee515db9d46e7354299fc09bed7825",
+        "e7358be1f3453e7eb1d2f6e823649102c65f95fa4ad7b509bacda0cc7e187093",
+        "79e9c1fcb1a87694d529a783509e8583dd93a230510218c258044de4287cdf8c",
+        "7a71285d82b329e1879592d4f5e768e2ca6fb770d40404046e008d9f4fc2755e",
+        "1404fa7566cc98af60fa53dd75e86368ebf8da0a7bfb6b31021176f173bae15e",
+        "94bd7dfad6d0174f51801f4544250549ce1291032df625e48a1a17b03652dbfc",
+        "e71520b8382ca044c32d390e71cf03b716f064f5fc5ca5d97689326052511149",
+        "a16a06058aeb52c20bd16e15c772b83080d88a33cfb25a8e1f7f73f727c99a52",
+        "234a79d5da4e579d3c05bd4ee3edf575a33c157c4e6e6f50f22b271824737b2b",
+        "86d1835ebb47fded5d5e643a8ef65650f096511b6dadd4edb543267c874a5e0f",
+        "39bfedf6315490c29b157ef5b364d060d5b51958dbbe45b857a322cb28e81a8e",
+        "818bc40dc3ed85b8e3915b75c0d3bef8732536de1d0466e21e46453d4a2cba06",
+        "2cdf2d5ce41056b050e012b6fcfaab11199c0dee5caf025e8acbae0b8474694b",
+        "4940e8a65004f9b663bc2f4ec8a26bfa6af088f523c9ce9451b09446cc64263a",
+        "96747a51ca24d4a711cab08ff86b35a2272db65adf8a4805c38b0a1e1202452e",
+        "8e32df0930b089f8e24bb9f65f854c69cd0a9f91b90481668e89ba39182d9987",
+        "832ff0535f8129caafaea27ed5693852110cbac1ae5da2160c2d80ba043e0e9b",
+        "a4b4c92e4c4e36d8ca66d6f009254a4db559a09903cfaab14b945ab87f3db2d2",
+        "f52abfbac2011adc5726a5ca4ffeca82eea3f4c64edda731ac1593aa70038f76",
+        "641d072d51dd38da8fd2c9b82ca9336081d578a70f1963171d9677df7ca43199",
+        "47dc1d36f11063b0c11bfd2aa9d0387ef66d3b025a8003d3be7fe9bd3469d96a",
+        "b101d5f8af423efc4d94bfb8b3895660aee9c2c0180b26b22dd5c7b5b7975f4b",
+        "450c56221cf963f65d0b607e06537c9b2292ab0251099004ebeb5cd595164463",
+        "5c70878ca6fdd83b61fb3e300c92aebef4679f29eb70827e6384347df1424f0a",
+        "7214db3eee417bdd6a77dd5d90b9dabe6374258da33d9c849c8460e2e93f3684",
+        "6ac2362888f4bfa7e0d90cf7aaee64a745126dbc7cdd17bf3019bf6bb53fd804",
+        "c07e48bee3e49be8aed291e7be02cad377d38559c8f1993b0a56bc15e5ad05c3",
+        "f187bbf37dcd40c6b057de9bbe1079913bd5385c0190c9eb824d0919d3bddf77",
+        "9ab0eeee9d8d2ec44ea55658a3a7b67527aeb46eff4607b9e5940b38236b1a2a",
+        "e97444ec9ab7155e235782fe78f131c20d149c2bec164da5cadf4abebe67d9f8",
+        "15789633856027dddf8d16c3e29b789a71caab2f7af772fa8d49b54abf5e1989",
+        "b5ecea404fd1843d52f987769e3e6ec94535c7412bc14a3c734bb29d1e47e8cb",
+        "c5b39b58195a52a77dad1cee9e99877450b27ba35a48ed8b01710877e914ce20",
+        "56110d50eea837fca5f8cddeec70b4a4f23b2358e04519495b8d296f39e04967",
+        "798db17ec0392ae36c9e36ee692d3f295b1a4a2b8b8964c07fbe6fe561977447",
+        "5762d593d37138639c7243fc41c3fd6c9e5cbe5a83e7001be502bc1a7be070fe",
+        "12b5c713e01be4e93ed0ed0d48d5f3c20f890202b25cd6a8b868555d79e9e107",
+        "956b58276f905232191be3b34ddadb761970eddd0974b00d64afe5f20963d903",
+        "d9b5b6ced66e0104ac67c552968a51e58be555c4c87dab7f35d05dd32215eba4",
+        "caf477fcba3a07c2f9c02f01f0e515c0a4c36428e7270dcf8751f926d4e2561e",
+        "3de838f10dc2edfee7ca98922900bb2d56c70b6a474e05e0f9a84a996e182969",
+        "b3d75abfca6b60fd9c97c77c6c7059eccafe30b5dea2520e01f7ba18e6929e69",
+        "45fbff0e3b56f700f37b0ecbaf9f02b6b8fc268048efe095cfec9fc384084c38",
+        "bdcd963a4341c0b3712c79e52f18fb712a5b54859970313a3fcd830a13e26eb5",
+        "152d96fd412d100b2d0033f5aae1e8b0447e67523eb1f3d1070a26415972c8db",
+        "77ab6fd2340c3c1bb73842cade27122a3169bc64ae2c09bdbca10b4cbd8aada0",
+        "ec4841a223e81ff67893ef38b76851fbdd666131ca0a4c6d595d2e510d0689cc",
+        "e21e1d7e289f98910143b8ffc9945bca6506e7e480efcbb176f0155dd477a0ff",
+        "43133944ded40e15d44a56d66322813baa4a2d6c9cd52b6edd816f21e0373790",
+        "97ed2d71971814bc7d9846ad69c9699b0f0d549b50f9878eeb7cd442dc9b3280",
+        "72c53aad3eb3026207b1707eaf9a352dc7167b317dc3d281f1c9afddd7c00ddc",
+        "90ef3ce56b24dc25727ad2a732f66d7f53a341cf7f6b10d1e84653e78c64b80a",
+        "cd69d08e8f8dd98e1d019bc815c5f28198bbafc0664d03ee980448b55e087fc8",
+        "b8d6a5e0cb14087e3543e6576f27f47095b0db84994ff96e07a024da2a07b483",
+        "bcaddb234a1bc14ad319d79af00571b2b1df4d5eafd94edd35988f60d633c3d9",
+        "a85a64b6892becbfecaa12ae601fa68ee78682d22e3c1c3f52cea21e7c59998e",
+        "dc9331d068a2cf6a4aca5ef2f00201435212f3594d687a6e0126b7e8b3c100a1",
+        "ec3615f313ac5687af1b8fc149a85a74eb4631d6e14151983bfefa7c7d6d8524",
+        "ddcd3bfc5dbc0d8675420be20d74b59500c7acd2c9eb04c186e2e67ec9ca31ce",
+        "8addc80df8f392a2de2644db9616bfff8fadd35907547237b30c770a17887ae7",
+        "bc2e987bec346f00c23089ebb31257c815a0bf0e854517b5507628e64709339e",
+        "69fc66efafc48c356568bce13161cfa274993c8046990fc71676cd904ea1a663",
+        "b29786496aa13a65f5418e063b8085a447f7430d38044a11f103de36e2dc0160",
+        "e7ec02c7d3b8048a3f48d82394bd8a21d6ca24cefd4953b07f6c7b6a10987d1c",
+        "8bdc95067a244e306be6ae9ade2b903714a8242f1e131fcef132c9015095757f",
+        "c58dad8310f819038a2810dc43d329bef2a72b8dd93b426506890136428f9123",
+        "11a4080fe63fd020788da5872ca534df2688b600fbf8e29d9e1d3bdf90914004",
+        "5f82b17a2b02f2efeafdfef04f8b6df8e56de8201b2a2ebcb95ece86eb159fb9",
+        "262655e8ddab5a392ce13c6698fe7d6986406580cb3837946b6fcc1e15d86d7b",
+        "fd28f8e3ad7a1ced6b282ed232d99ed794721662a01be3c69664a60763f9943c"
+      ]
+    }
+  ],
+  "critic": {
+    "command": {
+      "kind": "act",
+      "opportunity": 6,
+      "order": {
+        "move": 2,
+        "target": "M1"
+      }
+    },
+    "initial": "f48b0b60df1641f1e18fef180427edc0309ef1e2216bebf0f5e1806d6c3c9b59",
+    "result": "59dc91cd0449164452a3ab4100c9cd7b10f2b87a100d5d59f4700f21b4af3062"
+  }
+}

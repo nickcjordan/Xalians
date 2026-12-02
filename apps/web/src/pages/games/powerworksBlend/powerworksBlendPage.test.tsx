@@ -1,3 +1,4 @@
+import { PACE_KEY } from "./pace";
 import React from "react";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest";
 import {
@@ -17,6 +18,7 @@ import {
   SAVE_KEY,
   restoreSession,
   freshSession,
+  saveSession,
   type Session,
 } from "./session";
 beforeEach(() => {
@@ -249,5 +251,36 @@ describe("blend page input and completion", () => {
     expect(restoreSession(localStorage.getItem(SAVE_KEY)!).record).toEqual(
       s.record
     );
+  });
+});
+
+describe("next-run pace choice", () => {
+  it("defaults to Standard and starts the selected short pace", () => {
+    mount();
+    expect(screen.getByRole("radio", { name: "Standard" })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("radio", { name: "Short (challenge)" }));
+    expect(localStorage.getItem(PACE_KEY)).toBe("challenge"); begin();
+    expect(restoreSession(localStorage.getItem(SAVE_KEY)!).run).toEqual(createBlendRun(1, { pace: "challenge" }));
+  });
+  it.each(["standard", "challenge", "quick"] as const)("persists URL pace %s", pace => {
+    localStorage.setItem(PACE_KEY, "challenge");
+    window.history.replaceState({}, "", `/powerworks/blend?pace=${pace}`);
+    mount(); begin(); expect(localStorage.getItem(PACE_KEY)).toBe(pace);
+    expect(restoreSession(localStorage.getItem(SAVE_KEY)!).run).toEqual(createBlendRun(1, { pace }));
+  });
+  it("uses browser choice on a fresh visit and ignores an invalid URL value", () => {
+    localStorage.setItem(PACE_KEY, "quick");
+    window.history.replaceState({}, "", "/powerworks/blend?pace=invalid");
+    mount(); begin(); expect(restoreSession(localStorage.getItem(SAVE_KEY)!).run.pace).toBe("quick");
+  });
+  it("keeps saved pace while changing the next-run preference in Menu", () => {
+    localStorage.setItem(SAVE_KEY, saveSession(freshSession(7, "challenge")));
+    window.history.replaceState({}, "", "/powerworks/blend?pace=quick"); mount();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Standard" }));
+    expect(restoreSession(localStorage.getItem(SAVE_KEY)!).run.pace).toBe("challenge");
+    fireEvent.click(screen.getByRole("button", { name: "Restart" }));
+    fireEvent.click(screen.getByRole("button", { name: "Restart run" })); begin();
+    expect(restoreSession(localStorage.getItem(SAVE_KEY)!).run).toEqual(createBlendRun(7));
   });
 });

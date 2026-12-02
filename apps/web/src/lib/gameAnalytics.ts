@@ -1,3 +1,4 @@
+import type { BlendPace } from '@xalians/rules/dungeon/blend';
 import { analyticsAllowed, track } from './analytics';
 import { useEffect, useRef } from 'react';
 
@@ -11,7 +12,7 @@ export function useArcadeStart(gameId: string, deal: string, fresh = true) {
   }, [gameId, deal]);
 }
 
-type RunSnapshot = { room: number; phase: string };
+type RunSnapshot = { room: number; phase: string; pace?: BlendPace };
 const endings: Record<string, string> = { won: 'victory', lost: 'defeat', retreated: 'retreat' };
 
 // Observe accepted engine transitions, never presentation re-renders or replay.
@@ -23,12 +24,12 @@ export function powerworksAnalytics(mode: 'turn' | 'classic' | 'blend') {
     if (saved > 0 && saved <= startedAt) startedAt = saved;
   } catch { /* Duration can still be measured for this visit. */ }
   return {
-    begin() {
+    begin(pace: BlendPace = "standard") {
       startedAt = Date.now();
       if (analyticsAllowed()) {
         try { localStorage.setItem(storageKey, String(startedAt)); } catch { /* Optional analytics. */ }
       }
-      void track('powerworks_run_started', { mode });
+      void track('powerworks_run_started', { mode, ...(mode === 'blend' ? { pace } : {}) });
     },
     transition(before: RunSnapshot, after: RunSnapshot) {
       if (before.phase === after.phase && before.room === after.room) return;
@@ -40,7 +41,7 @@ export function powerworksAnalytics(mode: 'turn' | 'classic' | 'blend') {
       }
       if (result && !endings[before.phase]) {
         const cleared = after.room + Number(after.phase === 'won' || (before.phase === 'camp' && !enteredFight));
-        void track('powerworks_run_finished', { result, encounters_cleared: cleared, minutes: Math.max(0, Math.round((Date.now() - startedAt) / 60000)) });
+        void track('powerworks_run_finished', { result, ...(mode === 'blend' ? { pace: after.pace ?? 'standard' } : {}), encounters_cleared: cleared, minutes: Math.max(0, Math.round((Date.now() - startedAt) / 60000)) });
         try { localStorage.removeItem(storageKey); } catch { /* Optional analytics. */ }
       }
     },

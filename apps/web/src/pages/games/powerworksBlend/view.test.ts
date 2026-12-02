@@ -1,3 +1,4 @@
+import { displayHP } from "./view";
 import { describe, expect, it } from "vitest";
 import {
   createBlendRun,
@@ -167,4 +168,10 @@ describe("blend comparison surface", () => {
     s.enemies[0].hp = 0;
     expect(timeline(s, 844).some((x) => x.id === s.enemies[0].id)).toBe(false);
   });
+});
+
+it("displays fractional pace health without floating point tails", () => {
+  expect(displayHP(6.5855999999999995)).toBe(6.5856);
+  expect(displayHP(31.849999999999998)).toBe(31.85);
+  expect(displayHP(14)).toBe(14);
 });
