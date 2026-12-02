@@ -37,80 +37,169 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
         Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) + 0.5;
       try {
         for (const name of Object.keys(critic3Cases)) {
-          await p.goto(
-            `${base}/scripts/blendReview/index.html?state=critic3&case=${name}`
-          );
-          await settled(p);
-          if (name.includes("slow-preview"))
-            await p.locator('[data-move="2"]').click();
-          if (name === "161-phone-three-enemies-dense") {
-            await p.locator('[data-move="1"]').click();
-            await p.locator('[data-plate="D2"]').hover();
-          }
-          const boxes = await p
-            .locator(
-              "[data-battle-figure], [data-plate], [data-result], [data-move]"
-            )
-            .evaluateAll((es) =>
-              es.map((e) => ({
-                kind: e.hasAttribute("data-battle-figure")
-                  ? "figure"
-                  : e.hasAttribute("data-plate")
-                  ? "plate"
-                  : e.hasAttribute("data-result")
-                  ? "row"
-                  : "key",
-                id:
-                  e.getAttribute("data-battle-figure") ??
-                  e.getAttribute("data-plate") ??
-                  e.getAttribute("data-result") ??
-                  e.getAttribute("data-move"),
-                r: e.getBoundingClientRect().toJSON(),
-                clientWidth: e.clientWidth,
-                scrollWidth: e.scrollWidth,
-                clientHeight: e.clientHeight,
-                scrollHeight: e.scrollHeight,
-              }))
+          for (const preview of [false, true]) {
+            await p.goto(
+              `${base}/scripts/blendReview/index.html?state=critic3&case=${name}`
             );
-          for (const figure of boxes.filter((b) => b.kind === "figure"))
-            for (const protectedBox of boxes.filter((b) => b.kind !== "figure"))
+            await settled(p);
+            if (preview && name.includes("slow-preview"))
+              await p.locator('[data-move="2"]').click();
+            if (preview && name === "161-phone-three-enemies-dense") {
+              await p.locator('[data-move="1"]').click();
+              await p.locator('[data-plate="D2"]').hover();
+            }
+            const boxes = await p
+              .locator(
+                "[data-battle-figure], [data-plate], [data-result], [data-move], [aria-label=Timeline]"
+              )
+              .evaluateAll((es) =>
+                es.map((e) => ({
+                  kind: e.hasAttribute("data-battle-figure")
+                    ? "figure"
+                    : e.hasAttribute("data-plate")
+                    ? "plate"
+                    : e.hasAttribute("data-result")
+                    ? "row"
+                    : e.hasAttribute("data-move")
+                    ? "key"
+                    : "timeline",
+                  owner: e.closest("[data-plate]")?.getAttribute("data-plate"),
+                  id:
+                    e.getAttribute("data-battle-figure") ??
+                    e.getAttribute("data-plate") ??
+                    e.getAttribute("data-result") ??
+                    e.getAttribute("data-move"),
+                  r: e.getBoundingClientRect().toJSON(),
+                  clientWidth: e.clientWidth,
+                  scrollWidth: e.scrollWidth,
+                  clientHeight: e.clientHeight,
+                  scrollHeight: e.scrollHeight,
+                }))
+              );
+            const figures = boxes.filter((b) => b.kind === "figure");
+            expect(figures.length).toBeGreaterThanOrEqual(6);
+            for (let i = 0; i < figures.length; i++) {
+              const figure = figures[i];
+              for (const other of figures.slice(i + 1))
+                expect(
+                  overlaps(figure.r, other.r),
+                  `${name}: figure ${figure.id} overlaps figure ${other.id}`
+                ).toBe(false);
+              for (const protectedBox of boxes.filter(
+                (b) =>
+                  b.kind !== "figure" &&
+                  !(b.kind === "plate" && b.id === figure.owner)
+              ))
+                expect(
+                  overlaps(figure.r, protectedBox.r),
+                  `${name}: figure ${figure.id} covers ${protectedBox.kind} ${protectedBox.id}`
+                ).toBe(false);
+            }
+            if (height === 390) {
+              expect(await p.locator('[data-lane="figures"]').count()).toBe(0);
+              const portraits = await p
+                .locator("[data-plate]")
+                .evaluateAll((plates) =>
+                  plates.map((plate) => {
+                    const portrait = plate.querySelector(
+                      "[data-plate-portrait]"
+                    );
+                    const art = portrait?.querySelector("img, svg");
+                    return {
+                      id: plate.getAttribute("data-plate"),
+                      portraitId: portrait?.getAttribute("data-plate-portrait"),
+                      count: plate.querySelectorAll("[data-battle-figure]")
+                        .length,
+                      r: portrait?.getBoundingClientRect().toJSON(),
+                      header: plate
+                        .querySelector("[data-plate-header]")!
+                        .getBoundingClientRect()
+                        .toJSON(),
+                      name: plate
+                        .querySelector("[data-creature-name]")!
+                        .getBoundingClientRect()
+                        .toJSON(),
+                      artLoaded:
+                        art instanceof HTMLImageElement
+                          ? art.complete && art.naturalHeight > 0
+                          : !!art,
+                    };
+                  })
+                );
+              expect(portraits).toHaveLength(figures.length);
+              for (const portrait of portraits) {
+                expect(portrait.count, `${name} ${portrait.id}`).toBe(1);
+                expect(portrait.portraitId).toBe(portrait.id);
+                expect(portrait.artLoaded).toBe(true);
+                expect(portrait.r!.height).toBeGreaterThanOrEqual(28);
+                expect(portrait.r!.width).toBeGreaterThanOrEqual(28);
+                expect(portrait.r!.left).toBeGreaterThanOrEqual(
+                  portrait.header.left
+                );
+                expect(portrait.r!.right).toBeLessThanOrEqual(
+                  portrait.name.left
+                );
+                expect(portrait.r!.top).toBeGreaterThanOrEqual(
+                  portrait.header.top
+                );
+                expect(portrait.r!.bottom).toBeLessThanOrEqual(
+                  portrait.header.bottom
+                );
+              }
+            } else {
+              expect(await p.locator("[data-plate-portrait]").count()).toBe(0);
+            }
+            const rowFonts = await p
+              .locator("[data-result-label]")
+              .evaluateAll((es) =>
+                es.map((e) => ({
+                  label: getComputedStyle(e).fontFamily,
+                  row: getComputedStyle(e.closest("[data-result]")!).fontFamily,
+                }))
+              );
+            expect(rowFonts.length).toBeGreaterThan(0);
+            for (const fonts of rowFonts) expect(fonts.label).toBe(fonts.row);
+            const plates = boxes.filter((b) => b.kind === "plate");
+            for (let i = 0; i < plates.length; i++)
+              for (const other of plates.slice(i + 1))
+                expect(
+                  overlaps(plates[i].r, other.r),
+                  `${name}: ${plates[i].id} overlaps ${other.id}`
+                ).toBe(false);
+            for (const plate of plates)
+              for (const key of boxes.filter((b) => b.kind === "key"))
+                expect(
+                  overlaps(plate.r, key.r),
+                  `${name}: plate ${plate.id} covers key ${key.id}`
+                ).toBe(false);
+            for (const box of boxes.filter(
+              (b) => b.kind === "key" || b.kind === "row"
+            )) {
               expect(
-                overlaps(figure.r, protectedBox.r),
-                `${name}: figure ${figure.id} covers ${protectedBox.kind} ${protectedBox.id}`
-              ).toBe(false);
-          const plates = boxes.filter((b) => b.kind === "plate");
-          for (let i = 0; i < plates.length; i++)
-            for (const other of plates.slice(i + 1))
+                box.scrollWidth,
+                `${name} ${box.id} horizontal overflow`
+              ).toBeLessThanOrEqual(box.clientWidth + 1);
+              if (box.kind === "key")
+                expect(
+                  box.scrollHeight,
+                  `${name} key ${box.id} vertical overflow`
+                ).toBeLessThanOrEqual(box.clientHeight + 1);
+            }
+            for (const label of await p.locator("[data-committed-act]").all()) {
+              const r = await label.boundingBox();
               expect(
-                overlaps(plates[i].r, other.r),
-                `${name}: ${plates[i].id} overlaps ${other.id}`
-              ).toBe(false);
-          for (const box of boxes.filter(
-            (b) => b.kind === "key" || b.kind === "row"
-          )) {
-            expect(
-              box.scrollWidth,
-              `${name} ${box.id} horizontal overflow`
-            ).toBeLessThanOrEqual(box.clientWidth + 1);
-            if (box.kind === "key")
-              expect(
-                box.scrollHeight,
-                `${name} key ${box.id} vertical overflow`
-              ).toBeLessThanOrEqual(box.clientHeight + 1);
-          }
-          for (const label of await p.locator("[data-committed-act]").all()) {
-            const r = await label.boundingBox();
-            expect(r!.y + r!.height, `${name} rail label`).toBeLessThanOrEqual(
-              height === 390 ? 100 : 148
-            );
-            expect(await label.innerText()).toMatch(
-              /Strike|Beam|Ram|Shield cycle|Core surge|Rush|Release interrupted/
-            );
-          }
-          for (const chip of await p.locator("[data-aim-chip]").all()) {
-            const r = await chip.boundingBox();
-            expect(r!.width).toBeGreaterThanOrEqual(44);
-            expect(r!.height).toBeGreaterThanOrEqual(44);
+                r!.y + r!.height,
+                `${name} rail label`
+              ).toBeLessThanOrEqual(height === 390 ? 100 : 148);
+              expect(await label.innerText()).toMatch(
+                /Strike|Beam|Ram|Shield cycle|Core surge|Rush|Release interrupted/
+              );
+            }
+            for (const chip of await p.locator("[data-aim-chip]").all()) {
+              const r = await chip.boundingBox();
+              expect(r!.width).toBeGreaterThanOrEqual(44);
+              expect(r!.height).toBeGreaterThanOrEqual(44);
+            }
           }
         }
       } finally {
@@ -237,8 +326,8 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
           expect(figures.length).toBeGreaterThanOrEqual(6);
           for (const figure of figures) {
             expect(figure.display).not.toBe("none");
-            expect(figure.width).toBeGreaterThanOrEqual(32);
-            expect(figure.height).toBeGreaterThanOrEqual(32);
+            expect(figure.width).toBeGreaterThanOrEqual(28);
+            expect(figure.height).toBeGreaterThanOrEqual(28);
             expect(figure.top).toBeGreaterThanOrEqual(100);
             expect(figure.bottom).toBeLessThanOrEqual(height - 80);
           }
