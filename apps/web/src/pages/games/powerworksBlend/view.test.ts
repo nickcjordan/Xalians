@@ -19,7 +19,7 @@ describe("blend comparison surface", () => {
   it('distinguishes an empty clear from a landed or failed condition',()=>{
     const s=createBlendRun(1), f={team:s.team,enemies:s.enemies,time:s.time,text:''};
     expect(statusMark({...f,event:{kind:'removed'}})).toBe('No change');
-    expect(statusMark({...f,event:{kind:'resisted',status:'corroding'}})).toBe('Failed corroding');
+    expect(statusMark({...f,event:{kind:'resisted',status:'corroding'}})).toBe('Corrosion resisted');
     expect(statusMark({...f,event:{kind:'status',status:'corroding'}})).toBe('corroding');
   });
   it("describes capped health loss and identifies a tick owner", () => {
@@ -148,7 +148,7 @@ describe("blend comparison surface", () => {
       )
         .effects.map(effectWords)
         .join(" ")
-    ).toContain("40% 1t");
+    ).toContain("40% 1 turn");
   });
   it.each([844, 1280])(
     "keeps portraits apart and ghosts every repeat at width %s",

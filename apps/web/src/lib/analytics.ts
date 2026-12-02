@@ -11,7 +11,7 @@ const arcade = oneOf('artillery', 'patience', 'sweep', 'relay', 'match');
 const result = oneOf('victory', 'defeat', 'retreat', 'draw', 'completed', 'abandoned');
 let storyEraKeys: Set<string> | undefined;
 const schemas: Record<string, Record<string, (value: unknown) => boolean>> = {
-  powerworks_run_started: { mode: oneOf('turn', 'classic') },
+  powerworks_run_started: { mode: oneOf('turn', 'classic', 'blend') },
   powerworks_encounter_finished: { index: count, result },
   powerworks_run_finished: { result: oneOf('victory', 'defeat', 'retreat'), encounters_cleared: count, minutes: count },
   arcade_game_started: { game_id: arcade },
@@ -26,7 +26,7 @@ const schemas: Record<string, Record<string, (value: unknown) => boolean>> = {
 // Only published route templates leave the browser. Unknown paths never leave.
 const staticPaths = new Set([
   '/', '/overview', '/generator', '/privacy', '/account', '/trade/new', '/species', '/planets', '/glossary',
-  '/duel', '/duel/reference', '/reclamation', '/long-return', '/powerworks', '/powerworks/classic',
+  '/duel', '/duel/reference', '/reclamation', '/long-return', '/powerworks', '/powerworks/classic', '/powerworks/blend',
   '/arcade', '/arcade/artillery', '/arcade/patience', '/arcade/sweep', '/arcade/relay', '/arcade/match',
   '/train', '/train/match', '/train/physics', '/encyclopedia', '/encyclopedia/story',
   '/encyclopedia/worlds', '/encyclopedia/species', '/encyclopedia/powers', '/encyclopedia/index',

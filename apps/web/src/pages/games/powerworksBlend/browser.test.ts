@@ -60,6 +60,53 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
         );
         for (const row of rows)
           expect(row.scroll, row.id ?? "").toBeLessThanOrEqual(row.width + 1);
+        const fits = await p
+          .locator("[data-move], [data-plate]")
+          .evaluateAll((es) =>
+            es.map((e) => ({
+              move: e.hasAttribute("data-move"),
+              text: e.textContent,
+              width: e.clientWidth,
+              scrollWidth: e.scrollWidth,
+              height: e.clientHeight,
+              scrollHeight: e.scrollHeight,
+            }))
+          );
+        for (const e of fits) {
+          expect(e.scrollWidth, e.text ?? "").toBeLessThanOrEqual(e.width + 1);
+          if (e.move)
+            expect(e.scrollHeight, e.text ?? "").toBeLessThanOrEqual(
+              e.height + 1
+            );
+        }
+        const names = await p
+          .locator("[data-creature-name]")
+          .evaluateAll((es) =>
+            es.map((e) => {
+              const range = document.createRange();
+              range.selectNodeContents(e);
+              return {
+                name: e.textContent,
+                text: range.getBoundingClientRect().toJSON(),
+                plate: e
+                  .closest("[data-plate]")!
+                  .getBoundingClientRect()
+                  .toJSON(),
+              };
+            })
+          );
+        for (const n of names) {
+          expect(n.text.left, n.name ?? "").toBeGreaterThanOrEqual(
+            n.plate.left
+          );
+          expect(n.text.right, n.name ?? "").toBeLessThanOrEqual(n.plate.right);
+          expect(n.text.bottom, n.name ?? "").toBeLessThanOrEqual(
+            n.plate.bottom
+          );
+        }
+        expect(await p.locator("main").innerText()).not.toMatch(
+          /\d+t\b|%\d|\bOnce\b|\brepeatable\b|\bbrief\b|\bKO\b|\bXP\b/
+        );
         const lanes = await p
           .locator("[data-lane]")
           .evaluateAll((es) =>
@@ -95,7 +142,10 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
     },
     120000
   );
-  it.each([[1280, 720], [844, 390]])(
+  it.each([
+    [1280, 720],
+    [844, 390],
+  ])(
     "keeps long combat and recovery handoffs inside %sx%s",
     async (width, height) => {
       const p = await browser.newPage({
@@ -108,15 +158,19 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
           await p.goto(`${base}/scripts/blendReview/index.html?state=${mode}`);
           await settled(p);
           if (mode === "camp3")
-            await p.getByRole("button", { name: "Continue", exact: true }).click();
+            await p
+              .getByRole("button", { name: "Continue", exact: true })
+              .click();
           else {
             await p.locator('[data-move="2"]').click();
             await p.locator('[data-plate="M1"]').click();
           }
           await p.locator("main[data-busy=false]").waitFor();
-          const boxes = await p.locator("[data-plate]").evaluateAll((es) =>
-            es.map((e) => e.getBoundingClientRect().toJSON())
-          );
+          const boxes = await p
+            .locator("[data-plate]")
+            .evaluateAll((es) =>
+              es.map((e) => e.getBoundingClientRect().toJSON())
+            );
           for (const box of boxes) {
             expect(box.left).toBeGreaterThanOrEqual(0);
             expect(box.right).toBeLessThanOrEqual(width);

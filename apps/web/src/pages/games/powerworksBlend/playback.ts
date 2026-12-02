@@ -11,32 +11,11 @@ export function paceFrames(before: BlendRun, raw: BlendFrame[]) {
   const frames: PlaybackFrame[] = [],
     summary: string[] = [],
     ticks: string[] = [];
-  let pendingTickWords: string[] = [];
+  let pendingTicks: BlendFrame[] = [];
   let previous: Pick<BlendFrame, "team" | "enemies"> = before;
   for (const f of raw) {
     const e = f.event;
-    const target = [...f.team, ...f.enemies].find((u) => u.id === e?.targetId);
-    const oldTarget = [...previous.team, ...previous.enemies].find(
-      (u) => u.id === e?.targetId
-    );
-    const targetName = target?.enemy
-      ? String.fromCharCode(65 + f.enemies.findIndex((u) => u.id === target.id))
-      : target?.name;
-    const delta = target && oldTarget ? target.hp - oldTarget.hp : 0;
-    const text =
-      e && ["hit", "restore", "tick"].includes(e.kind) && target
-        ? `${targetName} ${delta > 0 ? "recovers" : "loses"} ${Math.abs(
-            delta
-          )} health${
-            e.kind === "tick"
-              ? ` (${shortStatus(e.status ?? "condition")})`
-              : ""
-          }`
-        : e?.status && ["status", "bind"].includes(e.kind)
-        ? `${targetName} ${shortStatus(e.status)} ${e.remaining ?? ""}t`
-        : e?.kind === "displace" || e?.kind === "broken"
-        ? `${targetName} charge broken`
-        : frameWords(previous, f);
+    const text = frameWords(previous, f);
     const healthChanged = allUnits(before).some(
       (u) =>
         [...previous.team, ...previous.enemies].find((x) => x.id === u.id)
@@ -59,21 +38,16 @@ export function paceFrames(before: BlendRun, raw: BlendFrame[]) {
     const routine =
       (e?.kind === "tick" && !lethal) ||
       e?.kind === "expired" ||
-      e?.kind === "hidden" ||
       (e?.kind === "removed" && !healthChanged);
-    const noChange =
-      e?.kind === "resisted" ||
-      e?.kind === "missed" ||
-      e?.kind === "withheld" ||
-      (e?.kind === "hit" && !healthChanged);
-    if (routine || noChange) {
+    if (routine) {
       summary.push(text);
-      if (e?.kind === "tick") pendingTickWords.push(text);
+      if (e?.kind === "tick") pendingTicks.push(f);
       previous = f;
       continue;
     }
-    const impactText = [...pendingTickWords, text].join(" ");
-    pendingTickWords = [];
+    const impactText = text;
+    const events = [...pendingTicks, f];
+    pendingTicks = [];
     const actorId = playbackActor(f),
       actor = allUnits(before).find((u) => u.id === actorId);
     const last = frames.at(-1),
@@ -81,21 +55,20 @@ export function paceFrames(before: BlendRun, raw: BlendFrame[]) {
     const continuation =
       sameMoment &&
       (last.events.some((x) => x.event?.actorId === actorId) ||
-        ["broken", "displace", "result"].includes(e?.kind ?? ""));
+        ["broken", "displace", "result"].includes(e?.kind ?? "") ||
+        (e?.kind === "tick" &&
+          last.events.some((x) => x.event?.kind === "tick")));
     if (continuation) {
       last.team = f.team;
       last.enemies = f.enemies;
       last.rail = f.rail ?? last.rail;
-      last.events.push(f);
+      last.events.push(...events);
       last.impactText += " " + impactText;
     } else {
       frames.push({
         ...f,
-        events: [f],
-        impactText:
-          (e?.moveName && ["hit", "status", "bind", "restore"].includes(e.kind)
-            ? `${actor?.name ?? ""} · ${e.moveName}: `
-            : "") + impactText,
+        events,
+        impactText,
         anticipationText: e?.moveName
           ? `${actor?.name ?? "A creature"} prepares ${e.moveName}.`
           : e?.kind === "lost"
@@ -106,16 +79,20 @@ export function paceFrames(before: BlendRun, raw: BlendFrame[]) {
     previous = f;
   }
   // Routine state changes appear together at handoff, with their short summary.
-  const failed = raw.filter((f) =>
-    ["resisted", "missed", "withheld"].includes(f.event?.kind ?? "")
-  ).length;
-  const other = summary.length - ticks.length - failed;
+  if (pendingTicks.length) {
+    const f = pendingTicks.at(-1)!;
+    frames.push({
+      ...f,
+      events: pendingTicks,
+      impactText: ticks.join("; "),
+      anticipationText: "Conditions take effect.",
+    });
+  }
+  const other = summary.length - ticks.length;
   return {
     frames,
-    summary: [
-      ...ticks,
-      ...(failed ? [`${failed} effects did not land`] : []),
-      ...(other ? [`${other} routine changes`] : []),
-    ].join("; "),
+    summary: [...ticks, ...(other ? [`${other} routine changes`] : [])].join(
+      "; "
+    ),
   };
 }

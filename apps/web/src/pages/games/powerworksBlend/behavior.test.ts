@@ -206,6 +206,6 @@ describe("cold critic decision and playback regressions", () => {
     expect(paced.frames[0].impactText).toContain("loses 2 health");
     expect(paced.frames[0].impactText).toContain("loses 3 health");
     expect(paced.frames[0].anticipationText).not.toMatch(/loses|landed|failed/);
-    expect(paced.summary).toContain("1 effects did not land");
+    expect(paced.frames[0].impactText).toContain("resists Stun");
   });
 });
