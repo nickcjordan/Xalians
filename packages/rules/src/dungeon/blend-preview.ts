@@ -58,6 +58,9 @@ export type BlendProjectionBranch = {
 export type BlendActProjection = {
   order: Order; legal: boolean; reason?: string; unaffected: boolean; baseline: RecipientProjection[];
   branches: BlendProjectionBranch[]; effects: EffectProjection[];
+  /** Merged current-result vectors for rendering. Exact continuation snapshots
+   * remain in branches for replay and conditional future forecasts. */
+  displayGroups?: { probability: number; branchIndexes: number[]; recipients: RecipientProjection[] }[];
   release?: {
     timing: "next-own-opportunity"; due: number; releaseAt: number; assumptions: string[]; exposure: string[];
     opening: { id: string; before: number; after: number; frames: BlendFrame[] }[];
@@ -70,14 +73,17 @@ export type OpeningProjection = {
   assumption: string;
 };
 export type ProjectionOptions = {
-  /** Positive path cap per enumeration (a cell, its forecast, or a release aim).
+  /** A four-way current-result comparison can request only its current vectors.
+   * Declared incoming threats are projected separately once for the board. */
+  includeForecast?: boolean;
+  /** Positive distinct-outcome cap per enumeration (a cell, its forecast, or a release aim).
    * This is not a cumulative grid budget. Exceeding it throws before any grid is returned.
    * Omit to enumerate exhaustively. Never samples or changes legal moves.
    */
   maxBranches?: number;
 };
 export class ProjectionLimitError extends Error {
-  constructor(readonly limit: number) { super(`Exact projection exceeds ${limit} branch paths. No partial result was returned.`); }
+  constructor(readonly limit: number) { super(`Exact projection exceeds ${limit} distinct display outcomes. No partial result was returned.`); }
 }
 class NeedChoice { constructor(readonly probabilities: readonly number[]) {} }
 const all = (s: BlendRun) => [...s.team, ...s.enemies];
@@ -93,12 +99,24 @@ function key(value: unknown): string {
     return v;
   });
 }
+/** History and random cursors do not create a new displayed outcome. Preserve the
+ * underlying snapshots and paths for exact replay, grouped under one cap entry.
+ * Conditions, costs, clocks and executed effect observations remain significant.
+ * Fresh orders chosen after a close are continuation alternatives, not another
+ * result of the current act. Their forecasts still retain their exact paths.
+ */
+function displayOutcome(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(displayOutcome);
+  if (!value || typeof value !== "object" || value instanceof Map || value instanceof Set) return value;
+  return Object.fromEntries(Object.entries(value).filter(([name]) => !["rng", "log", "trace", "stats", "text", "roll", "orders"].includes(name))
+    .map(([name, entry]) => [name, displayOutcome(entry)]));
+}
 /** Re-run only at categorical decision boundaries; never inspect seeded outcomes. */
 function enumerate<T>(run: (choose: NonNullable<ActOptions["choose"]>) => T, options: ProjectionOptions = {}, fingerprint: (value: T) => unknown = value => value): { value: T; probability: number; paths: ChoicePath[] }[] {
   if (options.maxBranches !== undefined && (!Number.isInteger(options.maxBranches) || options.maxBranches < 1))
     throw new Error("maxBranches must be a positive integer.");
   const pending: ChoicePath[] = [{ choices: [], probability: 1 }], merged = new Map<string, { value: T; probability: number; paths: ChoicePath[] }>();
-  let leaves = 0;
+  let displayed: Set<string> | undefined;
   while (pending.length) {
     const path = pending.pop()!;
     let cursor = 0;
@@ -107,15 +125,18 @@ function enumerate<T>(run: (choose: NonNullable<ActOptions["choose"]>) => T, opt
         if (cursor === path.choices.length) throw new NeedChoice(probabilities);
         return path.choices[cursor++];
       });
-      if (++leaves > (options.maxBranches ?? Infinity)) throw new ProjectionLimitError(options.maxBranches!);
       const encoded = key(fingerprint(value)), previous = merged.get(encoded);
       if (previous) { previous.probability += path.probability; previous.paths.push(path); }
       else merged.set(encoded, { value, probability: path.probability, paths: [path] });
+      if (options.maxBranches !== undefined && merged.size > options.maxBranches) {
+        displayed ??= new Set([...merged.values()].map(b => key(displayOutcome(fingerprint(b.value)))));
+        displayed.add(key(displayOutcome(fingerprint(value))));
+        if (displayed.size > options.maxBranches) throw new ProjectionLimitError(options.maxBranches);
+      }
     } catch (error) {
       if (!(error instanceof NeedChoice)) throw error;
       for (let i = error.probabilities.length - 1; i >= 0; i--) if (error.probabilities[i] > 0)
         pending.push({ choices: [...path.choices, i], probability: path.probability * error.probabilities[i] });
-      if (pending.length + leaves > (options.maxBranches ?? Infinity)) throw new ProjectionLimitError(options.maxBranches!);
     }
   }
   return [...merged.values()];
@@ -299,12 +320,25 @@ function projectBranches(s: BlendRun, order: Order | null, options: ProjectionOp
     const charge = events.some(e => e?.kind === "lapsed" && e.actorId === actorId) ? "lapse"
       : events.some(e => e?.kind === "charge" && e.actorId === actorId) ? "start"
       : u.charge !== null && after.charge === null ? (events.some(e => e?.actorId === actorId && ["blocked", "lost", "broken"].includes(e.kind)) || after.hp <= 0 ? "cancel" : "release") : "none";
-    return { ...b.value, probability: b.probability, paths: b.paths, recipients: recipients(s, b.value.state, actorId, b.value.frames), charge, forecast: projectBlendIntents(b.value.state, options), openings: projectBlendOpenings(b.value.state),
+    return { ...b.value, probability: b.probability, paths: b.paths, recipients: recipients(s, b.value.state, actorId, b.value.frames), charge, forecast: options.includeForecast === false
+      ? { assumptions: ["Conditional continuation forecast was not requested for this current-result vector."], intents: [], threats: [], branchCount: 0 }
+      : projectBlendIntents(b.value.state, options), openings: projectBlendOpenings(b.value.state),
       ...(charge === "start" && b.value.complete ? { release: releasePreview(b.value.state, actorId, order!, options) } : {}) };
   });
   return branches;
 }
 const noChange = (branches: BlendProjectionBranch[]) => branches.every(b => b.complete && b.recipients.every(r => r.before === r.after && key(r.conditionsBefore) === key(r.conditionsAfter) && r.wardBefore === r.wardAfter && r.chargeBefore === r.chargeAfter));
+function displayGroups(branches: BlendProjectionBranch[]): NonNullable<BlendActProjection["displayGroups"]> {
+  const groups = new Map<string, NonNullable<BlendActProjection["displayGroups"]>[number]>();
+  branches.forEach((b, i) => {
+    const encoded = key(displayOutcome({ recipients: b.recipients, effects: b.effects,
+      complete: b.complete, boundary: b.boundary, charge: b.charge, release: b.release }));
+    const group = groups.get(encoded);
+    if (group) { group.probability += b.probability; group.branchIndexes.push(i); }
+    else groups.set(encoded, { probability: b.probability, branchIndexes: [i], recipients: b.recipients });
+  });
+  return [...groups.values()];
+}
 /** Post-opening decision -> exact current transaction branches plus explicitly conditional future facts.
  * complete:false stops at a real intervening prompt; chance:null means unresolved, not 0%.
  * State/frames include full actor costs, own-side consequences and synchronous replies.
@@ -314,13 +348,13 @@ export function projectBlendAct(s: BlendRun, order: Order, options: ProjectionOp
   if (reason) return { order: structuredClone(order), legal: false, reason, unaffected: true,
     baseline: s.active ? recipients(s, s, s.active.actorId) : [], branches: [], effects: [] };
   const branches = projectBranches(s, order, options), effects = effectRows(s, order, branches), unaffected = noChange(branches);
-  return { order: structuredClone(order), legal: true, unaffected, baseline: recipients(s, s, s.active!.actorId), ...(unaffected ? { reason: effects.find(e => e.reason)?.reason ?? "No immediate recipient change." } : {}), branches, effects,
+  return { order: structuredClone(order), legal: true, unaffected, baseline: recipients(s, s, s.active!.actorId), ...(unaffected ? { reason: effects.find(e => e.reason)?.reason ?? "No immediate recipient change." } : {}), branches, effects, displayGroups: displayGroups(branches),
     ...(branches.length === 1 && branches[0].release ? { release: branches[0].release } : {}) };
 }
 export function projectBlendPass(s: BlendRun, options: ProjectionOptions = {}): Omit<BlendActProjection, "order"> & { order: null } {
   if (!s.active || s.phase !== "planning") throw new Error("Projection requires an open companion decision.");
   const branches = projectBranches(s, null, options);
-  return { order: null, legal: true, unaffected: noChange(branches), baseline: recipients(s, s, s.active!.actorId), branches, effects: effectRows(s, null, branches) };
+  return { order: null, legal: true, unaffected: noChange(branches), baseline: recipients(s, s, s.active!.actorId), branches, displayGroups: displayGroups(branches), effects: effectRows(s, null, branches) };
 }
 /** All authored move/aim cells, including disabled lanes, plus fallback and distinct Pass.
  * Decisions are already open: no current opening tick is re-applied to any cell.

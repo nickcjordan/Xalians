@@ -5,7 +5,7 @@ import {
   type BlendCommand,
   type BlendFrame,
 } from "@xalians/rules/dungeon/blend";
-import { frameWords } from "./view";
+import { frameWords, recoveryAmounts } from "./view";
 
 export const SAVE_KEY = "xalians.powerworks.blend.v1";
 const VERSION = 1;
@@ -36,6 +36,8 @@ export function applyCommand(
 ): { session: Session; frames: BlendFrame[] } {
   const result = blendCommand(session.run, command, true);
   const transaction = session.commands.length;
+  const recovered =
+    command.kind === "continue" ? recoveryAmounts(session.run) : [];
   const beats: RecordBeat[] = result.frames.length
     ? result.frames.map((frame, i) => ({
         id: `${transaction}:${i}`,
@@ -64,7 +66,23 @@ export function applyCommand(
       ...session,
       commands: [...session.commands, structuredClone(command)],
       run: result.state,
-      record: [...session.record, ...beats],
+      record: [
+        ...session.record,
+        ...(recovered.length
+          ? [
+              {
+                id: `${transaction}:recovery`,
+                room: session.run.room,
+                text: `Recovery station: ${recovered
+                  .map(
+                    (r) => `${r.name} +${r.amount} (${r.before} → ${r.after})`
+                  )
+                  .join("; ")}.`,
+              },
+            ]
+          : []),
+        ...beats,
+      ],
     },
     frames: result.frames,
   };

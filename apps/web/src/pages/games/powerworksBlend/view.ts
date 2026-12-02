@@ -14,6 +14,10 @@ import {
 } from "@xalians/rules/dungeon/blend-preview";
 import {
   moveAt,
+  damagePreview,
+  command,
+  matchup,
+  protectionDegree,
   tickAmount,
   type Unit,
   type Condition,
@@ -23,14 +27,16 @@ export const allUnits = (s: BlendRun) => [...s.team, ...s.enemies];
 export const playbackActor = (frame?: BlendFrame) =>
   frame?.event?.actorId ??
   (frame?.event?.kind === "tick" ? frame.event.targetId : undefined);
-export function statusMark(frame:BlendFrame) {
-  const e=frame.event;
-  if(!e)return '';
-  if(e.kind==='resisted'||e.kind==='missed')return `Failed ${e.status??'effect'}`;
-  if(e.kind==='removed')return e.status?`Cleared ${e.status}`:'No change';
-  if(e.kind==='expired')return `Ended ${e.status??'effect'}`;
-  if(e.kind==='broken')return 'Charge broken';
-  return e.status??e.kind;
+export function statusMark(frame: BlendFrame) {
+  const e = frame.event;
+  if (!e) return "";
+  if (e.kind === "resisted" || e.kind === "missed")
+    return `Failed ${e.status ?? "effect"}`;
+  if (e.kind === "removed")
+    return e.status ? `Cleared ${e.status}` : "No change";
+  if (e.kind === "expired") return `Ended ${e.status ?? "effect"}`;
+  if (e.kind === "broken") return "Charge broken";
+  return e.status ?? e.kind;
 }
 export function frameWords(
   before: Pick<BlendFrame, "team" | "enemies">,
@@ -85,6 +91,8 @@ export type ResultRow = {
   cells: Cell[];
   area?: boolean;
   allAims?: string[];
+  actorId?: string;
+  run?: BlendRun;
 };
 export function comparison(s: BlendRun) {
   if (s.phase !== "planning" || !s.active)
@@ -100,7 +108,7 @@ export function comparison(s: BlendRun) {
         const projection = projectBlendAct(
           s,
           { move, target: u.id },
-          { maxBranches: 64 }
+          { maxBranches: 64, includeForecast: false }
         );
         return {
           move,
@@ -128,6 +136,8 @@ export function comparison(s: BlendRun) {
       moves.map((move) => ({
         move,
         recipient: u.id,
+        actorId: actor.id,
+        run: s,
         area: !!moveAt(actor, move).area,
         allAims: cells
           .filter((c) => c.move === move && c.legal)
@@ -135,8 +145,23 @@ export function comparison(s: BlendRun) {
         cells: cells.filter(
           (c) =>
             c.move === move &&
-            (c.capped ||
-              c.target === u.id ||
+            (c.target === u.id ||
+              c.projection?.branches.some((b) =>
+                b.recipients.some(
+                  (r) =>
+                    s.orders[r.id]?.target === u.id &&
+                    (r.after === 0 ||
+                      (r.chargeBefore !== null && r.chargeAfter === null) ||
+                      r.added.some((c) =>
+                        [
+                          "frightened",
+                          "stunned",
+                          "entranced",
+                          "slowed",
+                        ].includes(c.status)
+                      ))
+                )
+              ) ||
               c.projection?.effects.some(
                 (e) => e.targetId === u.id && e.effect.support !== "unsupported"
               ) ||
@@ -159,8 +184,266 @@ export function comparison(s: BlendRun) {
 }
 export const percent = (p: number | null) =>
   p === null ? "?" : `${Math.round(p * 100)}%`;
+export const shortStatus = (name: string) =>
+  ({
+    frightened: "Fear",
+    slowed: "Slow",
+    stunned: "Stun",
+    restrained: "Bind",
+    concealed: "Hidden",
+    corroding: "Corrode",
+    mending: "Mend",
+    protected: "Protection",
+    entranced: "Trance",
+    sedated: "Sedation",
+    hasted: "Haste",
+    blinded: "Blind",
+    disoriented: "Confused",
+  }[name] ?? name);
+export const shortAct = (name: string) =>
+  ({
+    "Tool strike": "Tool strike",
+    "Security beam": "Beam",
+    "Capacitor rush": "Rush",
+    "Core surge": "Core surge",
+    "Emergency Water Cannon": "Water Cannon",
+  }[name] ?? name.split(" (")[0]);
+export const introLine = (name: string) =>
+  ({
+    harm: "Harm removes health now.",
+    displacement: "Displace cancels a living charge.",
+    ward: "Ward halves harm until the next own turn.",
+    restoration: "Restore adds missing health.",
+    clearing: "Clear removes matching finite conditions.",
+    protected: "Protection limits its named kind of harm.",
+    focused: "Focus blocks Fear and Trance.",
+    blinded: "Blind weakens ranged harm and visual effects.",
+    shielded: "Shield halves incoming harm.",
+    reinforced: "Reinforce reduces incoming harm by one quarter.",
+    entranced: "Trance skips a turn but preserves a charge.",
+    hasted: "Haste brings the next turn forward.",
+    sedated: "Sedation delays a turn and suppresses replies.",
+    poisoned: "Poison harms at each own opening.",
+    burning: "Burning harms at each own opening.",
+    reaction: "Replies follow the move that triggered them.",
+    frightened: "Fear halves outgoing harm.",
+    slowed: "Slow delays the next turn.",
+    stunned: "Stun cancels a charge and blocks one turn.",
+    restrained: "Bind blocks closing moves.",
+    concealed: "Hidden creatures cannot be aimed at.",
+    corroding: "Corrode harms at each own opening.",
+    mending: "Mend heals at each own opening.",
+  }[name] ?? `${shortStatus(name)} lasts for the marked own turns.`);
+
+/** Separate the chosen move and its synchronous replies from already declared
+ * enemy acts and routine opening ticks. Those threats have their own line. */
+function directChange(
+  row: ResultRow,
+  p: BlendActProjection,
+  branchIndex: number
+) {
+  const b = p.branches[branchIndex],
+    r = b.recipients.find((r) => r.id === row.recipient)!;
+  if (!row.run || !row.actorId) return r;
+  let previous = row.run,
+    rootActor: string | undefined,
+    replyActor: string | undefined,
+    loss = 0,
+    gain = 0;
+  for (const f of b.frames) {
+    const e = f.event,
+      performer =
+        e?.actorId && allUnits(row.run).find((u) => u.id === e.actorId);
+    if (
+      e?.moveName &&
+      performer &&
+      performer.moves.some((m) => m.name === e.moveName)
+    ) {
+      rootActor = e.actorId;
+      replyActor = undefined;
+    }
+    if (e?.kind === "react" && rootActor === row.actorId)
+      replyActor = e.actorId;
+    if (
+      e &&
+      e.kind !== "tick" &&
+      (e.actorId === row.actorId || e.actorId === replyActor)
+    ) {
+      const old = allUnits(previous).find((u) => u.id === row.recipient)!.hp;
+      const hp = [...f.team, ...f.enemies].find(
+        (u) => u.id === row.recipient
+      )!.hp;
+      loss += Math.max(0, old - hp);
+      gain += Math.max(0, hp - old);
+    }
+    previous = { ...row.run, team: f.team, enemies: f.enemies };
+  }
+  return { ...r, loss, gain, after: r.before - loss + gain };
+}
+function replyEffects(row: ResultRow, projection: BlendActProjection) {
+  const keys = new Set<string>();
+  if (!row.run || !row.actorId) return keys;
+  for (const b of projection.branches) {
+    let rootActor: string | undefined;
+    for (const f of b.frames) {
+      const e = f.event,
+        u = e?.actorId && allUnits(row.run).find((u) => u.id === e.actorId);
+      if (e?.moveName && u && u.moves.some((m) => m.name === e.moveName))
+        rootActor = e.actorId;
+      if (e?.kind === "react" && rootActor === row.actorId && u) {
+        const passive = u.passives.find((p) => p.name === e.moveName);
+        if (passive) keys.add(`${u.id}:${passive.key}`);
+      }
+    }
+  }
+  return keys;
+}
+export function tacticalPayoff(row: ResultRow, aim?: string | null): string {
+  const s = row.run,
+    actor = s && allUnits(s).find((u) => u.id === row.actorId),
+    enemy = s && allUnits(s).find((u) => u.id === row.recipient);
+  if (!s || !actor || !enemy?.enemy) return "";
+  const order = s.orders[enemy.id],
+    move = order && order.move >= -1 ? moveAt(enemy, order.move) : undefined;
+  const victim = order && allUnits(s).find((u) => u.id === order.target);
+  const cells = row.cells.filter((c) => c.legal && (!aim || c.target === aim));
+  const effects = cells.flatMap(
+    (c) =>
+      c.projection?.effects.filter(
+        (e) =>
+          e.actorId === actor.id &&
+          e.targetId === enemy.id &&
+          (e.chance === null || e.chance > 0)
+      ) ?? []
+  );
+  const landed = (status: string) =>
+    effects.some((e) => e.effect.status === status);
+  if (
+    enemy.charge !== null &&
+    cells.some((c) =>
+      c.projection?.branches.some((b) =>
+        b.recipients.some(
+          (r) =>
+            r.id === enemy.id && r.chargeBefore !== null && r.canceledRelease
+        )
+      )
+    )
+  )
+    return "release canceled if it lands";
+  if (landed("stunned") || landed("entranced")) return "if landed: skip turn";
+  if (landed("frightened") && move && victim) {
+    const after = cells
+      .flatMap((c) => c.projection?.branches ?? [])
+      .map((b) => allUnits(b.state).find((u) => u.id === enemy.id)!)
+      .find((u) => u.conditions.some((c) => c.status === "frightened"));
+    if (after) {
+      const before = damagePreview(enemy, move, victim),
+        next = damagePreview(after, move, victim);
+      if (before !== next) return `hit ${before} → ${next} if it lands`;
+    }
+    return "if landed: half harm";
+  }
+  if (effects.some((e) => e.effect.support === "bind"))
+    return "if landed: no closing";
+  if (landed("slowed")) return "if landed: later turn";
+  if (
+    cells.some((c) =>
+      c.projection?.branches.every(
+        (b) => b.recipients.find((r) => r.id === enemy.id)!.after === 0
+      )
+    )
+  )
+    return "next hit canceled";
+  return "";
+}
+function incomingPayoff(row: ResultRow, aim?: string | null) {
+  const s = row.run,
+    actor = s && allUnits(s).find((u) => u.id === row.actorId),
+    victim = s && allUnits(s).find((u) => u.id === row.recipient);
+  if (!s || !actor || !victim || victim.enemy) return "";
+  const cells = row.cells.filter((c) => c.legal && (!aim || c.target === aim));
+  return s.enemies
+    .flatMap((enemy) => {
+      const order = s.orders[enemy.id];
+      if (!order || order.target !== victim.id || order.move < -1) return [];
+      const move = moveAt(enemy, order.move),
+        before = damagePreview(enemy, move, victim);
+      if (!before) return [];
+      const branches = cells.flatMap((c) => c.projection?.branches ?? []);
+      const alreadyActs = branches.some((b) => {
+        const own = b.frames.findIndex((f) => f.event?.actorId === actor.id);
+        return b.frames.some(
+          (f, i) =>
+            f.event?.actorId === enemy.id &&
+            f.event.moveName === move.name &&
+            (own < 0 || i < own)
+        );
+      });
+      if (alreadyActs) return [];
+      const effects = cells.flatMap(
+        (c) =>
+          c.projection?.effects.filter(
+            (e) =>
+              e.actorId === actor.id &&
+              e.targetId === enemy.id &&
+              (e.chance === null || e.chance > 0)
+          ) ?? []
+      );
+      let next = before,
+        cause = "";
+      if (
+        branches.length &&
+        branches.every(
+          (b) => allUnits(b.state).find((u) => u.id === enemy.id)!.hp === 0
+        )
+      ) {
+        next = 0;
+        cause = "KO";
+      } else if (
+        enemy.charge !== null &&
+        branches.some((b) =>
+          b.recipients.some((r) => r.id === enemy.id && r.canceledRelease)
+        )
+      ) {
+        next = 0;
+        cause = "interrupt lands";
+      } else if (
+        effects.some(
+          (e) =>
+            e.effect.status === "stunned" || e.effect.status === "entranced"
+        )
+      ) {
+        next = 0;
+        cause = "Stun lands";
+      } else if (
+        move.approach === "closing" &&
+        effects.some((e) => e.effect.support === "bind")
+      ) {
+        next = 0;
+        cause = "Bind lands";
+      } else if (effects.some((e) => e.effect.status === "frightened")) {
+        const after = branches
+          .map((b) => allUnits(b.state).find((u) => u.id === enemy.id)!)
+          .find((u) => u.conditions.some((c) => c.status === "frightened"));
+        if (after) {
+          next = damagePreview(after, move, victim);
+          cause = "Fear lands";
+        }
+      }
+      return next !== before
+        ? [
+            `${letter(s, enemy.id)} ${before} → ${next} ${
+              cause === "KO" ? "on KO" : `if ${cause}`
+            }`,
+          ]
+        : [];
+    })
+    .join("; ");
+}
 export function effectWords(e: EffectProjection) {
-  const name = e.retained?.status ?? e.effect.status ?? e.effect.support;
+  const name = shortStatus(
+    e.retained?.status ?? e.effect.status ?? e.effect.support
+  );
   const duration =
     e.until === "permanent"
       ? "∞"
@@ -189,13 +472,19 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
       conditional: false,
       reason: "",
       canceled: false,
+      zeroReason: "",
+      element: undefined as string | undefined,
+      payoff: "",
     };
   const projections = cells.flatMap((c) =>
     c.projection ? [c.projection] : []
   );
   const values = projections.flatMap((p) =>
-    p.branches.flatMap((b) => {
-      const r = b.recipients.find((r) => r.id === row.recipient)!;
+    (
+      p.displayGroups ??
+      p.branches.map((b, i) => ({ ...b, branchIndexes: [i] }))
+    ).flatMap((b) => {
+      const r = directChange(row, p, b.branchIndexes[0]);
       const change =
         `${r.loss ? `−${r.loss}` : ""}${r.gain ? `+${r.gain}` : ""}` || "0";
       return [
@@ -222,34 +511,86 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
   const effects = [
     ...new Map(
       projections
-        .flatMap((p) =>
-          p.effects.filter(
+        .flatMap((p) => {
+          const replies = replyEffects(row, p);
+          return p.effects.filter(
             (e) =>
               e.targetId === row.recipient &&
+              (!row.actorId ||
+                e.actorId === row.actorId ||
+                replies.has(`${e.actorId}:${e.moveKey}`)) &&
               !["harm", "displace", "restore"].includes(e.effect.support) &&
               (e.effect.support !== "remove" || removed.length > 0)
-          )
-        )
+          );
+        })
         .map((e) => [effectWords(e), e])
     ).values(),
   ];
-  const charge = projections.some((p) => p.release);
-  const release = projections.flatMap(
-    (p) =>
-      p.release?.aims.flatMap((a) =>
-        a.branches.flatMap((b) =>
-          b.recipients.filter((r) => r.id === row.recipient).map((r) => r.loss)
+  const charge =
+    projections.some(
+      (p) => p.release || p.branches.some((b) => b.charge === "start")
+    ) &&
+    !!row.run &&
+    allUnits(row.run).find((u) => u.id === row.recipient)?.enemy;
+  const release = projections.flatMap((p) =>
+    (p.release
+      ? [p.release]
+      : p.branches.flatMap((b) => (b.release ? [b.release] : []))
+    ).flatMap((release) =>
+      release.aims
+        .filter((a) => row.area || a.targetId === row.recipient)
+        .flatMap((a) =>
+          a.branches.flatMap((b) =>
+            b.recipients
+              .filter((r) => r.id === row.recipient)
+              .map((r) => r.loss)
+          )
         )
-      ) ?? []
+    )
   );
   const unresolved = projections.some((p) =>
     p.branches.some((b) => !b.complete)
   );
+  const payoff = tacticalPayoff(row, aim) || incomingPayoff(row, aim);
   const changed =
     values.some((v) => v.label !== "0") ||
     effects.length ||
     charge ||
-    unresolved;
+    unresolved ||
+    payoff.length > 0;
+  const actor = row.run && allUnits(row.run).find((u) => u.id === row.actorId),
+    recipient =
+      row.run && allUnits(row.run).find((u) => u.id === row.recipient);
+  const chosen = actor ? moveAt(actor, row.move) : undefined;
+  const elemental = chosen?.effects.some(
+    (e) => e.support === "harm" || e.support === "displace"
+  )
+    ? chosen.element ?? actor?.element
+    : undefined;
+  const legalZero = !!(
+    !charge &&
+    elemental &&
+    recipient?.enemy &&
+    cells.some((c) => c.target === row.recipient) &&
+    values.length &&
+    !values.some((v) => v.label !== "0")
+  );
+  const zeroReason =
+    legalZero && recipient && actor && chosen
+      ? matchup(actor, recipient, chosen) === 0
+        ? "matchup"
+        : chosen.effects.some(
+            (e) =>
+              (e.support === "harm" || e.support === "displace") &&
+              protectionDegree(recipient, {
+                kind: "harm",
+                mechanism: e.mechanism ?? "impact",
+                element: elemental,
+              }) === "immune"
+          )
+        ? "immunity"
+        : "rounded down"
+      : "";
   const distinct = [...new Set(values.map((v) => v.label))],
     conditional = distinct.length > 1 || unresolved;
   const oneAim = [...new Set(values.map((v) => v.target))].length === 1;
@@ -266,13 +607,25 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
       }`
   );
   return {
-    label: changed
-      ? `${branches.join("/")}${unresolved ? "; ? later" : ""}${
+    label: charge
+      ? `charge → ${
+          [...new Set(release)].map((n) => (n ? `−${n}` : "0")).join(" or ") ||
+          "?"
+        } if released`
+      : changed
+      ? `${branches.join(" or ")}${unresolved ? "; ? later" : ""}${
           charge && release.some(Boolean)
-            ? `; next −${[...new Set(release)].join("/")}?`
+            ? `; then ${[...new Set(release)]
+                .map((n) => `−${n}`)
+                .join(" or ")} on release`
             : ""
         }`
+      : legalZero
+      ? "0"
       : "–",
+    zeroReason,
+    element: legalZero ? elemental : undefined,
+    payoff,
     hp: values.map((v) => v.hp),
     effects,
     conditional,
@@ -362,17 +715,36 @@ export function timeline(
 export function conditionWords(c: Condition, u: Unit) {
   if (c.status === "protected" && c.protection) {
     const p = c.protection;
-    return `${
+    return `Protection ${
       "mechanism" in p ? p.mechanism : "status" in p ? p.status : p.type
     }${"element" in p && p.element ? ` ${p.element}` : ""} ${
       p.degree === "immune" ? "immune" : "−25%"
     } ${c.remaining === Infinity ? "∞" : c.remaining + "t"}`;
   }
   if (c.group === "mending" || c.group === "degrading")
-    return `${c.group === "mending" ? "+" : "−"}${tickAmount(c, u)} ◷ ${
+    return `${shortStatus(c.status)} ${
+      c.group === "mending" ? "+" : "−"
+    }${tickAmount(c, u)} ◷ ${
       c.remaining === Infinity ? "∞" : c.remaining + "t"
     }`;
-  return `${c.status} ${c.remaining === Infinity ? "∞" : c.remaining + "t"}`;
+  return `${shortStatus(c.status)} ${
+    c.remaining === Infinity ? "∞" : c.remaining + "t"
+  }`;
+}
+export function recoveryAmounts(s: BlendRun) {
+  if (s.phase !== "camp") return [];
+  const next = command(s, { kind: "advance" });
+  if (
+    !next.log.slice(s.log.length).some((t) => t.startsWith("Recovery station:"))
+  )
+    return [];
+  return s.team.map((u) => ({
+    id: u.id,
+    name: u.name,
+    before: u.hp,
+    after: next.team.find((t) => t.id === u.id)!.hp,
+    amount: next.team.find((t) => t.id === u.id)!.hp - u.hp,
+  }));
 }
 export function forecast(s: BlendRun): {
   data?: DeclaredForecast;
