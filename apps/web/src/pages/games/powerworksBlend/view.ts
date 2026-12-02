@@ -19,6 +19,9 @@ import {
   matchup,
   protectionDegree,
   tickAmount,
+  COOLDOWN_ROUNDS,
+  DESPERATE_STRIKE_RECOIL,
+  type Move,
   type Unit,
   type Condition,
 } from "@xalians/rules/dungeon";
@@ -174,7 +177,12 @@ export function squadOrder(s: Pick<BlendRun, "team">) {
   return [...s.team].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
-export function intentWords(s: BlendRun, u: Unit, data?: DeclaredForecast) {
+export function intentWords(
+  s: BlendRun,
+  u: Unit,
+  data?: DeclaredForecast,
+  compact = false
+) {
   const order = s.orders[u.id];
   if (!order) return "";
   if (order.move === -2 || u.canceledRelease) return "Release interrupted";
@@ -208,6 +216,10 @@ export function intentWords(s: BlendRun, u: Unit, data?: DeclaredForecast) {
     }`;
     return u.charge !== null
       ? `Release ${shortAct(m.name)} · ${hit}`
+      : compact
+      ? `Charging ${shortAct(m.name)}; 0 now; release ${displayHP(damage)} on ${
+          target.name
+        }`
       : `Preparing ${shortAct(m.name)} · no hit now; releases ${hit}`;
   }
   return "";
@@ -292,11 +304,13 @@ export type ResultRow = {
   allAims?: string[];
   actorId?: string;
   run?: BlendRun;
+  declared?: DeclaredForecast;
 };
 export function comparison(s: BlendRun) {
   if (s.phase !== "planning" || !s.active)
     return { cells: [] as Cell[], rows: [] as ResultRow[] };
   const actor = allUnits(s).find((u) => u.id === s.active!.actorId)!;
+  const declared = forecast(s).data;
   const moves = [
     ...actor.moves.map((_, i) => i),
     ...(blendMoves(s).includes(-1) ? [-1] : []),
@@ -337,6 +351,7 @@ export function comparison(s: BlendRun) {
         recipient: u.id,
         actorId: actor.id,
         run: s,
+        declared,
         area: !!moveAt(actor, move).area,
         allAims: cells
           .filter((c) => c.move === move && c.legal)
@@ -412,12 +427,72 @@ export const shortStatus = (name: string) =>
   }[name] ?? name);
 export const shortAct = (name: string) =>
   ({
-    "Tool strike": "Tool strike",
+    "Tool strike": "Strike",
     "Security beam": "Beam",
     "Capacitor rush": "Rush",
     "Core surge": "Core surge",
     "Emergency Water Cannon": "Water Cannon",
   }[name] ?? name.split(" (")[0]);
+
+/** Stable before/after wording, read from the same move and recovery levers. */
+export function movePrice(m: Move, releasing = false) {
+  const rest = COOLDOWN_ROUNDS[m.recovery];
+  return [
+    ...(m.preparation === "prolonged"
+      ? [
+          releasing ? "Release now" : "0 now; release next own turn",
+          "Locks other keys till release",
+        ]
+      : []),
+    ...(rest
+      ? [
+          `${m.preparation === "prolonged" ? "Then " : ""}rests ${rest} own ${
+            rest === 1 ? "turn" : "turns"
+          }`,
+        ]
+      : []),
+    ...(m.fallback ? [`Self recoil ${DESPERATE_STRIKE_RECOIL}`] : []),
+    m.effects.some((e) => e.support === "harm" || e.support === "displace")
+      ? "Reveals concealment"
+      : "Keeps concealment",
+  ];
+}
+
+/** Each option describes a complete aim group, including zero-damage recipients. */
+export function aimGroups(s: BlendRun, cells: Cell[]) {
+  return cells
+    .filter((c) => c.legal && c.projection)
+    .map((c) => ({
+      target: c.target,
+      label:
+        letter(s, c.target) || allUnits(s).find((u) => u.id === c.target)!.name,
+      recipients: s.enemies
+        .filter((u) =>
+          c.projection!.effects.some(
+            (e) => e.targetId === u.id && e.effect.support !== "unsupported"
+          )
+        )
+        .map((u) => u.id),
+    }));
+}
+
+/** Raw move damage is not a live commitment. Use its actual declared execution. */
+function committedLoss(row: ResultRow, enemy: Unit, victim: Unit) {
+  if (
+    enemy.hp <= 0 ||
+    enemy.canceledRelease ||
+    row.run?.orders[enemy.id]?.move === -2
+  )
+    return 0;
+  const intent = row.declared?.intents.find((i) => i.actorId === enemy.id);
+  if (!intent || intent.outcomes.some((o) => !o.resolved)) return 0;
+  return Math.max(
+    0,
+    ...intent.outcomes.map(
+      (o) => o.recipients.find((r) => r.id === victim.id)?.loss ?? 0
+    )
+  );
+}
 export const introLine = (name: string) =>
   ({
     paralyzed: "Paralyzed: closing moves blocked; stationary moves work.",
@@ -538,6 +613,9 @@ export function tacticalPayoff(row: ResultRow, aim?: string | null): string {
     effects.some((e) => e.effect.status === status);
   if (
     enemy.charge !== null &&
+    !!move &&
+    !!victim &&
+    committedLoss(row, enemy, victim) > 0 &&
     cells.some((c) =>
       c.projection?.branches.some((b) =>
         b.recipients.some(
@@ -549,14 +627,19 @@ export function tacticalPayoff(row: ResultRow, aim?: string | null): string {
   )
     return "release canceled if it lands";
   if (landed("stunned") || landed("entranced")) return "skips a turn";
-  if (landed("frightened") && move && victim) {
+  if (
+    landed("frightened") &&
+    move &&
+    victim &&
+    committedLoss(row, enemy, victim)
+  ) {
     const after = cells
       .flatMap((c) => c.projection?.branches ?? [])
       .map((b) => allUnits(b.state).find((u) => u.id === enemy.id)!)
       .find((u) => u.conditions.some((c) => c.status === "frightened"));
     if (after) {
-      const before = damagePreview(enemy, move, victim),
-        next = damagePreview(after, move, victim);
+      const before = committedLoss(row, enemy, victim),
+        next = Math.min(victim.hp, damagePreview(after, move, victim));
       if (before !== next) return `hit ${before} → ${next} if it lands`;
     }
     return "halves harm";
@@ -571,7 +654,9 @@ export function tacticalPayoff(row: ResultRow, aim?: string | null): string {
       )
     )
   )
-    return "next hit canceled";
+    return move && victim && committedLoss(row, enemy, victim)
+      ? "next hit canceled"
+      : "";
   return "";
 }
 function incomingPayoff(row: ResultRow, aim?: string | null) {
@@ -585,7 +670,7 @@ function incomingPayoff(row: ResultRow, aim?: string | null) {
       const order = s.orders[enemy.id];
       if (!order || order.target !== victim.id || order.move < -1) return [];
       const move = moveAt(enemy, order.move),
-        before = damagePreview(enemy, move, victim);
+        before = committedLoss(row, enemy, victim);
       if (!before) return [];
       const branches = cells.flatMap((c) => c.projection?.branches ?? []);
       const alreadyActs = branches.some((b) => {
@@ -644,7 +729,7 @@ function incomingPayoff(row: ResultRow, aim?: string | null) {
           .map((b) => allUnits(b.state).find((u) => u.id === enemy.id)!)
           .find((u) => u.conditions.some((c) => c.status === "frightened"));
         if (after) {
-          next = damagePreview(after, move, victim);
+          next = Math.min(victim.hp, damagePreview(after, move, victim));
           cause = "Fear lands";
         }
       }
@@ -783,6 +868,13 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
     recipient =
       row.run && allUnits(row.run).find((u) => u.id === row.recipient);
   const chosen = actor ? moveAt(actor, row.move) : undefined;
+  const conditionalSelf =
+    recipient?.id === actor?.id &&
+    projections.some((p) =>
+      p.effects.some(
+        (e) => e.targetId === actor?.id && e.effect.support === "restore"
+      )
+    );
   const elemental = chosen?.effects.some(
     (e) => e.support === "harm" || e.support === "displace"
   )
@@ -827,6 +919,62 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
           : ""
       }`
   );
+  // Different aims are player choices. Only branches within one aim have odds.
+  const aimDependent = !oneAim && distinct.length > 1;
+  const aimWords = aimDependent
+    ? [...new Set(values.map((v) => v.target))]
+        .map((target) => {
+          const local = values.filter((v) => v.target === target);
+          const outcomes = [...new Set(local.map((v) => v.label))];
+          const text = outcomes
+            .map(
+              (label) =>
+                `${label}${
+                  outcomes.length > 1
+                    ? ` ${percent(
+                        local
+                          .filter((v) => v.label === label)
+                          .reduce((n, v) => n + v.probability, 0)
+                      )}`
+                    : ""
+                }`
+            )
+            .join(" or ");
+          return `${text} if aimed at ${
+            row.run
+              ? letter(row.run, target) ||
+                allUnits(row.run).find((u) => u.id === target)?.name
+              : target
+          }`;
+        })
+        .join("; ")
+    : "";
+  const deterministicAims =
+    aimDependent &&
+    [...new Set(values.map((v) => v.target))].every(
+      (target) =>
+        new Set(values.filter((v) => v.target === target).map((v) => v.label))
+          .size === 1
+    );
+  const groupedAimWords = deterministicAims
+    ? distinct
+        .map((label) => {
+          const targets = [
+            ...new Set(
+              values.filter((v) => v.label === label).map((v) => v.target)
+            ),
+          ];
+          return `aim ${targets
+            .map((target) =>
+              row.run
+                ? letter(row.run, target) ||
+                  allUnits(row.run).find((u) => u.id === target)?.name
+                : target
+            )
+            .join("/")}: ${label}`;
+        })
+        .join("; ")
+    : aimWords;
   return {
     label: charge
       ? `charge → ${
@@ -835,13 +983,22 @@ export function rowFacts(row: ResultRow, aim?: string | null) {
             .join(" or ") || "?"
         } if released`
       : changed
-      ? `${branches.join(" or ")}${unresolved ? "; ? later" : ""}${
+      ? `${groupedAimWords || branches.join(" or ")}${
+          unresolved ? "; ? later" : ""
+        }${
           charge && release.some(Boolean)
             ? `; then ${[...new Set(release)]
                 .map((n) => `−${displayHP(n)}`)
                 .join(" or ")} on release`
             : ""
         }`
+      : conditionalSelf && aim
+      ? `aim ${
+          row.run
+            ? letter(row.run, aim) ||
+              allUnits(row.run).find((u) => u.id === aim)?.name
+            : aim
+        }: 0`
       : legalZero
       ? "0"
       : "–",

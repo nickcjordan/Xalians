@@ -2,6 +2,7 @@
 // Opt in with BLEND_BROWSER_URL and PW_CHROME pointing to a running Vite and Chromium.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright-core";
+import { critic3Cases } from "../../../../scripts/blendReview/critic3";
 const base = process.env.BLEND_BROWSER_URL;
 let browser: Browser;
 async function settled(p: Page) {
@@ -17,6 +18,107 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
   afterAll(async () => {
     await browser?.close();
   }, 60000);
+  it.each([
+    [844, 390],
+    [1280, 720],
+  ])(
+    "protects all critic 3 comparison boxes at %sx%s",
+    async (width, height) => {
+      const p = await browser.newPage({
+        viewport: { width, height },
+        userAgent: "xalians-research/1.0",
+        reducedMotion: "reduce",
+      });
+      const overlaps = (
+        a: { left: number; right: number; top: number; bottom: number },
+        b: typeof a
+      ) =>
+        Math.min(a.right, b.right) > Math.max(a.left, b.left) + 0.5 &&
+        Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) + 0.5;
+      try {
+        for (const name of Object.keys(critic3Cases)) {
+          await p.goto(
+            `${base}/scripts/blendReview/index.html?state=critic3&case=${name}`
+          );
+          await settled(p);
+          if (name.includes("slow-preview"))
+            await p.locator('[data-move="2"]').click();
+          if (name === "161-phone-three-enemies-dense") {
+            await p.locator('[data-move="1"]').click();
+            await p.locator('[data-plate="D2"]').hover();
+          }
+          const boxes = await p
+            .locator(
+              "[data-battle-figure], [data-plate], [data-result], [data-move]"
+            )
+            .evaluateAll((es) =>
+              es.map((e) => ({
+                kind: e.hasAttribute("data-battle-figure")
+                  ? "figure"
+                  : e.hasAttribute("data-plate")
+                  ? "plate"
+                  : e.hasAttribute("data-result")
+                  ? "row"
+                  : "key",
+                id:
+                  e.getAttribute("data-battle-figure") ??
+                  e.getAttribute("data-plate") ??
+                  e.getAttribute("data-result") ??
+                  e.getAttribute("data-move"),
+                r: e.getBoundingClientRect().toJSON(),
+                clientWidth: e.clientWidth,
+                scrollWidth: e.scrollWidth,
+                clientHeight: e.clientHeight,
+                scrollHeight: e.scrollHeight,
+              }))
+            );
+          for (const figure of boxes.filter((b) => b.kind === "figure"))
+            for (const protectedBox of boxes.filter((b) => b.kind !== "figure"))
+              expect(
+                overlaps(figure.r, protectedBox.r),
+                `${name}: figure ${figure.id} covers ${protectedBox.kind} ${protectedBox.id}`
+              ).toBe(false);
+          const plates = boxes.filter((b) => b.kind === "plate");
+          for (let i = 0; i < plates.length; i++)
+            for (const other of plates.slice(i + 1))
+              expect(
+                overlaps(plates[i].r, other.r),
+                `${name}: ${plates[i].id} overlaps ${other.id}`
+              ).toBe(false);
+          for (const box of boxes.filter(
+            (b) => b.kind === "key" || b.kind === "row"
+          )) {
+            expect(
+              box.scrollWidth,
+              `${name} ${box.id} horizontal overflow`
+            ).toBeLessThanOrEqual(box.clientWidth + 1);
+            if (box.kind === "key")
+              expect(
+                box.scrollHeight,
+                `${name} key ${box.id} vertical overflow`
+              ).toBeLessThanOrEqual(box.clientHeight + 1);
+          }
+          for (const label of await p.locator("[data-committed-act]").all()) {
+            const r = await label.boundingBox();
+            expect(r!.y + r!.height, `${name} rail label`).toBeLessThanOrEqual(
+              height === 390 ? 100 : 148
+            );
+            expect(await label.innerText()).toMatch(
+              /Strike|Beam|Ram|Shield cycle|Core surge|Rush|Release interrupted/
+            );
+          }
+          for (const chip of await p.locator("[data-aim-chip]").all()) {
+            const r = await chip.boundingBox();
+            expect(r!.width).toBeGreaterThanOrEqual(44);
+            expect(r!.height).toBeGreaterThanOrEqual(44);
+          }
+        }
+      } finally {
+        await p.close();
+      }
+    },
+    120000
+  );
   it.each(
     [
       "critic",
@@ -89,20 +191,22 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
           .evaluateAll((keys) =>
             keys.flatMap((key) => {
               const b = key.getBoundingClientRect();
-              return [...key.children].map((child) => {
-                const range = document.createRange();
-                range.selectNodeContents(child);
-                const r = range.getBoundingClientRect();
-                return {
-                  text: child.textContent,
-                  visible: getComputedStyle(child).display !== "none",
-                  top: r.top - b.top,
-                  bottom: r.bottom - b.top,
-                  height: b.height,
-                  right: r.right - b.left,
-                  width: b.width,
-                };
-              });
+              return [...key.children]
+                .filter((child) => child.textContent?.trim())
+                .map((child) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(child);
+                  const r = range.getBoundingClientRect();
+                  return {
+                    text: child.textContent,
+                    visible: getComputedStyle(child).display !== "none",
+                    top: r.top - b.top,
+                    bottom: r.bottom - b.top,
+                    height: b.height,
+                    right: r.right - b.left,
+                    width: b.width,
+                  };
+                });
             })
           );
         for (const child of contentBounds) {
@@ -216,6 +320,56 @@ describe.skipIf(!base)("blend rendered layout and dialog contrast", () => {
         expect(
           await p.getByText("Too many outcomes", { exact: false }).count()
         ).toBe(0);
+      } finally {
+        await p.close();
+      }
+    },
+    120000
+  );
+  it.each([
+    [844, 390],
+    [1280, 720],
+  ])(
+    "keeps the resolved Slow origin at its actual prior position at %sx%s",
+    async (width, height) => {
+      const p = await browser.newPage({
+        viewport: { width, height },
+        userAgent: "xalians-research/1.0",
+        reducedMotion: "reduce",
+      });
+      try {
+        await p.goto(
+          `${base}/scripts/blendReview/index.html?state=critic3&case=204-phone-slow-preview`
+        );
+        await settled(p);
+        await p
+          .getByRole("button", { name: "Inspect", exact: true })
+          .first()
+          .click();
+        await p.locator('[data-move="2"]').click();
+        await p.locator('[data-plate="B4"]').click();
+        let found = false;
+        for (let i = 0; i < 40; i++) {
+          const before = await p
+            .locator('[data-slot="B4"][data-ghost="false"]')
+            .boundingBox();
+          await p
+            .getByRole("button", { name: "Next beat", exact: true })
+            .click();
+          if (await p.locator('[data-slow-origin="B4"]').count()) {
+            const origin = await p
+              .locator('[data-slow-origin="B4"]')
+              .boundingBox();
+            expect(origin!.x).toBeCloseTo(before!.x, 2);
+            found = true;
+            break;
+          }
+        }
+        expect(found).toBe(true);
+        await p.getByRole("button", { name: "Skip", exact: true }).click();
+        expect(await p.locator("[data-last-rail-cause]").innerText()).toContain(
+          "B delayed by Slow"
+        );
       } finally {
         await p.close();
       }

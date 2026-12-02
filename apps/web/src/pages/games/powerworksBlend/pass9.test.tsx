@@ -117,7 +117,7 @@ describe("critic 2 presentation regressions", () => {
       container.querySelector('[aria-label="Target Hippochamp"]')
     ).toHaveTextContent("Hippo");
     fireEvent.click(container.querySelector('[data-move="2"]')!);
-    expect(container.querySelectorAll("[data-aim-chip]")).toHaveLength(4);
+    expect(container.querySelectorAll("[data-aim-chip]")).toHaveLength(2);
     expect(container.querySelectorAll("[data-slow-preview]")).toHaveLength(2);
     expect(container.querySelectorAll("[data-slow-connector]")).toHaveLength(2);
     expect(container.querySelector("[data-slow-preview]")).toHaveTextContent(
