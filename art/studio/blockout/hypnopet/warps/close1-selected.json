@@ -1,0 +1,95 @@
+{
+  "directAssembly": true,
+  "additionalParts": [
+    {
+      "part": "mouth",
+      "kind": "mass",
+      "op": "add",
+      "mirror": "x",
+      "blend": 0.012,
+      "params": {
+        "center": [
+          0.03,
+          -0.25,
+          0.374
+        ],
+        "radii": [
+          0.01,
+          0.027,
+          0.024
+        ],
+        "exponent": 2.0
+      }
+    }
+  ],
+  "removeParts": [
+    30
+  ],
+  "materialSource": "art/studio/blockout/hypnopet/warps/close1-oral-source.json",
+  "assemblySource": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close1-268-source.json",
+  "snout": {
+    "sourceSpec": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close1-268-source.json",
+    "recession": 0.014,
+    "widths": [
+      0.026,
+      0.052,
+      0.105
+    ],
+    "heights": [
+      0.318,
+      0.348,
+      0.39,
+      0.449
+    ],
+    "depths": [
+      -0.325,
+      -0.29,
+      -0.23,
+      -0.14
+    ],
+    "protectEyes": true,
+    "eyeFade": 0.8,
+    "oralColor": [
+      0.008,
+      0.006,
+      0.005
+    ],
+    "grids": {
+      "add": {
+        "file": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close1-268-add.npz",
+        "sha256": "af4dc838e17e862fb5811bf40e0b9c61ee6756aabc05112b199acafd6dc631b2",
+        "clip": {
+          "center": [
+            0,
+            -0.235,
+            0.3765
+          ],
+          "radii": [
+            0.2,
+            0.22,
+            0.2
+          ],
+          "blend": 0.0
+        }
+      },
+      "cut": {
+        "file": "C:/dev/src/xalians-studio-vision/art/studio/blockout/hypnopet/warps/close1-268-cut.npz",
+        "sha256": "c5c55938dcab094161953add9fa4cc631fd9a03fcc9d8980005803b224690ed0",
+        "clip": {
+          "center": [
+            0,
+            -0.235,
+            0.3765
+          ],
+          "radii": [
+            0.2,
+            0.22,
+            0.2
+          ],
+          "blend": 0.0
+        }
+      }
+    },
+    "sourceSha256": "90078c28915dc8c1ef618f4e8cc3df204ed85b313617206c240b81e04cf3420e"
+  }
+}

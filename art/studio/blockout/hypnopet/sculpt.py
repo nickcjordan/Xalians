@@ -801,6 +801,16 @@ def snoutfit(spec):
 REPAIRS['snoutfit'] = snoutfit
 
 
+def sideprofile(spec):
+    """Close1: a full muzzle profile with a closed side mouth line."""
+    from recon.side_profile import apply
+    config = Path(__file__).with_name('warps')/'close1-selected.json'
+    return apply(spec, json.loads(config.read_text()))
+
+
+REPAIRS['sideprofile'] = sideprofile
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:
