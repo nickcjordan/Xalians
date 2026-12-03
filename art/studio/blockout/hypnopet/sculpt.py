@@ -1078,6 +1078,24 @@ def eyelids(spec):
 REPAIRS['eyelids'] = eyelids
 
 
+def undereye(spec):
+    """Sockets2: continue the cheek smoothly to the independent lower lid."""
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/sockets2/selected.json')
+    selected = json.loads(config.read_text())
+    if 'eyelids' not in spec:
+        raise ValueError('The under-eye repair requires separate eyelids first')
+    if selected.get('lidConfig'):
+        lid_config = json.loads(Path(selected['lidConfig']).read_text())
+        spec['parts'] = [p for p in spec['parts'] if not (p.get('separate') and p['kind'] == 'eyelid')]
+        spec['parts'].extend(copy.deepcopy(lid_config['parts']))
+        spec['eyelids'] = copy.deepcopy(lid_config['geometry'])
+    spec['parts'].append(copy.deepcopy(selected['replaceAfter']))
+    return spec
+
+
+REPAIRS['undereye'] = undereye
+
+
 def smoothears(spec):
     """Ears2: smooth the measured blade while retaining the original skull join.
 
