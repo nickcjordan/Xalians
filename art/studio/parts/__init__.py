@@ -14,7 +14,7 @@ from .common import BIG, smin, smax  # noqa: F401  (re-exported)
 from .field import build_field, ownership, project_to_surface, sample_region, union_at  # noqa: F401
 
 KINDS = {'mass': mass, 'sweep': sweep, 'shell': shell, 'grid': grid, 'spiral': spiral, 'stencil': stencil}
-OPS = ('add', 'carve', 'add-after', 'carve-after')
+OPS = ('add', 'carve', 'add-after', 'carve-after', 'replace-after')
 
 
 class Instance:
@@ -34,6 +34,10 @@ class Instance:
         self.op = spec.get('op') or 'add'
         if self.op not in OPS:
             raise ValueError(f"op must be one of {', '.join(OPS)}")
+        if self.op == 'replace-after' and self.kind != 'grid':
+            raise ValueError('replace-after requires a grid with a coverage channel')
+        if self.op == 'replace-after' and self.mirror:
+            raise ValueError('replace-after requires one grid covering both sides, without mirror')
         self.module = KINDS[self.kind]
         self.module.bounds(self.params)           # validates the parameters now rather than mid-build
         # a separate instance is its own closed object (an eyeball, a tooth): never unioned into the skin
@@ -76,6 +80,12 @@ class Instance:
             lo, hi = (np.array([min(lo[0], -hi[0]), lo[1], lo[2]]),
                       np.array([max(hi[0], -lo[0]), hi[1], hi[2]]))
         return lo, hi
+
+    def coverage(self, pts):
+        """Coverage of a final field replacement."""
+        if self.op != 'replace-after':
+            raise ValueError('coverage is only defined for replace-after')
+        return grid.coverage(self.params, pts)
 
 
 def instances(spec):

@@ -53,18 +53,20 @@ def _skin(insts):
 
 def _ordered(insts):
     """Skin instances in evaluation order: every add (spec order), then every carve, then every add-after, then
-    every carve-after (a groove or hole cut into an add-after part, such as a crease around a nose button or its
-    nostrils)."""
+    every carve-after, then bounded final field replacements. A replacement carries its own coverage channel
+    and can restore material removed by an earlier cut."""
     insts = _skin(insts)
     return ([i for i in insts if i.op == 'add'], [i for i in insts if i.op == 'carve'],
-            [i for i in insts if i.op == 'add-after'], [i for i in insts if i.op == 'carve-after'])
+            [i for i in insts if i.op == 'add-after'], [i for i in insts if i.op == 'carve-after'],
+            [i for i in insts if i.op == 'replace-after'])
 
 
 def build_field(insts, voxel, stride=4):
-    """Smooth union of all instances, in three passes: the adds are combined first (spec order, each with its own
+    """Combine instances in ordered passes: the adds are combined first (spec order, each with its own
     blend), then each carve is smoothly subtracted from that union (smooth max of the union and the negated
     shape, its own blend), then each add-after is added on top, so a part can sit inside a carved hollow
-    without being carved. Separate instances are left out. Returns (origin, field float32 (nx,ny,nz), info)."""
+    without being carved. Final replacements apply their values by coverage after every cut.
+    Separate instances are left out. Returns (origin, field float32 (nx,ny,nz), info)."""
     insts = _skin(insts)
     if not insts:
         raise ValueError('no skin instances to build')
@@ -87,14 +89,24 @@ def build_field(insts, voxel, stride=4):
             continue
         shape = tuple(i1-i0)
         band = inst.blend+3*voxel+1.8*stride*voxel
-        block, n = sample_region(inst.sdf, origin, voxel, i0, shape, band, stride)
-        exact += n
         # outside the padded box the instance is farther than its blend radius, so it contributes nothing
         sl = tuple(slice(a, b) for a, b in zip(i0, i1))
-        if inst.op in ('carve', 'carve-after'):
-            field[sl] = smax(field[sl], -block, inst.blend).astype(np.float32)
+        if inst.op == 'replace-after':
+            coverage, _ = sample_region(inst.coverage, origin, voxel, i0, shape, 2., stride)
+            active = np.argwhere(coverage > 0.)
+            block = np.full(shape, BIG, np.float32)
+            if len(active):
+                points = origin+(active+i0)*voxel
+                block[tuple(active.T)] = _eval_chunks(inst.sdf, points)
+            exact += len(active)
+            field[sl] = (field[sl]*(1.-coverage)+block*coverage).astype(np.float32)
         else:
-            field[sl] = smin(field[sl], block, inst.blend).astype(np.float32)
+            block, n = sample_region(inst.sdf, origin, voxel, i0, shape, band, stride)
+            exact += n
+            if inst.op in ('carve', 'carve-after'):
+                field[sl] = smax(field[sl], -block, inst.blend).astype(np.float32)
+            else:
+                field[sl] = smin(field[sl], block, inst.blend).astype(np.float32)
     return origin, field, {'dims': [int(d) for d in dims], 'exactEvaluations': exact}
 
 
@@ -117,7 +129,7 @@ def ownership(insts, keys, pts):
         pad = inst.blend*2
         return np.all((pts >= lo-pad) & (pts <= hi+pad), axis=1)
 
-    adds, carves, afters, after_carves = _ordered(insts)
+    adds, carves, afters, after_carves, replacements = _ordered(insts)
     for inst in adds:
         near = near_mask(inst)
         if near.any():
@@ -144,6 +156,11 @@ def ownership(insts, keys, pts):
             per_key[:, near] = smax(per_key[:, near], -d[None, :], inst.blend)
             k = keys.index(inst.key)
             per_key[k, near] = np.minimum(per_key[k, near], np.abs(d)-0.5*inst.blend)
+    for inst in replacements:
+        active = near_mask(inst) & (inst.coverage(pts) > .5)
+        if active.any():
+            per_key[:, active] = BIG
+            per_key[keys.index(inst.key), active] = inst.sdf(pts[active])
     order = np.argsort(per_key, axis=0)
     which = order[0].astype(np.int32)
     best = np.take_along_axis(per_key, order[:1], axis=0)[0]
@@ -165,7 +182,10 @@ def union_at(insts, pts):
             pad = inst.blend+0.02
             near = np.all((pts >= lo-pad) & (pts <= hi+pad), axis=1)
             if near.any():
-                if inst.op in ('carve', 'carve-after'):
+                if inst.op == 'replace-after':
+                    coverage = inst.coverage(pts[near])
+                    out[near] = out[near]*(1.-coverage)+inst.sdf(pts[near])*coverage
+                elif inst.op in ('carve', 'carve-after'):
                     out[near] = smax(out[near], -inst.sdf(pts[near]), inst.blend)
                 else:
                     out[near] = smin(out[near], inst.sdf(pts[near]), inst.blend)

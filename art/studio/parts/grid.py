@@ -12,6 +12,8 @@ params:
               horn where an authored horn goes
 
 Outside the grid the field reads as far away. Trilinear sampling in numpy only, so it also runs inside Blender.
+For a replace-after operation the archive also holds coverage (0 leaves the existing field, 1 replaces it).
+Such a grid covers both sides explicitly and runs after all ordinary additions and cuts.
 """
 import hashlib
 from pathlib import Path
@@ -25,16 +27,17 @@ _GRIDS = {}
 
 def _load(params):
     path = str(Path(params['file']))
-    if path not in _GRIDS:
+    key = (path, params.get('channel', 'values'))
+    if key not in _GRIDS:
         data = Path(path).read_bytes()
         digest = hashlib.sha256(data).hexdigest()
         if params.get('sha256') and params['sha256'] != digest:
             raise ValueError(f'grid {path}: sha256 {digest} does not match the spec')
         z = np.load(path)
-        vals = np.asarray(z['values'], np.float32)
+        vals = np.asarray(z[params.get('channel', 'values')], np.float32)
         vals.setflags(write=False)
-        _GRIDS[path] = (np.asarray(z['origin'], float), float(z['voxel']), vals)
-    return _GRIDS[path]
+        _GRIDS[key] = (np.asarray(z['origin'], float), float(z['voxel']), vals)
+    return _GRIDS[key]
 
 
 def _clip(params):
@@ -91,6 +94,14 @@ def sdf(params, pts):
             local = (pts-cc)@rot+cc                  # world to the cut's frame (rows times R = R transposed)
         d = smax(d, -_ellipsoid(cc, cr, local), float(cut.get('blend', 0.0)))
     return d
+
+
+def coverage(params, pts):
+    """Sample the coverage channel of a final replacement; outside is untouched."""
+    value = sample(dict(params, channel='coverage'), pts)
+    c, r, _ = _clip(params)
+    inside = (value != BIG) & (_ellipsoid(c, r, pts) <= 0.)
+    return np.where(inside, np.clip(value, 0., 1.), 0.)
 
 
 def bounds(params):

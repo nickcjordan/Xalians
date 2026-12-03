@@ -230,7 +230,8 @@ class CachedField:
     def __init__(self, spec, points, notch=None):
         self.points = np.asarray(points)
         self.notch = notch
-        self.groups = [[(self.distance(i), i.blend) for i in group]
+        self.groups = [[(self.distance(i), i.blend,
+                         i.coverage(self.points) if i.op == 'replace-after' else None) for i in group]
                        for group in _ordered(parts.instances(spec))]
 
     def distance(self, inst):
@@ -247,11 +248,16 @@ class CachedField:
         result = np.full(len(self.points), parts.BIG)
         for k, (static, group) in enumerate(zip(self.groups, dynamic)):
             combine = parts.smax if k in (1, 3) else parts.smin
-            for d, blend in static:
-                result = combine(result, -d if k in (1, 3) else d, blend)
+            for d, blend, coverage in static:
+                result = (result*(1.-coverage)+d*coverage if k == 4
+                          else combine(result, -d if k in (1, 3) else d, blend))
             for inst in group:
                 d = self.distance(inst)
-                result = combine(result, -d if k in (1, 3) else d, inst.blend)
+                if k == 4:
+                    coverage = inst.coverage(self.points)
+                    result = result*(1.-coverage)+d*coverage
+                else:
+                    result = combine(result, -d if k in (1, 3) else d, inst.blend)
         return result
 
 

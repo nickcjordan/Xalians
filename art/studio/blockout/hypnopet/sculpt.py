@@ -1022,6 +1022,37 @@ def softnose(spec):
 REPAIRS['softnose'] = softnose
 
 
+def picks(spec):
+    """Nick's picks of the body steps (2026-12-02): horn, tail, hips, hind toes, softer feet, ears and flanks kept;
+    both chest passes (bodychest, softchest) dropped. The body grid is fix1's chain recomposed without them:
+    `recon/grid_delta.py` removes bodychest's change (no later step touched it), then the fix1 ear and torso
+    patches are re-run (`recon/grid_patch.py`). Run after softtorso."""
+    import hashlib
+    path = Path('C:/dev/art-data/studio/blockout/hypnopet/grids/picks-torso.npz')
+    body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
+    body['params'].update(file=path.as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    return spec
+
+
+REPAIRS['picks'] = picks
+
+
+def eyesockets(spec):
+    """Eyes1: soften the skin at the accepted eye without moving the eyeball.
+
+    Replace only the bounded orbital field after the original cuts. A thin
+    concentric wrap and contour-matched roll meet the fixed balls; local fairing
+    rounds the bridge and brow. The original eye and protected face parts remain.
+    The selected patch and its hash are recorded in the external eyes1 run.
+    """
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyes1/selected.json')
+    spec['parts'].extend(copy.deepcopy(json.loads(config.read_text())))
+    return spec
+
+
+REPAIRS['eyesockets'] = eyesockets
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:
