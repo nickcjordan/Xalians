@@ -1,0 +1,344 @@
+{
+  "two": {
+    "seed": 1,
+    "commands": [
+      {
+        "kind": "act",
+        "opportunity": 1,
+        "order": {
+          "move": 0,
+          "target": "M1"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 4,
+        "order": {
+          "move": 3,
+          "target": "M1"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 5,
+        "order": {
+          "move": 0,
+          "target": "M1"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 6,
+        "order": {
+          "move": 2,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 7,
+        "order": {
+          "move": 3,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 9,
+        "order": {
+          "move": 3,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 10,
+        "order": {
+          "move": -1,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 11,
+        "order": {
+          "move": 0,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "continue"
+      },
+      {
+        "kind": "act",
+        "opportunity": 12,
+        "order": {
+          "move": 0,
+          "target": "S2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 14,
+        "order": {
+          "move": 0,
+          "target": "D2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 16,
+        "order": {
+          "move": 0,
+          "target": "S2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 18,
+        "order": {
+          "move": 2,
+          "target": "D2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 19,
+        "order": {
+          "move": 3,
+          "target": "D2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 21,
+        "order": {
+          "move": 3,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 23,
+        "order": {
+          "move": -1,
+          "target": "D2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 25,
+        "order": {
+          "move": 2,
+          "target": "S2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 26,
+        "order": {
+          "move": 3,
+          "target": "S2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 28,
+        "order": {
+          "move": 3,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 30,
+        "order": {
+          "move": -1,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 32,
+        "order": {
+          "move": 3,
+          "target": "S2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 34,
+        "order": {
+          "move": 2,
+          "target": "D2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 35,
+        "order": {
+          "move": 2,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 36,
+        "order": {
+          "move": 1,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 37,
+        "order": {
+          "move": 3,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 39,
+        "order": {
+          "move": 3,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 40,
+        "order": {
+          "move": 2,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 41,
+        "order": {
+          "move": 0,
+          "target": "M3"
+        }
+      },
+      {
+        "kind": "continue"
+      },
+      {
+        "kind": "act",
+        "opportunity": 43,
+        "order": {
+          "move": 0,
+          "target": "M4"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 45,
+        "order": {
+          "move": 0,
+          "target": "V3"
+        }
+      }
+    ]
+  },
+  "three": {
+    "seed": 1,
+    "commands": [
+      {
+        "kind": "act",
+        "opportunity": 1,
+        "order": {
+          "move": 0,
+          "target": "M1"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 4,
+        "order": {
+          "move": 3,
+          "target": "M1"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 5,
+        "order": {
+          "move": 0,
+          "target": "M1"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 6,
+        "order": {
+          "move": 2,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 7,
+        "order": {
+          "move": 3,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 9,
+        "order": {
+          "move": 3,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 10,
+        "order": {
+          "move": -1,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 11,
+        "order": {
+          "move": 0,
+          "target": "M2"
+        }
+      },
+      {
+        "kind": "continue"
+      },
+      {
+        "kind": "act",
+        "opportunity": 12,
+        "order": {
+          "move": 0,
+          "target": "S2"
+        }
+      },
+      {
+        "kind": "act",
+        "opportunity": 14,
+        "order": {
+          "move": 0,
+          "target": "D2"
+        }
+      }
+    ]
+  },
+  "coolingCondition": {
+    "status": "overheated",
+    "group": "degrading",
+    "intensity": 50,
+    "element": "fire",
+    "remaining": 2,
+    "source": "X",
+    "removable": [
+      "cooling"
+    ]
+  }
+}

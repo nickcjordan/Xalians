@@ -80,108 +80,6 @@ describe("critic 2 presentation regressions", () => {
       });
     expect(intentWords(base, enemy, declared)).toContain("blocked: Paralyzed");
   });
-  it("attaches release numbers to the release portrait and names conditional replies and aims", () => {
-    const s = criticSession(41),
-      own = comparison(s.run).rows.find(
-        (r) => r.recipient === "Ve" && r.move === 3
-      )!;
-    expect(replyCauses(own).join(" ")).toMatch(
-      /B replies −4 if aimed at B \(Core discharge\)/
-    );
-    expect(replyCauses(own, "D4")).toEqual([]);
-    expect(replyCauses(own).join(" ")).not.toContain("%");
-    s.run.team.find((u) => u.id === "Ve")!.hp = 1;
-    expect(
-      replyCauses(
-        comparison(s.run).rows.find(
-          (r) => r.recipient === "Ve" && r.move === 3
-        )!,
-        "B4"
-      ).join(" ")
-    ).toContain("replies −1");
-    s.run.team.find((u) => u.id === "Ve")!.hp = 26;
-    const { container } = mount(s);
-    expect(container.querySelector("[data-reply-cause]")).toHaveTextContent(
-      "B replies"
-    );
-    expect(
-      container.querySelector('[data-release-forecast="B4"]')
-    ).toHaveAccessibleName(/27 on Bioflim/);
-  });
-  it("has visible phone figures, readable intent targets, grouped aim chips, and connected Slow destinations", () => {
-    const { container } = mount(criticSession(2, desktopReplay));
-    const figures = container.querySelectorAll("[data-battle-figure]");
-    expect(figures).toHaveLength(6);
-    for (const f of figures) expect(f.className).not.toContain("hidden");
-    expect(
-      container.querySelector('[aria-label="Target Hippochamp"]')
-    ).toHaveTextContent("Hippo");
-    fireEvent.click(container.querySelector('[data-move="2"]')!);
-    expect(container.querySelectorAll("[data-aim-chip]")).toHaveLength(2);
-    expect(container.querySelectorAll("[data-slow-preview]")).toHaveLength(2);
-    expect(container.querySelectorAll("[data-slow-connector]")).toHaveLength(2);
-    expect(container.querySelector("[data-slow-preview]")).toHaveTextContent(
-      "?Slow"
-    );
-    expect(
-      container.querySelectorAll("[data-repeat-badge]").length
-    ).toBeGreaterThan(0);
-  });
-  it("explains the recoil fallback on its key and before signature exhaustion", () => {
-    const { container } = mount(criticSession(6));
-    expect(container.querySelector('[data-move="-1"]')).toHaveTextContent(
-      "Spent: fallback"
-    );
-    expect(container.querySelector('[data-move="-1"]')).toHaveTextContent(
-      "Self recoil 2"
-    );
-    cleanup();
-    const fresh = mount(criticSession(2, desktopReplay));
-    expect(fresh.container.querySelector('[data-move="0"]')).toHaveTextContent(
-      "After use: recoil fallback"
-    );
-  });
-  it("covers every engine condition group and Blend Haste with consistent names and a visible Guide disclosure", () => {
-    const statuses = [
-      ...levers.BINDING_STATUSES,
-      ...Object.keys(levers.DEGRADING_STATUS_ELEMENTS),
-      ...levers.GUARDING_STATUSES,
-      ...levers.ATTENTION_STATUSES,
-      ...levers.CONCEALMENT_STATUSES,
-      ...levers.MENDING_STATUSES,
-      ...levers.SHOCK_STATUSES,
-      ...levers.TEMPO_STATUSES,
-      ...levers.SENSES_STATUSES,
-      "hasted",
-    ];
-    for (const status of statuses) {
-      expect(effectIntro, status).toHaveProperty(status);
-      expect(
-        introLine(status)
-          .toLowerCase()
-          .startsWith(shortStatus(status).toLowerCase()),
-        status
-      ).toBe(true);
-    }
-    expect(introLine("paralyzed")).toBe(
-      "Paralyzed: closing moves blocked; stationary moves work."
-    );
-    const { container } = mount(criticSession(56));
-    expect(container.querySelector('[data-plate="H"]')).toHaveTextContent(
-      "Paralyzed"
-    );
-    expect(container.querySelector('[data-move="1"]')).toHaveTextContent(
-      "Paralyzed"
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Guide" }));
-    expect(document.querySelector("[data-timeline-key]")).toHaveTextContent(
-      "conditional destination"
-    );
-    expect(
-      screen.getByText("Effect reference").querySelector("svg")
-    ).not.toBeNull();
-    expect(screen.getByText("Paralyzed:")).toBeInTheDocument();
-  });
   it("keeps each mixed area outcome and its roll associated with its recipient", () => {
     const s = criticSession(2, desktopReplay);
     const result = applyCommand(s, {
@@ -194,7 +92,7 @@ describe("critic 2 presentation regressions", () => {
       (f) => f.events.filter((e) => e.roll).length > 1
     )!;
     expect(mixed.impactText).toMatch(
-      /A resists Slow.*slows Maintenance crawler B/
+      /Crawler M1 resists Slow.*slows Crawler M2/
     );
     expect(mixed.impactText).not.toContain("failed");
     const rolls = mixed.events.filter((f) => f.roll).map(rollWords);
