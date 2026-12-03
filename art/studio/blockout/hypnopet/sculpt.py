@@ -1111,6 +1111,22 @@ def earroots(spec):
 REPAIRS['earroots'] = earroots
 
 
+def closedmouth(spec):
+    """Mouth1: independently judge the closed target before transferring it."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    import hashlib
+    from recon.closed_mouth import prepare
+    config_path = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/mouth1/target-config.json')
+    config = json.loads(config_path.read_text()) if config_path.exists() else {}
+    digest = hashlib.sha256(json.dumps([spec, config], sort_keys=True).encode()).hexdigest()[:16]
+    prefix = config_path.parent/'targets'/digest
+    return prepare(spec, config, prefix)
+
+
+REPAIRS['closedmouth'] = closedmouth
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:

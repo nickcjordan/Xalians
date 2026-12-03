@@ -329,7 +329,10 @@ def skeleton():
     poses, limits, report = poses_and_limits()
     return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-315 refit over skin sections, carrying the rump warp; rabbit '
             'skeleton reference, revised after the audit-2 critic', 'bones': bones(),
-            'separate': {'eye-left': 'head', 'eye-right': 'head'}, 'poses': poses, 'limits': limits,
+            'separate': {name: 'head' for name in ['eye-left', 'eye-right',
+                'lid-upper-left', 'lid-upper-right', 'lid-lower-left', 'lid-lower-right']},
+            'poses': poses, 'limits': limits,
+            'facialPoses': facial_poses(),
             'skinning': 'dual-quaternion', 'solve': report, 'stanceOffsets': {'stride': {'fore_R': [0, 0.01, 0]}},
             'rootWeightFields': root_weight_fields(),
             'surfaceWeightSmoothing': [{'chain': ['thigh_L', 'thigh_R'], 'parent': 'pelvis',
@@ -343,6 +346,18 @@ def skeleton():
             'weightAuditFamilies': {'headFamily': ['head', 'skull', 'occiput'],
                                    'jawFamily': ['jaw', 'tongue1', 'tongue2'],
                                    'tongueChain': ['tongue1', 'tongue2']}}
+
+
+def facial_poses():
+    """Facial coverage only; the consuming game still owns acting and timing."""
+    return {'standby-planning': {'mouth': 0., 'blink': 0.},
+            'closed-neutral-guard': {'mouth': 1., 'blink': 0.},
+            'attack-signature-charge': {'mouth': 1., 'blink': .5},
+            'hit-knockout': {'mouth': 1., 'blink': 1.},
+            'wide-open-cry-bite': {'mouth': -1., 'blink': 0.},
+            'quarter-close': {'mouth': .25, 'blink': 0.},
+            'half-close': {'mouth': .5, 'blink': 0.},
+            'three-quarter-close': {'mouth': .75, 'blink': 0.}}
 
 
 if __name__ == '__main__':
