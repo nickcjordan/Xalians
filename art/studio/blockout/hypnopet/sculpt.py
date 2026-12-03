@@ -1069,6 +1069,23 @@ def smoothears(spec):
 REPAIRS['smoothears'] = smoothears
 
 
+def earroots(spec):
+    """Ears3: broaden and fair the ear roots above the accepted hanging blades.
+
+    The bounded field recipe sweeps a broad root from inside the skull into
+    the accepted fitted blade. Its final replacement runs after eyesockets,
+    which otherwise overwrites a portion of the rebuilt ear root. Coverage holds
+    the lower blades and remote head field. Apply after eyesockets.
+    """
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears3/selected.json')
+    selected = json.loads(config.read_text())
+    spec['parts'].append(copy.deepcopy(selected['replaceAfter']))
+    return spec
+
+
+REPAIRS['earroots'] = earroots
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:
