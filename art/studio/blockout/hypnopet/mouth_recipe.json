@@ -1,0 +1,63 @@
+{
+  "candidate": "relaxed-13",
+  "method": "contours",
+  "seamHeight": 0.366,
+  "gap": 0.00025,
+  "widthScale": 0.76,
+  "radius": 0.022,
+  "regenerateSurface": true,
+  "surfaceFairing": 180,
+  "capHeight": 0.392,
+  "capRise": 0.0,
+  "capFade": 0.01,
+  "chinWidthScale": 1.0,
+  "chinDepth": -0.256,
+  "tongueDrop": 0.002,
+  "tongueBack": 0.002,
+  "jawDegrees": -12.0,
+  "cornerFairing": 300,
+  "cornerSeal": 0.99,
+  "tenseRecipe": {
+    "candidate": "mouth-11",
+    "method": "contours",
+    "seamHeight": 0.374,
+    "gap": 0.00025,
+    "widthScale": 0.72,
+    "radius": 0.022,
+    "regenerateSurface": true,
+    "surfaceFairing": 120,
+    "capHeight": 0.392,
+    "capRise": 0.0,
+    "capFade": 0.01,
+    "chinWidthScale": 0.85,
+    "chinDepth": -0.253,
+    "tongueDrop": 0.002,
+    "tongueBack": 0.002,
+    "jawDegrees": -12.0,
+    "cornerFairing": 160,
+    "cornerSeal": 0.99
+  },
+  "acceptedHairlineSlit": true,
+  "chinRise": 0.008,
+  "upperDepth": -0.263,
+  "lowerSetback": 0.006,
+  "cornerSealCenter": [
+    0.0245,
+    0.3665
+  ],
+  "cornerCenter": [
+    0.0245,
+    -0.247,
+    0.366
+  ],
+  "cornerRadii": [
+    0.009,
+    0.025,
+    0.009
+  ],
+  "chinFairing": 1400,
+  "chinFairingPosed": true,
+  "chinFairingCeiling": 0.365,
+  "tongueClearanceLift": -0.0001,
+  "tongueClearanceAttachmentWidth": 0.0
+}
