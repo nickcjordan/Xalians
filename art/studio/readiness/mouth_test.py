@@ -37,6 +37,7 @@ def main():
     ap.add_argument('--samples', type=int, default=24)
     ap.add_argument('--sweep-steps', type=int, default=20)
     ap.add_argument('--skip-render', action='store_true')
+    ap.add_argument('--no-pose-scenes', action='store_true', help='Keep metrics, surface arrays and final rig only')
     a = ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     a.out.mkdir(parents=True, exist_ok=True)
     config = json.loads(a.config.read_text())
@@ -90,11 +91,21 @@ def main():
         tense_config = config.get('tenseRecipe') or {k: v for k, v in config.items() if k != 'relaxation'}
         tense = generate(p, source_edge.reshape(-1, 2), provenance['part_id'], provenance['partKeys'], tense_config)
     install(body, rig, p, closed, config, lids, provenance['part_id'], provenance['partKeys'], tense)
+    # Resetting matrix_basis also resets the axis of an axis-angle channel.
+    # Keep the jaw's driven world-X axis when posing unrelated probe bones.
+    jaw_axis = tuple(rig.pose.bones['jaw'].rotation_axis_angle[1:])
+
+    def probe_pose(steps):
+        pose(rig, bones, steps)
+        rig.pose.bones['jaw'].rotation_axis_angle[1:] = jaw_axis
+        rig.update_tag()
+        bpy.context.view_layer.update()
     body.data.calc_loop_triangles()
     tris = np.empty(len(body.data.loop_triangles)*3, np.int32)
     body.data.loop_triangles.foreach_get('vertices', tris)
     tris = tris.reshape(-1, 3)
     report = {'construction': 'jaw bone, compensated dense corrective, rigid blink shells',
+              'installedJawAxis': jaw_axis,
               'weights': wmode, 'vertices': len(p), 'thresholds': {'crush': .25, 'stretch': 4.},
               'poses': {}, 'sweep': {}, 'inputHashes': {
                   str(path): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -159,8 +170,9 @@ def main():
                                                   keys.index('tongue'))
         report['poses'][name] = metrics
         np.savez_compressed(a.out/(name+'-surface.npz'), **arrays)
-        bpy.ops.wm.save_as_mainfile(filepath=str(a.out/(name+'.blend')))
-        scenes.append((name, a.out/(name+'.blend')))
+        if not a.no_pose_scenes:
+            bpy.ops.wm.save_as_mainfile(filepath=str(a.out/(name+'.blend')))
+            scenes.append((name, a.out/(name+'.blend')))
         print('POSE', name, json.dumps(metrics), flush=True)
     for value in np.linspace(-1., 1., 2*a.sweep_steps+1):
         rig['mouth'], rig['blink'] = float(value), 0.
@@ -185,7 +197,7 @@ def main():
                 report['tensionSweep'][f'{closure:.2f}/{tension:.2f}'] = metrics
                 print('TENSION', closure, tension, metrics['newIntersectingPairs'], flush=True)
     rig['mouth'], rig['blink'] = 1., 1.
-    pose(rig, bones, [['head', 'z', 20.]])
+    probe_pose([['head', 'z', 20.]])
     head = rig.pose.bones['head']
     delta = np.asarray(head.matrix@head.bone.matrix_local.inverted())
     report['headCarrierProbe'] = {}
@@ -196,19 +208,32 @@ def main():
         blinked = rotate_lid(lid_points[obj.name], lid['pivot'], lid['axis'], lid['closedDegrees'], 1.)
         expected = blinked@delta[:3, :3].T+delta[:3, 3]
         report['headCarrierProbe'][obj.name] = float(np.max(abs(actual-expected)))
-    pose(rig, bones, [])
+    probe_pose([])
     rig['mouth'] = rig['blink'] = rig['mouthTension'] = 0.
-    pose(rig, bones, [['tongue1', 'px', 5.]])
+    probe_pose([['tongue1', 'px', 5.]])
     tongue_probe, _ = evaluated(body)
     tongue_mask = labels == keys.index('tongue')
     report['tongueControlProbe'] = {
         'maximumTongueMovement': float(np.linalg.norm(tongue_probe[tongue_mask]-p[tongue_mask], axis=1).max()),
         'maximumOtherSkinMovement': float(np.linalg.norm(tongue_probe[~tongue_mask]-p[~tongue_mask], axis=1).max())}
-    pose(rig, bones, [])
+    probe_pose([])
     rig['mouth'] = rig['blink'] = rig['mouthTension'] = 0.
     rig.update_tag()
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'rigged.blend'))
+    # Exercise the handoff file itself. Probe resets must not silently change
+    # the driven jaw axis after the earlier per-pose collision measurements.
+    bpy.ops.wm.open_mainfile(filepath=str(a.out/'rigged.blend'))
+    body, rig = bpy.data.objects['body'], bpy.data.objects['rig']
+    report['reloadProbe'] = {}
+    for name, closure, tension_value, expected in [
+            ('standby', 0., 0., p), ('relaxed', 1., 0., closed),
+            ('tense', 1., 1., tense if tense is not None else closed)]:
+        rig['mouth'], rig['mouthTension'] = closure, tension_value
+        rig.update_tag()
+        bpy.context.view_layer.update()
+        actual, _ = evaluated(body)
+        report['reloadProbe'][name] = float(np.max(abs(actual-expected)))
     (a.out/'metrics.json').write_text(json.dumps(report, indent=2))
     report['ok'] = (all(m['newIntersectingPairs'] == 0 and m['fixedRegionMaximumDisplacement'] < 1e-6
                         and m.get('closedTargetMaximumError', 0.) < 1e-6
@@ -226,6 +251,7 @@ def main():
     report['ok'] = report['ok'] and all(m['newIntersectingPairs'] == 0
                                         for m in report.get('tensionSweep', {}).values())
     report['ok'] = report['ok'] and all(error < 1e-6 for error in report.get('tensionOpenIsolation', {}).values())
+    report['ok'] = report['ok'] and all(error < 1e-6 for error in report['reloadProbe'].values())
     report['acceptedHairlineSlit'] = config.get('acceptedHairlineSlit', False)
     (a.out/'metrics.json').write_text(json.dumps(report, indent=2))
     if not report['ok']:

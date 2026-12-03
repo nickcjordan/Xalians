@@ -96,6 +96,23 @@ def install(body, rig, rest, closed, config, lids, part_id=None, part_keys=None,
         variable.name, variable.type = 'tension', 'SINGLE_PROP'
         variable.targets[0].id = rig
         variable.targets[0].data_path = '["mouthTension"]'
+    if config.get('tongueClearanceLift'):
+        from recon.mouth_tongue import clearance_weights
+        edges = np.empty(len(body.data.edges)*2, np.int32)
+        body.data.edges.foreach_get('vertices', edges)
+        lift = clearance_weights(rest, edges.reshape(-1, 2), part_id, part_keys,
+                                 config.get('tongueClearanceAttachmentWidth', .003))
+        target = rest.copy()
+        target[:, 2] += config['tongueClearanceLift']*lift
+        key = body.shape_key_add(name='Partial closure tongue clearance', from_mix=False)
+        key.data.foreach_set('co', target.ravel())
+        curve = key.driver_add('value')
+        property_driver(curve, rig, 'mouth',
+                        '4*max(0,min(1,control))*(1-max(0,min(1,control)))*(1-max(0,min(1,tension)))')
+        variable = curve.driver.variables.new()
+        variable.name, variable.type = 'tension', 'SINGLE_PROP'
+        variable.targets[0].id = rig
+        variable.targets[0].data_path = '["mouthTension"]'
     jaw = rig.pose.bones['jaw']
     jaw.rotation_mode = 'AXIS_ANGLE'
     axis = jaw.bone.matrix_local.to_3x3().inverted()@Vector((1., 0., 0.))

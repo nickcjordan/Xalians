@@ -61,7 +61,7 @@ def compose(run, candidate, preview, baseline, rig=None, reference=None):
     if reference:
         sheet.paste(cell(reference, size=320, crop=(200, 170, 950, 920)), (0, y))
         draw.text((12, y-25), 'Approved clay reference', fill='black', font=font(22))
-    draw.multiline_text((510, y+20), 'mouth: -1 wide, 0 unchanged smile, 1 closed\nmouthTension: 0 relaxed, 1 retained tense11\nblink: 0 open, 0.5 attack, 1 hit\n\nThe brief accepts the existing hairline slit.\nMetrics and full motion samples accompany the rig.',
+    draw.multiline_text((510, y+20), 'mouth: -1 wide, 0 unchanged smile, 1 closed\nmouthTension: 0 relaxed, 1 retained tense11\nblink: 0 open, 0.5 attack, 1 hit\n\nInherited hairline slit remains; see report.\nMetrics and full motion samples accompany the rig.',
                         fill='black', font=font(22), spacing=8)
     sheet.save(run/f'poses-{candidate}.jpg', quality=94)
 
@@ -91,7 +91,8 @@ def auxiliary(rig, run, candidate, build):
                 crossings.append((100+(v[1]+.29)*8500, 780-(v[2]-.310)*8500))
         if len(crossings) == 2:
             draw.line(crossings, fill=(180, 35, 30) if np.any(labels[triangle] == tongue) else 'black', width=2)
-    draw.text((20, 15), 'Relaxed midline: tongue red, skin black. Front at left. Hairline slit accepted.',
+    draw.rectangle((0, 0, 1100, 50), fill='white')
+    draw.text((20, 15), 'Relaxed midline: tongue red, skin black. Front at left. Inherited slit remains.',
               font=font(21), fill='black')
     section.save(run/f'section-{candidate}.png')
 
