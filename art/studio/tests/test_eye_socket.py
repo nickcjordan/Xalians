@@ -5,10 +5,56 @@ from pathlib import Path
 
 import numpy as np
 
-from recon.eye_socket import bounded_coverage, fair_field, redistance, remove_sampled_islands, prepare
+from recon.eye_socket import bounded_coverage, curved_native_coverage, fair_field, redistance, remove_sampled_islands, prepare
 
 
 class EyeSocketTests(unittest.TestCase):
+    def test_curved_native_restoration_pins_inner_skin_and_fades_without_corners(self):
+        origin = np.array([-.1, -.02, -.1])
+        source = np.full((201, 3, 201), .7, np.float32)
+        config = {'center': [0., 0.], 'radii': [.08, .06], 'inner': .5}
+        result = curved_native_coverage(origin, .001, source, config)
+        self.assertEqual(result[100, 1, 100], 0.)
+        self.assertEqual(result[139, 1, 100], 0.)
+        self.assertGreater(result[160, 1, 100], 0.)
+        self.assertLess(result[160, 1, 100], .7)
+        np.testing.assert_array_equal(result[180:, :, :], source[180:, :, :])
+        np.testing.assert_allclose(result, result[::-1], atol=1e-7)
+        np.testing.assert_array_equal(result[:, 0], result[:, 2])
+        self.assertLess(result[141, 1, 100], .002)
+        self.assertTrue(np.all(result <= source))
+
+    def test_curved_restoration_keeps_the_existing_upper_brow_exact(self):
+        origin = np.array([-.1, -.02, -.1])
+        source = np.full((201, 3, 201), .7, np.float32)
+        config = {'center': [0., 0.], 'radii': [.08, .06], 'inner': .5,
+                  'holdAbove': .01, 'upperFade': .01}
+        result = curved_native_coverage(origin, .001, source, config)
+        np.testing.assert_array_equal(result[:, :, 110:], source[:, :, 110:])
+        self.assertEqual(result[100, 1, 99], 0.)
+        self.assertGreater(result[100, 1, 105], 0.)
+        self.assertLess(result[100, 1, 105], .7)
+
+    def test_curved_restoration_keeps_the_center_profile_exact(self):
+        source = np.ones((201, 3, 201), np.float32)
+        config = {'center': [0., 0.], 'radii': [.08, .06], 'inner': .5,
+                  'midlineHold': [.006, .012]}
+        result = curved_native_coverage(np.array([-.1, -.02, -.1]), .001, source, config)
+        np.testing.assert_array_equal(result[94:107], source[94:107])
+        self.assertEqual(result[113, 1, 100], 0.)
+        self.assertGreater(result[109, 1, 100], 0.)
+        self.assertLess(result[109, 1, 100], 1.)
+
+    def test_lateral_native_restoration_is_symmetric_and_keeps_lower_wrap(self):
+        source = np.ones((201, 3, 151), np.float32)
+        config = {'center': [.08, .47], 'radii': [.035, .055], 'inner': .8,
+                  'mirror': True, 'holdAbove': .465, 'upperFade': .003}
+        result = curved_native_coverage(np.array([-.1, -.02, .36]), .001, source, config)
+        np.testing.assert_allclose(result, result[::-1], atol=1e-7)
+        self.assertEqual(result[180, 1, 80], 0.)
+        np.testing.assert_array_equal(result[:, :, :55], source[:, :, :55])
+        np.testing.assert_array_equal(result[60:141], source[60:141])
+
     def test_coverage_fades_inside_all_six_edges_without_widening_source(self):
         source = np.ones((21, 21, 21), np.float32)
         source[10, 10, 10] = .3

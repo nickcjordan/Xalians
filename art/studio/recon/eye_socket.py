@@ -11,6 +11,37 @@ from recon.grid_warp import region_weight, smooth01
 from parts.common import smin, smax
 
 
+def curved_native_coverage(origin, voxel, coverage, config):
+    """Return an upper orbital neighborhood to raw skin with a curved fade.
+
+    The projected ellipse spans depth so its boundary cannot leave a front-facing
+    box corner. Coverage reaches zero with zero slope inside the ellipse.
+    """
+    center = np.asarray(config['center'], float)
+    radii = np.asarray(config['radii'], float)
+    inner = config.get('inner', .6)
+    if center.shape != (2,) or radii.shape != (2,) or np.any(radii <= 0):
+        raise ValueError('Projected restoration needs two positive radii')
+    if not 0. <= inner < 1.:
+        raise ValueError('Restoration inner radius must be in [0, 1)')
+    x = origin[0]+np.arange(coverage.shape[0])[:, None, None]*voxel
+    z = origin[2]+np.arange(coverage.shape[2])[None, None, :]*voxel
+    horizontal = abs(x) if config.get('mirror') else x
+    distance = np.sqrt(((horizontal-center[0])/radii[0])**2+((z-center[1])/radii[1])**2)
+    restore = 1.-smooth01((distance-inner)/(1.-inner))
+    if 'holdAbove' in config:
+        fade = config.get('upperFade', .004)
+        if fade <= 0.:
+            raise ValueError('Upper restoration fade must be positive')
+        restore *= smooth01((config['holdAbove']-z)/fade)
+    if 'midlineHold' in config:
+        low, high = config['midlineHold']
+        if high <= low or low < 0.:
+            raise ValueError('Midline hold needs increasing nonnegative limits')
+        restore *= smooth01((abs(x)-low)/(high-low))
+    return (coverage*(1.-restore)).astype(np.float32)
+
+
 def bounded_coverage(origin, voxel, coverage, region, protect=()):
     """Fade replacement inside its box so native skin owns every remote edge.
 
