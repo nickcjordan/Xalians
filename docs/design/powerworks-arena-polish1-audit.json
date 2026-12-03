@@ -404,6 +404,10 @@
     "web-typecheck-final-current.log": {
       "path": "untracked/arena-polish1-evidence/web-typecheck-final-current.log",
       "sha256": "7cb566ed48f0e8aa9ebe6d3fa158692177ba446cd2f6132437ef5b84c570f307"
+    },
+    "delivery-final.json": {
+      "path": "untracked/arena-polish1-evidence/delivery-final.json",
+      "sha256": "7b04e2ad68077c7b64a02ee62b8f144c53467f63d09b5ac8cdde45c0d1f1f628"
     }
   },
   "criteria": [
@@ -457,7 +461,7 @@
       "id": "verification",
       "expectation": "All required tests, typechecks, production build and loading-boundary checks pass.",
       "status": "pass",
-      "assessment": "2289 web tests, 942 rules tests, 24 arena tests, all28 opt-in browser tests, both typechecks, all8 loading-boundary tests and production build pass. Browser run precedes only the independently retested heading-only fix.",
+      "assessment": "2289 web tests, 942 rules tests, 24 arena tests, all 28 opt-in browser tests, both typechecks, all 8 loading-boundary tests and production build pass. Browser run precedes only the independently retested heading-only fix.",
       "evidence": [
         "verification-final.json",
         "web-tests-final-current.log",
@@ -552,10 +556,10 @@
     {
       "id": "delivery",
       "expectation": "Explicit-path commit, push and ready unmerged PR with requested attribution; dev server stopped.",
-      "status": "pending",
-      "assessment": "Own Vite server verified and stopped, reviewer browsers closed. Source and documentation are ready for the authorized explicit-path commit, push and ready PR; these delivery actions remain.",
+      "status": "pass",
+      "assessment": "Explicit-path implementation commit pushed. Ready PR #842 is OPEN and not a draft, has the requested attribution, is unmerged, and has no auto-merge request. Own Vite process stopped, port5183 has no listener and reviewer browsers closed.",
       "evidence": [
-        "delivery-pending.json"
+        "delivery-final.json"
       ]
     }
   ],
@@ -593,7 +597,7 @@
       "criterion": "details",
       "status": "resolved",
       "observation": "Independent AR-2 reproduced actor move title above a different squadmate move in the phone sheet.",
-      "resolution": "Dialog heading now uses the inspected move owner just as the rule content does. New regression fails before and passes after; independent exact-flow retest and59th capture verify the fix.",
+      "resolution": "Dialog heading now uses the inspected move owner just as the rule content does. New regression fails before and passes after; independent exact-flow retest and 59th capture verify the fix.",
       "resolutionEvidence": [
         "arena-tests-final.log",
         "independent-sheet-heading.json",
@@ -604,14 +608,14 @@
   ],
   "audit": {
     "reviewer": "Primary agent plus fresh no-history Codex reviewer /root/arena_review",
-    "comparison": "All five brief items and preserved rulings compared against current rendered output, tests and independent findings. All UI criteria pass; only authorized PR delivery remains.",
+    "comparison": "All five brief items, preserved rulings and finish requirements pass against current rendered output, required local verification and independent review. Both substantive independent findings and correction regressions are resolved. Ready unmerged PR created; own server stopped.",
     "regressions": "Final suites, typechecks, build and loading boundaries pass. AR-1 regressions resolved through dense viewport checks; AR-2 reproduced and covered by a new unit regression and independent browser flow.",
     "scopeCheck": "Only arena presentation, fixtures/tests, capture harness and design/audit records changed. No rules, economy, art or platform behavior changed. Large evidence stays ignored/external.",
     "sessionId": "powerworks-arena-polish1",
     "requestId": "178acc79-3229-41ae-b433-f93b730ea642",
-    "performedAt": "2026-12-03T22:32:12.320826+00:00"
+    "performedAt": "2026-12-03T22:33:56.748646+00:00"
   },
   "stop": {
-    "kind": "continue"
+    "kind": "complete"
   }
 }

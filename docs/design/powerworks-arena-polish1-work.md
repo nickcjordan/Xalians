@@ -54,4 +54,4 @@ Final evidence: `C:/dev/art-data/xalians-platform/powerworks/blend/arena-polish1
 
 Raw final evidence is also copied under ignored `untracked/arena-polish1-evidence/` for the repository-relative SHA-256 completion audit. Browser capture and verification harnesses are committed; large media stays outside tracked source.
 
-Dev server PID 39444 was verified as this worktree's Vite process and stopped. Port 5183 has no listener. Reviewer browsers are closed. Ready PR creation and the final delivery audit remain the only unfinished actions.
+Dev server PID 39444 was verified as this worktree's Vite process and stopped. Port 5183 has no listener. Reviewer browsers are closed. Ready PR [#842](https://github.com/nickcjordan/Xalians/pull/842) is open against main, with the requested final attribution line, no auto-merge, and no merge performed. Implementation and final audit records were committed with explicit paths and pushed to the authorized branch. Required local verification is complete; hosted PR checks are separate.
