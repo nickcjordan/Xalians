@@ -1053,6 +1053,31 @@ def eyesockets(spec):
 REPAIRS['eyesockets'] = eyesockets
 
 
+def eyelids(spec):
+    """Lids1: separate rounded spherical lids with reusable rigid blink metadata."""
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/lids1/selected.json')
+    selected = json.loads(config.read_text())
+    def permitted(part):
+        if part.get('part') != 'lids':
+            return False
+        if part.get('separate') and part.get('kind') == 'eyelid':
+            return True
+        # The fixed fold is a baked additive union, never a native face cut.
+        return (selected['geometry'].get('staticFold', {}).get('additiveOnly') is True
+                and part.get('role') == 'orbital-fold' and part.get('kind') == 'grid'
+                and part.get('op') == 'replace-after' and not part.get('separate'))
+    if not selected['parts'] or not all(permitted(p) for p in selected['parts']):
+        raise ValueError('Eyelids require separate caps and an optional additive static fold')
+    if selected['geometry'].get('rig', {}).get('mode') != 'rigid':
+        raise ValueError('Separate eyelids require rigid blink definitions')
+    spec['parts'].extend(copy.deepcopy(selected['parts']))
+    spec['eyelids'] = copy.deepcopy(selected['geometry'])
+    return spec
+
+
+REPAIRS['eyelids'] = eyelids
+
+
 def smoothears(spec):
     """Ears2: smooth the measured blade while retaining the original skull join.
 
