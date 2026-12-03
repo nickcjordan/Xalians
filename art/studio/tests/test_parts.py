@@ -168,7 +168,7 @@ class InstanceTests(unittest.TestCase):
             inst('blob', {})
 
     def test_kinds_registered(self):
-        self.assertEqual(sorted(KINDS), ['grid', 'mass', 'shell', 'spiral', 'stencil', 'sweep'])
+        self.assertEqual(sorted(KINDS), ['eyelid', 'grid', 'mass', 'shell', 'spiral', 'stencil', 'sweep'])
 
 
 class UnionTests(unittest.TestCase):
