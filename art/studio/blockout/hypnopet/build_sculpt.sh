@@ -9,7 +9,7 @@ cd "$(dirname "$0")/../../../.."
 B=C:/dev/art-data/studio/blockout/hypnopet
 N=$1; PREV=${2:-sculpt-87}
 V=${3:-head-front,head-threequarter-left,head-side-left,side-left}
-REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,bodyhorn,softhorn,bodytail,bodyrump,bodyhindtoes,softfeet,softears,softtorso,picks,smoothears,eyesockets}
+REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,bodyhorn,softhorn,bodytail,bodyrump,bodyhindtoes,softfeet,softears,softtorso,picks,smoothears,eyesockets,earroots,eyelids}
 VOXEL=${VOXEL:-0.001}
 python art/studio/blockout/hypnopet/sculpt.py --base $B/body-recon-5/spec.json --repairs $REPAIRS --out $B/sculpt-$N/spec.json >/dev/null
 python -c "import json;p='$B/sculpt-$N/spec.json';s=json.load(open(p));s['voxel']=$VOXEL;json.dump(s,open(p,'w'),indent=1)"
