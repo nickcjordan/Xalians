@@ -57,7 +57,7 @@ vi.mock("@/lib/sfx/powerworksSound", async (original) => {
               landed: document
                 .querySelector("main")
                 ?.getAttribute("data-landed"),
-              marks: document.querySelectorAll("[data-blocked-slot]").length,
+              marks: document.querySelectorAll("[data-observed-break]").length,
               health: document.querySelector('[data-health="M1"]')?.textContent,
               phase: document.querySelector("main")?.getAttribute("data-phase"),
             });
@@ -71,6 +71,7 @@ vi.mock("@/lib/sfx/powerworksSound", async (original) => {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem("xalians.powerworks.blend.stage","fixed");
   vi.clearAllMocks();
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -184,7 +185,9 @@ describe("pass 7 sound and frame contract", () => {
       expect(emitted.mock.calls.find(([e]) => e.kind === cue)![1].marks).toBe(
         1
       );
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "1x" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30);
     });
@@ -437,7 +440,9 @@ describe("pass 7 sound and frame contract", () => {
       f = raw(s.run, { kind: "ward", actorId: "Ve", targetId: "Ve" });
     script(s, [f]);
     mount(s);
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByRole("button", { name: "Pass" }));
     expect(kinds()).not.toContain("guard");
     fireEvent.click(screen.getByRole("button", { name: "Next beat" }));
@@ -506,8 +511,9 @@ describe("pass 7 plain language and run events", () => {
     expect(text).not.toMatch(
       /\d+t\b|%\d|\bOnce\b|\brepeatable\b|\bbrief\b|\bKO\b|\bXP\b/
     );
-    expect(screen.getByText("↻ turns")).toBeVisible();
-    expect(text).toContain("Dark · once per sector");
+    fireEvent.click(screen.getByRole("button", { name: "Details for Toothed Swarm" }));
+    expect(screen.getByRole("dialog")).toHaveTextContent(/rests 1 own turn/i);
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
     const s = freshSession(1).run;
     const f = raw(s, {
       kind: "status",
@@ -518,7 +524,7 @@ describe("pass 7 plain language and run events", () => {
       remaining: 2,
     });
     expect(frameWords(s, f)).toBe(
-      "Hippochamp's Slowing Field slows Maintenance crawler A for 2 turns."
+      "Hippochamp's Slowing Field slows Crawler M1 for 2 turns."
     );
     expect(percent(null)).toBe("?");
     expect(threatHP(undefined, "Ve", "M1")).toBe("?");
@@ -555,7 +561,9 @@ describe("pass 7 plain language and run events", () => {
       await vi.advanceTimersByTimeAsync(180);
     });
     expect(screen.queryByText(/Roll 23.5/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Menu" }));
     fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByText(/Roll 23.5/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     fireEvent.click(screen.getByRole("button", { name: "Record" }));

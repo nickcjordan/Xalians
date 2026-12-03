@@ -56,10 +56,9 @@ export function frameWords(
   const named = (id?: string) => {
     const u = units.find((u) => u.id === id);
     return u
-      ? u.name +
-          (u.enemy
-            ? " " + String.fromCharCode(65 + frame.enemies.indexOf(u))
-            : "")
+      ? u.enemy
+        ? `${u.species.charAt(0).toUpperCase() + u.species.slice(1)} ${u.id}`
+        : u.name
       : "The creature";
   };
   const source = `${named(e?.actorId)}'s ${e?.moveName ?? "move"}`;
@@ -148,11 +147,9 @@ export function frameWords(
     old = [...before.team, ...before.enemies].find((u) => u.id === e.targetId);
   if (!target || !old) return frame.text;
   const name = (u: Unit) =>
-    u.name +
-    (u.enemy
-      ? " " +
-        String.fromCharCode(65 + frame.enemies.findIndex((x) => x.id === u.id))
-      : "");
+    u.enemy
+      ? `${u.species.charAt(0).toUpperCase() + u.species.slice(1)} ${u.id}`
+      : u.name;
   const delta = target.hp - old.hp,
     healing = e.kind === "restore" || e.group === "mending" || delta > 0;
   const outcome = `${name(target)} ${
@@ -306,11 +303,11 @@ export type ResultRow = {
   run?: BlendRun;
   declared?: DeclaredForecast;
 };
-export function comparison(s: BlendRun) {
+export function comparison(s: BlendRun, includeForecast = true) {
   if (s.phase !== "planning" || !s.active)
     return { cells: [] as Cell[], rows: [] as ResultRow[] };
   const actor = allUnits(s).find((u) => u.id === s.active!.actorId)!;
-  const declared = forecast(s).data;
+  const declared = includeForecast ? forecast(s).data : undefined;
   const moves = [
     ...actor.moves.map((_, i) => i),
     ...(blendMoves(s).includes(-1) ? [-1] : []),
@@ -530,7 +527,7 @@ export const introLine = (name: string) =>
 
 /** Separate the chosen move and its synchronous replies from already declared
  * enemy acts and routine opening ticks. Those threats have their own line. */
-function directChange(
+export function directChange(
   row: ResultRow,
   p: BlendActProjection,
   branchIndex: number

@@ -101,6 +101,9 @@
 	--text-lead--line-height: 1.5;
 	--text-body: 15px;
 	--text-body--line-height: 1.5;
+	/* Dense immersive arena labels keep the approved 12 px floor. */
+	--text-arena: 12px;
+	--text-arena--line-height: 1.1;
 	--text-small: 13.5px;
 	--text-small--line-height: 1.5;
 	--text-legend: 11.5px;

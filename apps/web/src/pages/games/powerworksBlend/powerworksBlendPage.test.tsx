@@ -24,6 +24,7 @@ import {
 beforeEach(() => {
   cleanup();
   localStorage.clear();
+  localStorage.setItem("xalians.powerworks.blend.stage","fixed");
   window.history.replaceState({}, "", "/powerworks/blend");
   vi.stubGlobal("matchMedia", () => ({
     matches: true,
@@ -71,7 +72,7 @@ describe("blend page input and completion", () => {
     }
   });
   it.each([false, true])(
-    "first key previews, with single-target=%s; target or second key commits",
+    "aims with single-target=%s and commits only after Confirm",
     async (single) => {
       const session = freshSession(1);
       if (single) {
@@ -82,12 +83,13 @@ describe("blend page input and completion", () => {
       const { container } = mount(session);
       const key = container.querySelector('[data-move="0"]')!;
       fireEvent.click(key);
-      expect(key).toHaveAttribute("aria-pressed", "true");
+      expect(container.querySelector("[data-console]")).toHaveAttribute("data-console-phase", "aiming");
       expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).commands).toHaveLength(
         0
       );
-      if (single) fireEvent.click(key);
-      else fireEvent.click(container.querySelector('[data-plate="M1"]')!);
+      if (!single) fireEvent.click(container.querySelector('[data-battle-figure="M1"]')!);
+      expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).commands).toHaveLength(0);
+      fireEvent.click(container.querySelector("[data-confirm]")!);
       await act(async () => {});
       expect(JSON.parse(localStorage.getItem(SAVE_KEY)!).commands).toHaveLength(
         1
@@ -125,12 +127,15 @@ describe("blend page input and completion", () => {
       const { container } = mount();
       begin();
       fireEvent.click(container.querySelector('[data-move="0"]')!);
-      fireEvent.click(container.querySelector('[data-plate="M1"]')!);
+      fireEvent.click(container.querySelector('[data-battle-figure="M1"]')!);
+      fireEvent.click(container.querySelector("[data-confirm]")!);
       expect(container.querySelector('[data-health="M1"]')).toHaveTextContent(
         "14"
       );
       expect(screen.queryByText(/loses 6 health/)).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Menu" }));
       fireEvent.click(screen.getByRole("button", { name: "Inspect" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2000);
       });
