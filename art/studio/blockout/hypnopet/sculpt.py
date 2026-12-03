@@ -1053,6 +1053,22 @@ def eyesockets(spec):
 REPAIRS['eyesockets'] = eyesockets
 
 
+def smoothears(spec):
+    """Ears2: smooth the measured blade while retaining the original skull join.
+
+    The external recipe fits a low-order sheet to the connected ear sections,
+    offsets it to uniform thickness, and fades back to the held root field.
+    Non-ear surfaces and all other parts remain the selected baseline.
+    """
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears2/selected.json')
+    body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
+    body['params'].update(json.loads(config.read_text()))
+    return spec
+
+
+REPAIRS['smoothears'] = smoothears
+
+
 def build(base, names):
     spec = copy.deepcopy(base)
     for n in names:
