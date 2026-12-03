@@ -32,7 +32,7 @@ def property_driver(fcurve, rig, name, expression):
     driver.expression = expression
 
 
-def install(body, rig, rest, closed, config, lids, part_id=None, part_keys=None):
+def install(body, rig, rest, closed, config, lids, part_id=None, part_keys=None, tense=None):
     """Keep the rest key exact; compensate the closed key for jaw rotation."""
     import bpy
     from mathutils import Matrix, Vector
@@ -75,12 +75,27 @@ def install(body, rig, rest, closed, config, lids, part_id=None, part_keys=None)
                 group.add([int(index)], float(values[index]), 'REPLACE')
     degrees = config.get('jawDegrees', -12.)
     body.shape_key_add(name='Standby smile', from_mix=False)
-    key = body.shape_key_add(name='Closed mouth corrective', from_mix=False)
+    key = body.shape_key_add(name='Relaxed closed mouth' if tense is not None else 'Closed mouth corrective', from_mix=False)
     key.data.foreach_set('co', inverse_jaw(closed, weights, degrees).ravel())
     rig['mouth'] = 0.
     rig.id_properties_ui('mouth').update(min=-1., max=1., default=0.,
-        description='-1 wide open, 0 sculpted standby smile, 1 neutral closed')
+        description='-1 wide open, 0 sculpted standby smile, 1 relaxed closed')
     property_driver(key.driver_add('value'), rig, 'mouth', 'max(0,min(1,control))')
+    if tense is not None:
+        # Both targets compensate the same barely closed jaw. The tension
+        # delta therefore blends exactly without changing the standby basis.
+        key = body.shape_key_add(name='Closed mouth tension', from_mix=False)
+        key.data.foreach_set('co', (rest+inverse_jaw(tense, weights, degrees)
+                                   -inverse_jaw(closed, weights, degrees)).ravel())
+        rig['mouthTension'] = 0.
+        rig.id_properties_ui('mouthTension').update(min=0., max=1., default=0.,
+            description='Closed lips: 0 relaxed resting, 1 braced candidate11')
+        curve = key.driver_add('value')
+        property_driver(curve, rig, 'mouth', 'max(0,min(1,control))*max(0,min(1,tension))')
+        variable = curve.driver.variables.new()
+        variable.name, variable.type = 'tension', 'SINGLE_PROP'
+        variable.targets[0].id = rig
+        variable.targets[0].data_path = '["mouthTension"]'
     jaw = rig.pose.bones['jaw']
     jaw.rotation_mode = 'AXIS_ANGLE'
     axis = jaw.bone.matrix_local.to_3x3().inverted()@Vector((1., 0., 0.))

@@ -8,9 +8,31 @@ from recon.mouth_corrective import jaw_transform, jaw_weights
 from readiness.mouth_rig import inverse_jaw
 from recon.mouth_surface import generate
 from recon.mouth_tongue import split_jaw_weights
+from recon.mouth_relaxed import relax
 
 
 class MouthRigTests(unittest.TestCase):
+    def test_relaxation_holds_remote_anatomy_and_does_not_mutate_tense(self):
+        p = np.array([[0., -.27, .375], [0., -.28, .40], [.08, -.25, .36],
+                      [0., -.16, .36], [0., -.25, .29]])
+        before = p.copy()
+        result = relax(p, {'retract': .002, 'depthCompression': .45})
+        np.testing.assert_array_equal(p, before)
+        np.testing.assert_array_equal(result[1:], before[1:])
+        self.assertGreater(result[0, 1], p[0, 1])
+
+    def test_relaxation_field_has_positive_jacobian_in_whole_support(self):
+        x, y, z = np.meshgrid(np.linspace(-.065, .065, 17),
+                              np.linspace(-.29, -.18, 23), np.linspace(.29, .40, 25))
+        p = np.column_stack([x.ravel(), y.ravel(), z.ravel()])
+        cfg = {'retract': .002, 'drop': .0015, 'chinDrop': -.0015,
+               'lowerSetback': .001, 'depthCompression': .45, 'depthPlane': -.237, 'floor': .295}
+        columns = []
+        for axis in np.eye(3):
+            columns.append((relax(p+axis*1e-7, cfg)-relax(p-axis*1e-7, cfg))/2e-7)
+        jacobian = np.stack(columns, axis=2)
+        self.assertGreater(np.linalg.det(jacobian).min(), .15)
+
     def test_tongue_bones_preserve_total_jaw_weight_and_do_not_own_lips(self):
         p = np.array([[0., -.213, .364], [0., -.243, .351], [0., -.243, .380]])
         jaw = np.array([.5, 1., 0.])
@@ -29,7 +51,8 @@ class MouthRigTests(unittest.TestCase):
         labels[(abs(p[:, 0]) < .015) & (p[:, 2] < .355)] = 1
         labels[(abs(p[:, 0]) < .010) & (p[:, 2] > .385)] = 2
         cfg = {'method': 'contours', 'surfaceFairing': 12, 'tongueDrop': .002,
-               'cornerFairing': 5}
+               'cornerFairing': 5, 'chinFairing': 8, 'chinFairingPosed': True,
+               'chinFairingCeiling': .365}
         expected = generate(p, edges, labels, ['mouth', 'tongue', 'nose'], cfg)
         order = np.random.default_rng(27).permutation(len(p))
         inverse = np.argsort(order)

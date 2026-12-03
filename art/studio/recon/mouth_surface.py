@@ -101,4 +101,21 @@ def generate(rest, edges, part_id, part_keys, config):
             role = 2*lower-1.
             role[tongue] *= 1.-attached[tongue]
             target[:, 2] += role*contact*config['lipContact']
+    if config.get('relaxation'):
+        from recon.mouth_relaxed import relax
+        target = relax(target, config['relaxation'])
+        target[nose] = p[nose]
+    if config.get('chinFairing'):
+        # Smooth only the chin's front depth. Lip contact, chin height and
+        # jaw width stay authored; the convex pad merges into the jaw line.
+        from recon.mouth_relaxed import curvature_fade
+        chart = target if config.get('chinFairingPosed') else p
+        mask = (curvature_fade((.072-abs(chart[:, 0]))/.035)
+                *curvature_fade((-.180-chart[:, 1])/.045)
+                *curvature_fade((chart[:, 2]-.295)/.025)
+                *curvature_fade((config.get('chinFairingCeiling', .348)-chart[:, 2])/.012))
+        mask[np.asarray(part_id) == list(part_keys).index('tongue')] = 0.
+        mask[nose] = 0.
+        smoothed = fair(target, edges, mask, config['chinFairing'])
+        target[:, 1] = smoothed[:, 1]
     return target

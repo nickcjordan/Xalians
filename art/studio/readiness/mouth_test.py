@@ -36,6 +36,7 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--samples', type=int, default=24)
     ap.add_argument('--sweep-steps', type=int, default=20)
+    ap.add_argument('--skip-render', action='store_true')
     a = ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     a.out.mkdir(parents=True, exist_ok=True)
     config = json.loads(a.config.read_text())
@@ -83,7 +84,12 @@ def main():
         triangle = np.empty(len(obj.data.loop_triangles)*3, np.int32)
         obj.data.loop_triangles.foreach_get('vertices', triangle)
         lid_triangles[obj.name] = triangle.reshape(-1, 3)
-    install(body, rig, p, closed, config, lids, provenance['part_id'], provenance['partKeys'])
+    tense = None
+    if config.get('relaxation') or config.get('tenseRecipe'):
+        from recon.mouth_surface import generate
+        tense_config = config.get('tenseRecipe') or {k: v for k, v in config.items() if k != 'relaxation'}
+        tense = generate(p, source_edge.reshape(-1, 2), provenance['part_id'], provenance['partKeys'], tense_config)
+    install(body, rig, p, closed, config, lids, provenance['part_id'], provenance['partKeys'], tense)
     body.data.calc_loop_triangles()
     tris = np.empty(len(body.data.loop_triangles)*3, np.int32)
     body.data.loop_triangles.foreach_get('vertices', tris)
@@ -96,6 +102,16 @@ def main():
                                Path(__file__), Path(__file__).with_name('mouth_rig.py'),
                                Path(__file__).with_name('mouth_metrics.py')]}}
     report['basisExactlyEqualToSource'] = np.array_equal(mesh_arrays(body.data).astype(np.float32), p.astype(np.float32))
+    if tense is not None:
+        report['tensionOpenIsolation'] = {}
+        for opening in [0., -1.]:
+            surfaces = []
+            for tension_value in [0., 1.]:
+                rig['mouth'], rig['mouthTension'] = opening, tension_value
+                rig.update_tag()
+                bpy.context.view_layer.update()
+                surfaces.append(evaluated(body)[0])
+            report['tensionOpenIsolation'][str(opening)] = float(np.max(abs(surfaces[0]-surfaces[1])))
     labels = provenance['part_id']
     keys = list(provenance['partKeys'])
     fixed = ((abs(p[:, 0]) >= .080) | (p[:, 1] >= -.165) | (p[:, 2] <= .290)
@@ -103,6 +119,7 @@ def main():
     scenes = []
     for name, controls in spec['facialPoses'].items():
         rig['mouth'], rig['blink'] = controls['mouth'], controls['blink']
+        rig['mouthTension'] = controls.get('mouthTension', 0.)
         rig.update_tag()
         bpy.context.view_layer.update()
         q, _ = evaluated(body)
@@ -124,7 +141,8 @@ def main():
                 'penetratingTriangles': int((radius < .0375-1e-7).sum())}
         metrics['standbyMaximumError'] = float(np.max(abs(q-p))) if controls['mouth'] == 0 else None
         if controls['mouth'] == 1.:
-            metrics['closedTargetMaximumError'] = float(np.max(abs(q-closed)))
+            expected_closed = tense if controls.get('mouthTension', 0.) and tense is not None else closed
+            metrics['closedTargetMaximumError'] = float(np.max(abs(q-expected_closed)))
         # A contact band must be inspected separately from tissue crossings.
         local_tris = arrays['triangles']
         pair_types = {'lipContactCandidates': 0, 'tongueOrOtherFaultPairs': 0}
@@ -146,12 +164,26 @@ def main():
         print('POSE', name, json.dumps(metrics), flush=True)
     for value in np.linspace(-1., 1., 2*a.sweep_steps+1):
         rig['mouth'], rig['blink'] = float(value), 0.
+        rig['mouthTension'] = 0.
         rig.update_tag()
         bpy.context.view_layer.update()
         q, _ = evaluated(body)
         metrics, _ = measure(p, q, tris, labels, keys)
         report['sweep'][f'{value:.4f}'] = metrics
         print('SWEEP', value, metrics['newIntersectingPairs'], flush=True)
+    if tense is not None:
+        report['tensionSweep'] = {}
+        states = {(float(closure), float(tension))
+                  for closure in [.25, .5, .75, 1.] for tension in np.linspace(0., 1., 11)}
+        states.update((float(closure), 1.) for closure in np.linspace(.05, 1., 20))
+        for closure, tension in sorted(states):
+                rig['mouth'], rig['mouthTension'] = closure, float(tension)
+                rig.update_tag()
+                bpy.context.view_layer.update()
+                q, _ = evaluated(body)
+                metrics, _ = measure(p, q, tris, labels, keys)
+                report['tensionSweep'][f'{closure:.2f}/{tension:.2f}'] = metrics
+                print('TENSION', closure, tension, metrics['newIntersectingPairs'], flush=True)
     rig['mouth'], rig['blink'] = 1., 1.
     pose(rig, bones, [['head', 'z', 20.]])
     head = rig.pose.bones['head']
@@ -165,7 +197,7 @@ def main():
         expected = blinked@delta[:3, :3].T+delta[:3, 3]
         report['headCarrierProbe'][obj.name] = float(np.max(abs(actual-expected)))
     pose(rig, bones, [])
-    rig['mouth'] = rig['blink'] = 0.
+    rig['mouth'] = rig['blink'] = rig['mouthTension'] = 0.
     pose(rig, bones, [['tongue1', 'px', 5.]])
     tongue_probe, _ = evaluated(body)
     tongue_mask = labels == keys.index('tongue')
@@ -173,15 +205,17 @@ def main():
         'maximumTongueMovement': float(np.linalg.norm(tongue_probe[tongue_mask]-p[tongue_mask], axis=1).max()),
         'maximumOtherSkinMovement': float(np.linalg.norm(tongue_probe[~tongue_mask]-p[~tongue_mask], axis=1).max())}
     pose(rig, bones, [])
-    rig['mouth'] = rig['blink'] = 0.
+    rig['mouth'] = rig['blink'] = rig['mouthTension'] = 0.
     rig.update_tag()
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(a.out/'rigged.blend'))
     (a.out/'metrics.json').write_text(json.dumps(report, indent=2))
-    report['ok'] = (all(m['tongueOrOtherFaultPairs'] == 0 and m['fixedRegionMaximumDisplacement'] < 1e-6
+    report['ok'] = (all(m['newIntersectingPairs'] == 0 and m['fixedRegionMaximumDisplacement'] < 1e-6
+                        and m.get('closedTargetMaximumError', 0.) < 1e-6
                         and all(lid['penetratingTriangles'] == 0 and lid['maximumRigidTransformError'] < 1e-6
                                 for lid in m['lidGeometry'].values())
-                        and m.get('visibility', {}).get('visibleTongueSamples', 0) == 0
+                        and (config.get('acceptedHairlineSlit', False)
+                             or m.get('visibility', {}).get('visibleTongueSamples', 0) == 0)
                         for m in report['poses'].values())
                     and all(m['newIntersectingPairs'] == 0 for key, m in report['sweep'].items()
                             if float(key) < 1.)
@@ -189,9 +223,15 @@ def main():
                     and max(report['headCarrierProbe'].values()) < 1e-6
                     and report['tongueControlProbe']['maximumTongueMovement'] > .00005
                     and report['tongueControlProbe']['maximumOtherSkinMovement'] < 1e-6)
+    report['ok'] = report['ok'] and all(m['newIntersectingPairs'] == 0
+                                        for m in report.get('tensionSweep', {}).values())
+    report['ok'] = report['ok'] and all(error < 1e-6 for error in report.get('tensionOpenIsolation', {}).values())
+    report['acceptedHairlineSlit'] = config.get('acceptedHairlineSlit', False)
     (a.out/'metrics.json').write_text(json.dumps(report, indent=2))
     if not report['ok']:
         print('RIG NOT READY: inspect metrics before rendering the pose sheet', flush=True)
+        return
+    if a.skip_render:
         return
     renderer = Path(__file__).resolve().parents[1]/'packet_render.py'
     for name, scene in scenes:

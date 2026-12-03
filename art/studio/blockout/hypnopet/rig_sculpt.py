@@ -350,10 +350,12 @@ def skeleton():
 
 def facial_poses():
     """Facial coverage only; the consuming game still owns acting and timing."""
-    return {'standby-planning': {'mouth': 0., 'blink': 0.},
-            'closed-neutral-guard': {'mouth': 1., 'blink': 0.},
-            'attack-signature-charge': {'mouth': 1., 'blink': .5},
-            'hit-knockout': {'mouth': 1., 'blink': 1.},
+    return {'standby-planning': {'mouth': 0., 'blink': 0., 'mouthTension': 0.},
+            'closed-neutral-guard': {'mouth': 1., 'blink': 0., 'mouthTension': 0.},
+            'tense-closed-brace': {'mouth': 1., 'blink': 0., 'mouthTension': 1.},
+            'attack-signature-charge': {'mouth': 1., 'blink': .5, 'mouthTension': 0.},
+            'attack-tense': {'mouth': 1., 'blink': .5, 'mouthTension': 1.},
+            'hit-knockout': {'mouth': 1., 'blink': 1., 'mouthTension': 1.},
             'wide-open-cry-bite': {'mouth': -1., 'blink': 0.},
             'quarter-close': {'mouth': .25, 'blink': 0.},
             'half-close': {'mouth': .5, 'blink': 0.},
