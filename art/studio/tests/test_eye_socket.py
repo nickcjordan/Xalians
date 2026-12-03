@@ -5,10 +5,42 @@ from pathlib import Path
 
 import numpy as np
 
-from recon.eye_socket import fair_field, redistance, remove_sampled_islands, prepare
+from recon.eye_socket import bounded_coverage, fair_field, redistance, remove_sampled_islands, prepare
 
 
 class EyeSocketTests(unittest.TestCase):
+    def test_coverage_fades_inside_all_six_edges_without_widening_source(self):
+        source = np.ones((21, 21, 21), np.float32)
+        source[10, 10, 10] = .3
+        region = {'box': [[-.08, .08]]*3, 'ramp': [.04]*3}
+        weight = bounded_coverage(np.full(3, -.1), .01, source, region)
+        for axis in range(3):
+            for edge in (2, 18):
+                self.assertLess(np.max(np.take(weight, edge, axis=axis)), 1e-12)
+            # The ramp is genuinely fractional and smooth next to each face.
+            for first, second in ((3, 4), (17, 16)):
+                a = [10]*3
+                b = a.copy()
+                a[axis], b[axis] = first, second
+                self.assertGreater(weight[tuple(a)], 0.)
+                self.assertLess(weight[tuple(a)], weight[tuple(b)])
+                self.assertLess(weight[tuple(b)], 1.)
+        self.assertAlmostEqual(weight[10, 10, 10], .3)
+        self.assertTrue(np.all(weight <= source))
+        np.testing.assert_array_equal(source[0], np.ones((21, 21)))
+
+    def test_muzzle_protection_pins_native_skin_below_the_bridge(self):
+        source = np.ones((21, 21, 21), np.float32)
+        region = {'box': [[-.1, .1]]*3, 'ramp': [.02]*3}
+        shield = {'box': [[-.05, .05], [-.2, .02], [-.2, .02]],
+                  'ramp': [.02]*3}
+        weight = bounded_coverage(np.full(3, -.1), .01, source, region, [shield])
+        self.assertEqual(weight[10, 6, 6], 0.)
+        self.assertEqual(weight[10, 6, 15], 1.)
+        self.assertGreater(weight[10, 6, 11], 0.)
+        self.assertLess(weight[10, 6, 11], 1.)
+        np.testing.assert_allclose(weight, weight[::-1], atol=1e-7)
+
     def test_source_cache_is_bound_to_the_original_geometry(self):
         with tempfile.TemporaryDirectory() as folder:
             spec = {'parts': [{'part': 'body', 'kind': 'mass', 'blend': 0.,

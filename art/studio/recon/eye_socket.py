@@ -11,6 +11,35 @@ from recon.grid_warp import region_weight, smooth01
 from parts.common import smin, smax
 
 
+def bounded_coverage(origin, voxel, coverage, region, protect=()):
+    """Fade replacement inside its box so native skin owns every remote edge.
+
+    Coverage is sampled separately from the field. Keep this fade continuous
+    rather than turning a small nonzero weight into a full replacement.
+    """
+    axes = [origin[k]+np.arange(coverage.shape[k])*voxel for k in range(3)]
+    result = coverage.copy()
+    for k, axis in enumerate(axes):
+        lo, hi = region['box'][k]
+        ramp = region['ramp'][k]
+        if ramp <= 0 or hi <= lo:
+            raise ValueError('Coverage bounds need increasing limits and positive ramps')
+        shape = [1, 1, 1]
+        shape[k] = len(axis)
+        result *= (smooth01((axis-lo)/ramp)*smooth01((hi-axis)/ramp)).reshape(shape)
+    for shield in protect:
+        weight = 1.
+        for k, axis in enumerate(axes):
+            lo, hi = shield['box'][k]
+            ramp = shield['ramp'][k]
+            shape = [1, 1, 1]
+            shape[k] = len(axis)
+            weight = weight*(smooth01((axis-lo)/ramp)
+                             *smooth01((hi-axis)/ramp)).reshape(shape)
+        result *= 1.-weight
+    return result.astype(np.float32)
+
+
 def remove_sampled_islands(values, coverage, step=2, max_cells=1):
     """Remove tiny new solid specks on the build lattice, only at full coverage."""
     sampled = values[::step, ::step, ::step]
