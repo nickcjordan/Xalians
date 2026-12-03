@@ -110,8 +110,11 @@ describe("approved arena interaction", () => {
   it("shares identical enemy results while preserving each distinct area reach", () => {
     const { container } = mount(arenaSession("four"));
     expect(
-      container.querySelectorAll('[data-move-row="3"] [data-result]')
+      container.querySelectorAll('[data-move-row="3"] [data-shared-result]')
     ).toHaveLength(1);
+    expect(
+      container.querySelectorAll('[data-move-row="3"] [data-target-chip]')
+    ).toHaveLength(4);
     const slow = container.querySelectorAll(
       '[data-move-row="2"] [data-result]'
     );
@@ -123,6 +126,70 @@ describe("approved arena interaction", () => {
     expect(container.querySelector("[data-aim-copy]")).toHaveTextContent(
       "If slow lands, delay the enemy's next turn"
     );
+  });
+  it.each(["one", "two", "three", "four", "ally", "self"])(
+    "sets move and target with one tap on every %s result",
+    (name) => {
+      const s = arenaSession(name),
+        { container } = mount(s);
+      const choices = Array.from(
+        container.querySelectorAll<HTMLElement>("[data-result]")
+      )
+        .filter((e) => !(e as HTMLButtonElement).disabled)
+        .map((e) => e.dataset.result!);
+      for (const key of choices) {
+        fireEvent.click(container.querySelector(`[data-result="${key}"]`)!);
+        const split = key.lastIndexOf("-"),
+          move = key.slice(0, split),
+          target = key.slice(split + 1);
+        expect(container.querySelector("[data-console]")).toHaveAttribute(
+          "data-selected-move",
+          move
+        );
+        expect(container.querySelector("[data-console]")).toHaveAttribute(
+          "data-aim-target",
+          target
+        );
+        expect(container.querySelector("[data-confirm]")).not.toBeDisabled();
+        fireEvent.click(screen.getByRole("button", { name: "Back to moves" }));
+      }
+    }
+  );
+  it("opens a creature sheet on the phone and focuses the stationary desktop panel", () => {
+    const first = mount();
+    fireEvent.click(
+      first.container.querySelector('[data-battle-figure="V3"]')!
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("Discharge V3");
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("on Bioflim");
+    first.unmount();
+    vi.stubGlobal("innerWidth", 1280);
+    const next = mount();
+    expect(
+      next.container.querySelector("[data-creature-details]")
+    ).toHaveAttribute("data-creature-details", "H");
+    fireEvent.mouseEnter(next.container.querySelector('[data-unit="V3"]')!);
+    expect(
+      next.container.querySelector("[data-creature-details]")
+    ).toHaveAttribute("data-creature-details", "V3");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Details for Slowing Field" })
+    );
+    expect(
+      next.container.querySelector("[data-details-panel]")
+    ).toHaveTextContent("If slow lands, delay the enemy's next turn");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("names a squadmate move sheet for the inspected move", () => {
+    const { container } = mount();
+    fireEvent.click(container.querySelector('[data-creature-info="B"]')!);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Chemical Touch" })
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Chemical Touch" })
+    ).toHaveTextContent("Melee attack");
   });
   it("shows fear and wind-up identity with no enemy plans or predicted hits in the DOM", () => {
     const s = arenaSession("two"),
@@ -188,6 +255,18 @@ describe("approved arena interaction", () => {
     fireEvent.keyDown(window, { key: "1" });
     fireEvent.keyDown(window, { key: "Enter" });
     expect(localStorage.getItem(SAVE_KEY)).toBe(before);
+  });
+  it("opens creature details from its plate in one tap while preserving an aim", () => {
+    const { container } = mount();
+    fireEvent.click(container.querySelector('[data-result="0-M4"]')!);
+    fireEvent.click(container.querySelector('[data-creature-info="B"]')!);
+    expect(screen.getByRole("dialog")).toHaveTextContent("Bioflim");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(container.querySelector("[data-console]")).toHaveAttribute(
+      "data-aim-target",
+      "M4"
+    );
+    expect(container.querySelector("[data-confirm]")).not.toBeDisabled();
   });
   it("keeps exact aim-dependent healing and conditional reply costs in act vectors", () => {
     const s = critic3Session("161-phone-three-enemies-dense").run;

@@ -19,6 +19,7 @@ export function arenaSession(name: string) {
   let s = freshSession(recorded.seed);
   for (const c of recorded.commands)
     s = applyCommand(s, c as BlendCommand).session;
+  if (name === "self") s = freshSession(1);
   if (["one", "four", "ally"].includes(name)) {
     const machine = (species: keyof typeof cards.templates, id: string) => {
       const card = cards.templates[species];
