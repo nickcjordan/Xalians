@@ -2,7 +2,10 @@
 import React, { useState } from "react";
 import type { BlendRun, BlendFrame } from "@xalians/rules/dungeon/blend";
 import { moveAt, type Unit } from "@xalians/rules/dungeon";
-import { Portrait, moveDescription, conditionRule } from "../powerworksVisuals";
+import { Portrait, conditionRule } from "../powerworksVisuals";
+import { Info, Hourglass } from "lucide-react";
+import { CreatureDetails, MoveDetails } from "./arenaDetails";
+import { AttachedLabel } from "./arenaLabel";
 import { ReactComponent as VesperArt } from "@/svg/species/token/vespersyn.svg";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +18,6 @@ import {
   allUnits,
   directChange,
   displayHP,
-  movePrice,
   squadOrder,
   type Cell,
 } from "./view";
@@ -32,7 +34,39 @@ export function readStage(): "camera" | "fixed" {
 }
 export const unitName = (u: Unit) =>
   u.enemy ? `${cap(u.species)} ${u.id}` : u.name;
+// Subpixel reserve keeps every scaled hit region above the 44 px floor.
+const STAGE_TARGET = 44.25;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+function plateWords(text: string) {
+  const breaks: Record<string, number> = {
+    hippochamp: 5,
+    vespersyn: 6,
+    discharge: 3,
+    protected: 3,
+    overheated: 4,
+    corroding: 5,
+    concealed: 3,
+    frightened: 6,
+    reinforced: 4,
+    restrained: 2,
+    paralyzed: 4,
+    disoriented: 3,
+  };
+  return text.split(" ").map((word, i) => (
+    <React.Fragment key={i}>
+      {i > 0 ? " " : ""}
+      {breaks[word.toLowerCase()] ? (
+        <>
+          {word.slice(0, breaks[word.toLowerCase()])}
+          <wbr />
+          {word.slice(breaks[word.toLowerCase()])}
+        </>
+      ) : (
+        word
+      )}
+    </React.Fragment>
+  ));
+}
 
 /** Uses current act vectors only. Never reads an enemy's order or charge target. */
 export function arenaResult(run: BlendRun, cell: Cell, id = cell.target) {
@@ -205,6 +239,27 @@ function Loss({ hp, loss }: { hp: number; loss: number }) {
   );
 }
 
+function stageSlot(u: Unit, run: BlendRun) {
+  const index = u.enemy
+    ? run.enemies.findIndex((x) => x.id === u.id)
+    : squadOrder(run).findIndex((x) => x.id === u.id);
+  const n = run.enemies.length;
+  const x = u.enemy
+    ? n === 4
+      ? [13, 38, 63, 87][index]
+      : n === 3
+      ? [13, 50, 87][index]
+      : n === 2
+      ? [28, 72][index]
+      : 50
+    : [19, 24, 56, 83][index];
+  const fh = u.enemy ? 74 : 80;
+  const fw =
+    u.enemy && n === 4 ? [70, 72, 64, 60][index] : u.id === "Ve" ? 116 : 82;
+  const y = u.enemy ? 36 : [205, 384, 240, 350][index];
+  return { index, n, x, y, fw, fh };
+}
+
 type Props = {
   run: BlendRun;
   shown: BlendRun;
@@ -229,18 +284,51 @@ type Props = {
   playback: React.ReactNode;
   busy: boolean;
   events?: BlendFrame[];
+  log: string[];
 };
 export function Arena(p: Props) {
   const [info, setInfo] = useState<number | null>(null);
+  const [creatureSheet, setCreatureSheet] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ actor?: string; id: string } | null>(
+    null
+  );
+  const [moveFocus, setMoveFocus] = useState<{
+    actor?: string;
+    unit: string;
+    index: number;
+  } | null>(null);
   const landscape = p.height <= 500,
-    wide = p.width >= 800 && !landscape;
-  const consoleHeight = landscape ? p.height - 88 : 276;
+    wide = p.width >= 1280 && !landscape;
+  const panelWidth = wide ? 360 : 0;
+  const playWidth = p.width - panelWidth;
+  const consoleHeight = landscape ? p.height - 88 : wide ? 292 : 340;
   const stageHeight = landscape ? p.height - 88 : p.height - 88 - consoleHeight;
+  const stageWidth = landscape ? playWidth * 0.48 : playWidth;
+  // One 390 x 560 scene at every viewport. Only its enclosing rigid scale changes.
+  const fit = Math.min(stageWidth / 390, stageHeight / 560, 1.5);
   const full = p.mode === "camera" && p.full;
   // A gentler desktop move uses the spare width without cutting off outer slots.
   const scale = wide ? 1.05 : landscape ? 1.08 : 1.26;
   const actor = p.actor,
     move = actor && p.selected !== null ? moveAt(actor, p.selected) : undefined;
+  const focused =
+    allUnits(p.shown).find(
+      (u) => u.id === (focus?.actor === actor?.id ? focus?.id : actor?.id)
+    ) ?? actor;
+  const focusedMoveUnit =
+    allUnits(p.shown).find(
+      (u) =>
+        u.id === (moveFocus?.actor === actor?.id ? moveFocus?.unit : actor?.id)
+    ) ?? actor;
+  const focusedMove =
+    p.selected ??
+    (moveFocus && moveFocus.actor === actor?.id ? moveFocus.index : 0);
+  const focusMove = (u: Unit, index: number) =>
+    setMoveFocus({ actor: actor?.id, unit: u.id, index });
+  const showInfo = (index: number) => {
+    if (actor) focusMove(actor, index);
+    if (!wide) setInfo(index);
+  };
   const selectedCell = p.cells.find(
     (c) => c.move === p.selected && c.target === p.aim && c.legal
   );
@@ -263,60 +351,7 @@ export function Arena(p: Props) {
   };
   const cast = [...p.shown.enemies, ...squadOrder(p.shown)];
   function figure(u: Unit) {
-    const index = u.enemy
-      ? p.shown.enemies.findIndex((x) => x.id === u.id)
-      : squadOrder(p.shown).findIndex((x) => x.id === u.id);
-    const n = p.shown.enemies.length;
-    const x = wide
-      ? u.enemy
-        ? ((index + 0.5) / n) * 84 + 8
-        : [16, 39, 62, 85][index]
-      : landscape
-      ? u.enemy
-        ? ((index + 0.5) / n) * 90 + 5
-        : [16, 39, 62, 85][index]
-      : u.enemy
-      ? n === 4
-        ? [20.5, 40.5, 60.5, 79.5][index]
-        : n === 3
-        ? [22, 50, 78][index]
-        : n === 2
-        ? [28, 72][index]
-        : 50
-      : [22, 25.3, 52, 78][index];
-    const fh = wide
-      ? 144
-      : landscape
-      ? 44
-      : u.enemy
-      ? 80
-      : u.id === "Ve"
-      ? 80
-      : 74;
-    const fw = wide
-      ? u.id === "Ve"
-        ? 192
-        : 160
-      : landscape
-      ? 74
-      : u.enemy && n === 4
-      ? [70, 80, 64, 54][index]
-      : u.id === "Ve"
-      ? 116
-      : 82;
-    const y = wide
-      ? u.enemy
-        ? 58 + [0, 12, 0, 28][index]
-        : stageHeight - 244 + [0, 18, 0, 18][index]
-      : landscape
-      ? u.enemy
-        ? 34
-        : 132 + (index % 2) * 12
-      : u.enemy
-      ? n === 1
-        ? 54
-        : [30, 54, 26, 78][index]
-      : [178, 330, 200, 298][index];
+    const { index, n, x, y, fw, fh } = stageSlot(u, p.shown);
     const state = p.shown.enemies
       .concat(p.shown.team)
       .find((t) => t.id === u.id)!;
@@ -403,20 +438,73 @@ export function Arena(p: Props) {
             );
           })
         : [];
+    const notesByEffect = new Map<string, string[]>();
+    for (const note of notes) {
+      const split = note.indexOf(": ");
+      const effect = note.slice(split + 2);
+      notesByEffect.set(effect, [
+        ...(notesByEffect.get(effect) ?? []),
+        note.slice(0, split),
+      ]);
+    }
+    const groupedNotes = [...notesByEffect].map(
+      ([effect, names]) => `${names.join(", ")}: ${effect}`
+    );
     const charge =
       u.charge !== null && u.hp > 0 ? moveAt(u, u.chargeMove).name : "";
     const isActor = u.id === (p.busy ? p.actingId : actor?.id);
+    const plateWidth =
+      u.enemy && n === 4
+        ? landscape
+          ? (index === 3 ? 84 : 52) / fit
+          : 90
+        : u.enemy
+        ? Math.max(100, (n <= 2 ? 84 : charge ? 80 : 60) / fit)
+        : landscape
+        ? Math.max(100, (u.id === "H" ? 62 : 72) / fit)
+        : 100;
+    // The outer plate uses empty floor at the edge, never a different creature slot.
+    const plateOffset = landscape
+      ? (u.enemy && n === 4 && index === 3 ? 22 : u.id === "B" ? 12 : 0) / fit
+      : 0;
+    const plateTop = y + fh + 4;
+    const limits = cast
+      .filter((other) => other.id !== u.id)
+      .map((other) => stageSlot(other, p.shown))
+      .filter(
+        (slot) =>
+          Math.abs((slot.x - x) * 3.9 - plateOffset) <
+          (plateWidth + Math.max(slot.fw, STAGE_TARGET / fit)) / 2
+      )
+      .map((slot) => slot.y - Math.max(0, STAGE_TARGET / fit - slot.fh) / 2)
+      .filter((top) => top >= plateTop)
+      .map((top) => top - plateTop - 4);
+    const plateLimit = Math.max(
+      STAGE_TARGET / Math.min(1, fit),
+      Math.min(560 - plateTop, ...limits)
+    );
     return (
       <article
         key={u.id}
         data-unit={u.id}
         data-slot={index}
-        className="absolute text-arena"
+        className="absolute leading-tight"
+        hidden={
+          u.enemy &&
+          u.hp <= 0 &&
+          !p.events?.some(
+            (f) => f.event?.targetId === u.id && f.event?.kind === "hit"
+          )
+        }
         style={{
           left: `${x}%`,
           top: y,
           width: fw,
           transform: "translateX(-50%)",
+          fontSize: `calc(var(--text-arena) / ${Math.min(1, fit)})`,
+        }}
+        onMouseEnter={() => {
+          if (wide) setFocus({ actor: actor?.id, id: u.id });
         }}
       >
         <span
@@ -428,182 +516,224 @@ export function Arena(p: Props) {
           style={{ top: fh - 8, height: 16 }}
           data-actor-light={isActor || undefined}
         />
-        <button
-          data-battle-figure={u.id}
-          className="relative block w-full border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-viable-hi"
-          style={{
-            height: fh,
-            opacity: u.hp > 0 ? 1 : 0.15,
-            transition: p.reduced ? "none" : "opacity 200ms ease-in-out",
-          }}
-          disabled={
-            p.blocked ||
-            p.moving ||
-            !(selfAim
-              ? u.id === actor?.id
-              : targets.some((c) => c.target === u.id))
-          }
-          aria-label={`Aim at ${unitName(u)}`}
-          onClick={() => {
-            const c = selfAim
-              ? targets[0]
-              : targets.find((c) => c.target === u.id);
-            if (c) chooseCell(c);
-          }}
-        >
-          <Art u={u} />
-        </button>
-        {charge && u.enemy && (
-          <div
-            data-charge={u.id}
-            style={{
-              width: !wide && !landscape && n === 4 ? 76 : landscape ? 120 : 96,
-            }}
-            className="absolute bottom-full left-1/2 -translate-x-1/2 border border-dashed border-ink bg-glass px-1 text-center leading-tight"
-          >
-            Winding up · {charge}
-          </div>
-        )}
-        <div
-          data-plate={u.id}
-          className="relative left-1/2 -translate-x-1/2 mt-1 border border-ink-2 bg-glass/95 px-1 py-0.5 text-center leading-none"
-          style={{
-            width: wide ? 124 : landscape ? 88 : u.enemy && n === 4 ? 76 : 90,
-            opacity: u.hp > 0 ? 1 : 0.55,
-            maxHeight: landscape ? p.height - 88 - y - fh - 4 : undefined,
-            overflowY: landscape ? "auto" : undefined,
-          }}
-        >
-          <strong
-            data-creature-name
-            className="block font-legend leading-tight"
-          >
-            {unitName(u)}
-          </strong>
-          <div className="relative mt-0.5 h-3.5 border border-ink-2 bg-s1">
-            <span
-              className="absolute inset-y-0 left-0 bg-ink"
-              style={{ width: `${(100 * state.hp) / state.max}%` }}
-            />
-            {result && result.loss > 0 && (
-              <span
-                data-aim-outcome
-                className="absolute inset-y-0"
-                style={{
-                  left: `${(100 * result.after) / state.max}%`,
-                  width: `${
-                    (100 * Math.min(state.hp, result.loss)) / state.max
-                  }%`,
-                  background:
-                    "repeating-linear-gradient(135deg,var(--color-glass) 0 2px,var(--color-ink) 2px 4px)",
-                }}
-              />
-            )}
-            <b
-              data-health={u.id}
-              className="absolute left-0 top-0 bg-glass px-0.5 font-body leading-none"
-            >
-              {displayHP(state.hp)}
-            </b>
-          </div>
-          <div className="flex flex-wrap justify-center gap-0.5 pt-0.5">
-            {charge && !u.enemy && (
-              <span
-                className="border border-dashed border-ink px-0.5"
-                title={charge}
-              >
-                Charging
-              </span>
-            )}
-            {u.ward && (
-              <span className="border border-double border-ink px-0.5">
-                Guard
-              </span>
-            )}
-            {u.conditions.map((c, i) => (
-              <span
-                key={i}
-                data-condition={c.status}
-                title={conditionRule(c, u)}
-                className={`border border-ink-2 px-0.5 leading-tight ${
-                  c.remaining === Infinity ? "border-double" : ""
-                }`}
-              >
-                {cap(c.status)}
-              </span>
-            ))}
-          </div>
-          {p.events
-            ?.filter(
-              (f) =>
-                (f.event?.targetId ?? f.event?.actorId) === u.id &&
-                ["broken", "blocked"].includes(f.event?.kind ?? "")
-            )
-            .map((f, i) => (
-              <span
-                key={i}
-                data-observed-break
-                className="block border border-dashed border-ink leading-tight"
-              >
-                {f.event?.kind === "broken" ? "Charge broken" : "Turn blocked"}
-              </span>
-            ))}
-          {(landscape || !["B", "Ve"].includes(u.id)) &&
-            notes.map((text) => (
-              <span key={text} data-side-effect className="block leading-tight">
-                {text}
-              </span>
-            ))}
-        </div>
-        {!landscape && ["B", "Ve"].includes(u.id) && notes.length > 0 && (
-          <aside
-            data-side-effect-for={u.id}
-            className="absolute border border-ink-2 bg-glass/95 p-0.5 leading-none"
-            style={
-              wide
-                ? {
-                    left: u.id === "B" ? -164 : -152,
-                    top: 0,
-                    width: u.id === "B" ? 156 : 144,
-                  }
-                : { left: u.id === "B" ? -105 : 118, top: 56, width: 100 }
-            }
-          >
-            <b>{u.name}</b>
-            {notes.map((text) => (
-              <span key={text} data-side-effect className="block mt-0.5">
-                {text}
-              </span>
-            ))}
-          </aside>
-        )}
-        {friendly.map((c) => (
+        <div className="relative" style={{ height: fh }}>
           <button
-            key={c.move}
-            data-friendly-tag={u.id}
-            disabled={p.blocked || p.moving}
-            onClick={() => chooseCell(c)}
-            className="absolute z-10 min-h-11 border border-ink bg-ink px-1 text-glass leading-tight"
+            data-battle-figure={u.id}
+            className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-viable-hi"
             style={{
-              left: wide ? -184 : landscape ? -7 : -118,
-              top: landscape ? 110 : wide ? fh + 24 : fh + 40,
-              width: wide ? 176 : landscape ? 88 : 112,
+              height: Math.max(fh, STAGE_TARGET / fit),
+              width: Math.max(fw, STAGE_TARGET / fit),
+              opacity: u.hp > 0 ? 1 : 0.15,
+              transition: p.reduced ? "none" : "opacity 200ms ease-in-out",
             }}
-            aria-label={`${actor && moveAt(actor, c.move).name} on ${
-              u.name
-            }: ${arenaResult(p.run, c).lines.join(". ")}`}
+            disabled={
+              p.blocked ||
+              p.moving ||
+              u.hp <= 0 ||
+              (!!move &&
+                !(selfAim
+                  ? u.id === actor?.id
+                  : targets.some((c) => c.target === u.id)))
+            }
+            aria-label={`${move ? "Aim at" : "Details for"} ${unitName(u)}`}
+            onFocus={() => {
+              if (wide) setFocus({ actor: actor?.id, id: u.id });
+            }}
+            onClick={() => {
+              setFocus({ actor: actor?.id, id: u.id });
+              if (!move) {
+                if (!wide) setCreatureSheet(u.id);
+                return;
+              }
+              const c = selfAim
+                ? targets[0]
+                : targets.find((c) => c.target === u.id);
+              if (c) chooseCell(c);
+            }}
           >
-            {landscape ? (
-              `Help ${u.name}`
-            ) : (
-              <>
-                {actor && moveAt(actor, c.move).name}
-                <br />
-                {u.name}: {arenaResult(p.run, c).lines.join(". ")}
-              </>
-            )}
+            <span
+              className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2"
+              style={{ width: fw, height: fh }}
+            >
+              <Art u={u} />
+            </span>
           </button>
-        ))}
+        </div>
+        <div
+          className="relative -translate-x-1/2 mt-1 text-center leading-none"
+          style={{ width: plateWidth, left: `calc(50% + ${plateOffset}px)` }}
+        >
+          <button
+            type="button"
+            data-plate={u.id}
+            data-creature-info={u.id}
+            aria-label={`Inspect ${unitName(u)}`}
+            disabled={p.blocked || p.moving || u.hp <= 0}
+            onClick={() => {
+              setFocus({ actor: actor?.id, id: u.id });
+              if (!wide) setCreatureSheet(u.id);
+            }}
+            className="block w-full border border-ink-2 bg-glass/95 px-1 py-0.5 focus-visible:ring-2 focus-visible:ring-viable-hi"
+            style={{
+              minHeight: STAGE_TARGET / Math.min(1, fit),
+              opacity: u.hp > 0 ? 1 : 0.55,
+              maxHeight: plateLimit,
+              overflowY: "auto",
+            }}
+          >
+            <strong
+              data-creature-name
+              className="block font-legend leading-tight [overflow-wrap:anywhere]"
+            >
+              {plateWords(unitName(u))}
+            </strong>
+            {charge && u.enemy && (
+              <span
+                data-charge={u.id}
+                className="block border-b border-dashed border-ink-2 pb-1 leading-tight [overflow-wrap:anywhere]"
+              >
+                <span className={landscape ? "sr-only" : undefined}>
+                  Winding up ·{" "}
+                </span>
+                {landscape && (
+                  <Hourglass
+                    aria-hidden="true"
+                    className="mx-auto block"
+                    style={{ width: 14 / fit, height: 14 / fit }}
+                  />
+                )}
+                {charge}
+              </span>
+            )}
+            <div
+              className="relative mt-0.5 border border-ink-2 bg-s1"
+              style={{ height: 14 / Math.min(1, fit) }}
+            >
+              <span
+                className="absolute inset-y-0 left-0 bg-ink"
+                style={{ width: `${(100 * state.hp) / state.max}%` }}
+              />
+              {result && result.loss > 0 && (
+                <span
+                  data-aim-outcome
+                  className="absolute inset-y-0"
+                  style={{
+                    left: `${(100 * result.after) / state.max}%`,
+                    width: `${
+                      (100 * Math.min(state.hp, result.loss)) / state.max
+                    }%`,
+                    background:
+                      "repeating-linear-gradient(135deg,var(--color-glass) 0 2px,var(--color-ink) 2px 4px)",
+                  }}
+                />
+              )}
+              <b
+                data-health={u.id}
+                className="absolute left-0 top-0 bg-glass px-0.5 font-body leading-none"
+              >
+                {displayHP(state.hp)}
+              </b>
+            </div>
+            <div className="flex flex-wrap justify-center gap-0.5 pt-0.5">
+              {charge && !u.enemy && (
+                <span
+                  className="border border-dashed border-ink px-0.5"
+                  title={charge}
+                >
+                  Charging
+                </span>
+              )}
+              {u.ward && (
+                <span className="border border-double border-ink px-0.5">
+                  Guard
+                </span>
+              )}
+              {u.conditions.map((c, i) => (
+                <span
+                  key={i}
+                  data-condition={c.status}
+                  title={conditionRule(c, u)}
+                  className={`min-w-0 max-w-full border border-ink-2 px-0.5 leading-tight [overflow-wrap:anywhere] ${
+                    c.remaining === Infinity ? "border-double" : ""
+                  }`}
+                >
+                  {plateWords(cap(c.status))}
+                </span>
+              ))}
+            </div>
+            {p.events
+              ?.filter(
+                (f) =>
+                  (f.event?.targetId ?? f.event?.actorId) === u.id &&
+                  ["broken", "blocked"].includes(f.event?.kind ?? "")
+              )
+              .map((f, i) => (
+                <span
+                  key={i}
+                  data-observed-break
+                  className="block border border-dashed border-ink leading-tight"
+                >
+                  {f.event?.kind === "broken"
+                    ? "Charge broken"
+                    : "Turn blocked"}
+                </span>
+              ))}
+          </button>
+          {groupedNotes.length > 0 && (
+            <AttachedLabel owner={u.id} fit={fit}>
+              <aside
+                data-side-effect-for={u.id}
+                className="absolute border border-ink-2 bg-glass p-1 leading-[1.1]"
+                style={{
+                  width: 100,
+                  left: u.id === "B" ? -108 : u.id === "Ve" ? 108 : 0,
+                  top: 2,
+                }}
+              >
+                {groupedNotes.map((text) => (
+                  <span key={text} data-side-effect className="block mt-0.5">
+                    {text}
+                  </span>
+                ))}
+              </aside>
+            </AttachedLabel>
+          )}
+          {friendly.map((c) => (
+            <AttachedLabel key={c.move} owner={u.id} fit={fit}>
+              <button
+                data-friendly-tag={u.id}
+                disabled={p.blocked || p.moving}
+                onClick={() => chooseCell(c)}
+                className="absolute z-10 border border-ink bg-ink px-1 text-glass leading-tight focus-visible:ring-2 focus-visible:ring-viable-hi"
+                style={{
+                  minHeight: STAGE_TARGET / Math.min(1, fit),
+                  minWidth: STAGE_TARGET / Math.min(1, fit),
+                  width: landscape ? 76 : 100,
+                  left: ["B", "H"].includes(u.id)
+                    ? landscape
+                      ? -78
+                      : -108
+                    : 108,
+                  top: landscape ? 560 - (y + fh + 4) - 52 / fit : 14,
+                }}
+                aria-label={`${actor && moveAt(actor, c.move).name} on ${
+                  u.name
+                }: ${arenaResult(p.run, c).lines.join(". ")}`}
+              >
+                {landscape ? (
+                  `Help ${u.name}`
+                ) : (
+                  <>
+                    {actor && moveAt(actor, c.move).name}
+                    <br />
+                    <span className="sr-only">{u.name}: </span>
+                    {arenaResult(p.run, c).lines.join(". ")}
+                  </>
+                )}
+              </button>
+            </AttachedLabel>
+          ))}
+        </div>
       </article>
     );
   }
@@ -627,7 +757,8 @@ export function Arena(p: Props) {
     <>
       <nav
         aria-label="Timeline"
-        className="absolute inset-x-0 top-11 z-20 flex h-11 items-center justify-center gap-2 border-b border-edge-strong bg-s0"
+        className="absolute left-0 top-11 z-20 flex h-11 items-center justify-center gap-2 border-b border-edge-strong bg-s0"
+        style={{ right: panelWidth }}
       >
         {ids.map((id, i) => {
           const u = cast.find((u) => u.id === id);
@@ -656,46 +787,69 @@ export function Arena(p: Props) {
       </nav>
       <div
         className="absolute left-0 top-[88px] bottom-0 overflow-hidden"
-        style={{ right: landscape ? "52%" : 0 }}
+        style={{ width: stageWidth }}
         aria-label="Facility battle"
         inert={p.blocked && !p.busy ? true : undefined}
       >
-        <section
-          data-stage
-          data-moving={p.moving}
-          data-camera={p.mode}
-          aria-label="Arena"
-          inert={p.blocked || p.moving ? true : undefined}
-          className="absolute inset-0 origin-top"
+        <div
+          className="absolute -inset-24 bg-cover bg-center"
           style={{
+            backgroundImage: `url('/assets/powerworks/facility-angle-${
+              p.shown.room + 1
+            }.webp')`,
             transform: full
               ? `translateY(${
                   wide ? 12 : landscape ? 0 : 28
                 }px) scale(${scale})`
-              : "translateY(0px) scale(1)",
+              : "none",
+            transformOrigin: "center 96px",
             transition: p.reduced ? "none" : "transform 300ms ease-in-out",
-            willChange: p.moving ? "transform" : "auto",
+          }}
+        />
+        <div
+          data-scene-fit
+          className="absolute"
+          style={{
+            width: 390,
+            height: 560,
+            left: (stageWidth - 390 * fit) / 2,
+            top: (stageHeight - 560 * fit) / 2,
+            transform: `scale(${fit})`,
+            transformOrigin: "top left",
           }}
         >
-          <div
-            className="absolute -inset-24 -z-10 bg-cover bg-center"
+          <section
+            data-stage
+            data-moving={p.moving}
+            data-camera={p.mode}
+            aria-label="Arena"
+            inert={p.blocked || p.moving ? true : undefined}
+            className="absolute inset-0 origin-top"
             style={{
-              backgroundImage: `url('/assets/powerworks/facility-angle-${
-                p.shown.room + 1
-              }.webp')`,
+              transform: full
+                ? `translateY(${
+                    (wide ? 12 : landscape ? 0 : 28) / fit
+                  }px) scale(${scale})`
+                : "translateY(0px) scale(1)",
+              transition: p.reduced ? "none" : "transform 300ms ease-in-out",
+              willChange: p.moving ? "transform" : "auto",
             }}
-          />
-          {cast.map(figure)}
-        </section>
+          >
+            {cast.map(figure)}
+          </section>
+        </div>
       </div>
       <section
         aria-label="Action console"
         data-console
         data-console-phase={p.busy ? "act" : move ? "aiming" : "choosing"}
+        data-selected-move={p.selected ?? ""}
+        data-aim-target={p.aim ?? ""}
         inert={(p.blocked && !p.busy) || p.held ? true : undefined}
-        className="absolute right-0 bottom-0 z-30 border-t border-ink-2 bg-s1/95 p-2"
+        className="absolute bottom-0 z-30 border-t border-ink-2 bg-s1/95 p-2"
         style={{
-          left: landscape ? "48%" : 0,
+          left: landscape ? playWidth * 0.48 : 0,
+          right: panelWidth,
           height: consoleHeight,
           transform:
             full && !landscape
@@ -706,7 +860,7 @@ export function Arena(p: Props) {
         }}
       >
         <div
-          className="relative mx-auto max-w-6xl"
+          className="relative mx-auto max-w-[680px]"
           style={{ height: (full && !landscape ? 104 : consoleHeight) - 17 }}
         >
           {p.busy ? (
@@ -722,9 +876,9 @@ export function Arena(p: Props) {
                     variant="ghost"
                     className="min-h-11 min-w-11 shrink-0"
                     aria-label={`Details for ${move.name}`}
-                    onClick={() => setInfo(p.selected)}
+                    onClick={() => showInfo(p.selected!)}
                   >
-                    i
+                    <Info aria-hidden="true" className="size-4" />
                   </Button>
                 </div>
                 <p data-aim-copy className="mt-3 leading-tight">
@@ -775,6 +929,7 @@ export function Arena(p: Props) {
                       ? legal[0]
                       : undefined;
                     const same =
+                      !m.area &&
                       enemyCells.length > 0 &&
                       enemyCells.every(
                         (c) =>
@@ -798,22 +953,31 @@ export function Arena(p: Props) {
                       <div
                         key={i}
                         data-move-row={i}
-                        className="grid min-h-11 grid-cols-[124px_minmax(0,1fr)] gap-1 border-t border-edge-strong pt-0.5 lg:grid-cols-[260px_minmax(0,1fr)]"
+                        className={`grid min-h-11 gap-1 border-t border-edge-strong pt-0.5 ${
+                          wide
+                            ? "grid-cols-[188px_minmax(0,1fr)]"
+                            : "grid-cols-[124px_minmax(0,1fr)]"
+                        }`}
                       >
                         <div className="grid grid-cols-[minmax(0,1fr)_44px] items-center">
                           <button
                             data-move={i}
-                            onMouseEnter={() => p.onHover(i)}
+                            onMouseEnter={() => {
+                              p.onHover(i);
+                              focusMove(actor, i);
+                            }}
                             onMouseLeave={() => p.onHover(null)}
-                            onFocus={() => p.onHover(i)}
+                            onFocus={() => {
+                              p.onHover(i);
+                              focusMove(actor, i);
+                            }}
                             onBlur={() => p.onHover(null)}
                             className="min-h-11 text-left font-legend leading-none"
                             disabled={!legal.length || p.moving}
                             onClick={() =>
                               p.onAim(
                                 i,
-                                self?.target ??
-                                  (legal.length === 1 ? legal[0].target : null)
+                                self?.target ?? legal[0]?.target ?? null
                               )
                             }
                           >
@@ -823,13 +987,15 @@ export function Arena(p: Props) {
                             variant="ghost"
                             className="min-h-11 min-w-11 p-0"
                             aria-label={`Details for ${m.name}`}
-                            onClick={() => setInfo(i)}
+                            onClick={() => showInfo(i)}
                           >
-                            i
+                            <Info aria-hidden="true" className="size-4" />
                           </Button>
                         </div>
                         <div
-                          className="grid gap-0.5 text-arena"
+                          className={`grid gap-0.5 ${
+                            wide ? "text-small" : "text-arena"
+                          }`}
                           style={{
                             gridTemplateColumns: `repeat(${
                               shared ? 1 : display.length
@@ -845,26 +1011,8 @@ export function Arena(p: Props) {
                             const u = allUnits(p.run).find(
                               (u) => u.id === c.target
                             )!;
-                            return (
-                              <button
-                                key={c.target}
-                                data-result={`${i}-${c.target}`}
-                                data-result-label
-                                className="flex min-h-11 min-w-11 flex-col items-center justify-center border border-edge-strong bg-s2 px-0.5 leading-none focus-visible:ring-2 focus-visible:ring-viable-hi disabled:opacity-60"
-                                disabled={!c.legal || p.moving}
-                                onClick={() =>
-                                  p.onAim(
-                                    i,
-                                    shared &&
-                                      !self &&
-                                      enemyChoices > 1 &&
-                                      !m.area
-                                      ? null
-                                      : c.target
-                                  )
-                                }
-                              >
-                                {!shared && <b>{c.target}</b>}
+                            const content = (
+                              <>
                                 {result.loss > 0 && (
                                   <Loss hp={u.hp} loss={result.loss} />
                                 )}
@@ -876,16 +1024,78 @@ export function Arena(p: Props) {
                                         {l.replace(" if bind lands", "")}
                                       </span>
                                     ))}
-                                  {shared &&
-                                  !self &&
-                                  enemyChoices > 1 &&
-                                  !m.area &&
-                                  c.legal ? (
-                                    <span className="block">
-                                      Choose 1 enemy
-                                    </span>
-                                  ) : null}
                                 </span>
+                              </>
+                            );
+                            const choices =
+                              shared && !self && enemyChoices > 1 && c.legal;
+                            return choices ? (
+                              <div
+                                key={c.target}
+                                data-shared-result={i}
+                                className={`flex items-center justify-center gap-1 border border-edge-strong bg-s2 px-1 py-1 leading-none ${
+                                  wide ? "flex-row" : "flex-col"
+                                }`}
+                              >
+                                <div
+                                  data-result-label
+                                  className={`${
+                                    wide ? "w-1/2" : "w-full"
+                                  } text-center`}
+                                >
+                                  {content}
+                                </div>
+                                <div
+                                  className={`flex ${
+                                    wide ? "w-1/2" : "w-full"
+                                  } justify-center gap-1`}
+                                >
+                                  {enemyCells
+                                    .filter((c) => c.legal)
+                                    .map((choice) => {
+                                      const target = allUnits(p.run).find(
+                                        (u) => u.id === choice.target
+                                      )!;
+                                      return (
+                                        <button
+                                          key={target.id}
+                                          data-result={`${i}-${target.id}`}
+                                          data-target-chip={target.id}
+                                          className="relative flex min-h-11 min-w-11 max-w-18 flex-1 items-center justify-center border border-ink-2 bg-glass px-1 hover:bg-s3 focus-visible:ring-2 focus-visible:ring-viable-hi"
+                                          disabled={p.moving}
+                                          aria-label={`${m.name} on ${unitName(
+                                            target
+                                          )}`}
+                                          onMouseEnter={() =>
+                                            focusMove(actor, i)
+                                          }
+                                          onFocus={() => focusMove(actor, i)}
+                                          onClick={() => chooseCell(choice)}
+                                        >
+                                          <span className="block h-8 w-8">
+                                            <Art u={target} />
+                                          </span>
+                                          <b className="absolute bottom-0 right-0 bg-glass px-0.5">
+                                            {target.id}
+                                          </b>
+                                        </button>
+                                      );
+                                    })}
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                key={c.target}
+                                data-result={`${i}-${c.target}`}
+                                data-result-label
+                                className="flex min-h-11 min-w-11 flex-col items-center justify-center border border-edge-strong bg-s2 px-0.5 leading-none focus-visible:ring-2 focus-visible:ring-viable-hi disabled:opacity-60"
+                                disabled={!c.legal || p.moving}
+                                onMouseEnter={() => focusMove(actor, i)}
+                                onFocus={() => focusMove(actor, i)}
+                                onClick={() => chooseCell(c)}
+                              >
+                                {!shared && <b>{c.target}</b>}
+                                {content}
                               </button>
                             );
                           })}
@@ -901,74 +1111,100 @@ export function Arena(p: Props) {
           )}
         </div>
       </section>
+      {wide && (
+        <aside
+          data-details-panel
+          aria-label="Battle details"
+          className="absolute bottom-0 right-0 top-11 overflow-y-auto border-l border-edge-strong bg-s0 p-5 text-small"
+          style={{ width: panelWidth }}
+        >
+          <h2 className="mb-4 border-b border-edge-strong pb-2 font-legend text-ink-2">
+            Battle details
+          </h2>
+          {focused && <CreatureDetails unit={focused} onMove={focusMove} />}
+          {focusedMoveUnit && !focusedMoveUnit.enemy && (
+            <div className="mt-5 border-t border-edge-strong pt-4">
+              <MoveDetails
+                unit={p.selected !== null ? actor! : focusedMoveUnit}
+                index={focusedMove}
+                run={p.run}
+                cells={p.cells}
+              />
+            </div>
+          )}
+          <section
+            className="mt-5 border-t border-edge-strong pt-4"
+            aria-label="Recent acts"
+          >
+            <h3 className="mb-2 font-legend">Recent acts</h3>
+            {p.log.length ? (
+              <ol className="space-y-2 text-ink-2">
+                {p.log.slice(-5).map((text, i) => (
+                  <li key={i}>{text}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-ink-2">No acts yet.</p>
+            )}
+          </section>
+        </aside>
+      )}
       <Dialog
-        open={info !== null}
+        open={info !== null || creatureSheet !== null}
         onOpenChange={(open: boolean) => {
-          if (!open) setInfo(null);
+          if (!open) {
+            setInfo(null);
+            setCreatureSheet(null);
+          }
         }}
       >
         <DialogContent
           showCloseButton={false}
-          className="max-h-[90dvh] overflow-y-auto text-small [&_button]:min-h-11 [&_button]:min-w-11"
+          style={{ color: "var(--color-ink)" }}
+          className="bottom-0 top-auto max-h-[90dvh] translate-y-0 overflow-y-auto text-small [&_button]:min-h-11 [&_button]:min-w-11"
         >
-          <DialogTitle>
-            {actor && info !== null ? moveAt(actor, info).name : "Move details"}
+          <DialogTitle className="font-legend text-subhead">
+            {creatureSheet
+              ? "Creature details"
+              : (focusedMoveUnit ?? actor) && info !== null
+              ? moveAt((focusedMoveUnit ?? actor)!, info).name
+              : "Move details"}
           </DialogTitle>
           <DialogDescription asChild>
             <div>
-              {actor && info !== null && (
-                <>
-                  <p>
-                    {moveDescription(actor, moveAt(actor, info))
-                      .replace(/\d+ rounds? cooldown\.?/g, "")
-                      .replace(/rounds/g, "own turns")
-                      .replace(/round/g, "own turn")}
-                  </p>
-                  <p className="mt-2">
-                    {movePrice(
-                      moveAt(actor, info),
-                      actor.charge !== null && actor.chargeMove === info
-                    ).join(". ")}
-                  </p>
-                  {p.cells
-                    .filter((c) => c.move === info && c.legal)
-                    .flatMap((c) => c.projection?.effects ?? [])
-                    .filter(
-                      (e) =>
-                        e.actorId === actor.id &&
-                        (e.effect.support === "status" ||
-                          e.effect.support === "bind")
-                    )
-                    .filter(
-                      (e, i, a) =>
-                        a.findIndex((x) => x.effect.key === e.effect.key) === i
-                    )
-                    .map((e) => (
-                      <p key={e.effect.key}>
-                        {e.ruleChance < 1
-                          ? `${cap(
-                              e.effect.status ?? e.effect.support
-                            )}: ${Math.round(
-                              e.ruleChance * 100
-                            )}% chance before immunity; ${Math.round(
-                              (1 - e.ruleChance) * 100
-                            )}% no effect. `
-                          : ""}
-                        {e.duration
-                          ? `Lasts ${e.duration} of the affected creature's own turns. `
-                          : ""}
-                        {e.effect.status === "slowed"
-                          ? "If slow lands, delay the enemy's next turn."
-                          : e.effect.status === "frightened"
-                          ? "If fear lands, halve outgoing harm through the next own turn, even without an attack."
-                          : ""}
-                      </p>
-                    ))}
-                </>
-              )}
+              {creatureSheet &&
+                allUnits(p.shown).find((u) => u.id === creatureSheet) && (
+                  <CreatureDetails
+                    unit={
+                      allUnits(p.shown).find((u) => u.id === creatureSheet)!
+                    }
+                    onMove={(u, index) => {
+                      focusMove(u, index);
+                      setInfo(index);
+                      setCreatureSheet(null);
+                    }}
+                  />
+                )}
+              {!creatureSheet &&
+                info !== null &&
+                (focusedMoveUnit ?? actor) && (
+                  <MoveDetails
+                    unit={focusedMoveUnit ?? actor!}
+                    index={info}
+                    run={p.run}
+                    cells={p.cells}
+                    heading={false}
+                  />
+                )}
             </div>
           </DialogDescription>
-          <Button variant="secondary" onClick={() => setInfo(null)}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setInfo(null);
+              setCreatureSheet(null);
+            }}
+          >
             Close
           </Button>
         </DialogContent>

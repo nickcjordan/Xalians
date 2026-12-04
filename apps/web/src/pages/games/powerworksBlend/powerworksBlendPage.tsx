@@ -1065,9 +1065,9 @@ export default function PowerworksBlendPage({
         </Link>
         <h1
           data-preview-help
-          className="min-w-0 flex-1 font-legend leading-none"
+          className="min-w-0 flex-1 whitespace-nowrap font-legend text-arena leading-none sm:text-small"
         >
-          Sector {shown.room + 1}/4 /{" "}
+          Sector {shown.room + 1}/4 ·{" "}
           {run.phase !== "planning"
             ? phaseTitle
             : play
@@ -1098,6 +1098,7 @@ export default function PowerworksBlendPage({
           variant="ghost"
           size="icon"
           aria-label="Guide"
+          className="hidden sm:flex"
           onClick={() => setPanel("Guide")}
         >
           <BookOpen className="size-4" />
@@ -1107,6 +1108,7 @@ export default function PowerworksBlendPage({
           variant="ghost"
           size="icon"
           aria-label="Record"
+          className="hidden sm:flex"
           onClick={() => setPanel("Record")}
         >
           <ScrollText className="size-4" />
@@ -1138,6 +1140,14 @@ export default function PowerworksBlendPage({
         height={size.height}
         busy={!!play}
         events={landed ? current?.events : []}
+        log={[
+          ...session.record.map((r) => r.text),
+          ...(play
+            ? play.frames
+                .slice(0, beat + (landed ? 1 : 0))
+                .map((f) => f.impactText)
+            : []),
+        ]}
         onAim={(move, id) => {
           if (!blocked) {
             setSelected(move);
@@ -1285,9 +1295,10 @@ export default function PowerworksBlendPage({
               {panel === "Guide" ? (
                 <>
                   <p>
-                    Tap a result to aim, then Confirm to commit. Back returns to
-                    the grid. Keys 1 to 5 select a move; Enter confirms an aim.
-                    P passes; Space skips.
+                    Tap a result or target chip to pick the move and target,
+                    then Confirm to commit. Tapping another creature retargets.
+                    Back returns to the grid. Keys 1 to 5 select a move; Enter
+                    confirms an aim. P passes; Space skips.
                   </p>
                   <p data-timeline-key>
                     The timeline shows turn order from left to right. The acting
@@ -1297,9 +1308,10 @@ export default function PowerworksBlendPage({
                   </p>
                   <p>
                     Each move shows its current effect on every enemy. Identical
-                    results share one cell; different area aims name every
-                    reached enemy. A hatched health bar marks the loss. A chance
-                    is an attempt, with a separate roll for each affected enemy.
+                    results share one cell with a face chip for each target;
+                    different area aims name every reached enemy. A hatched
+                    health bar marks the loss. A chance is an attempt, with a
+                    separate roll for each affected enemy.
                   </p>
                   <p>
                     Friendly help appears on the squadmate in the arena.
@@ -1341,6 +1353,20 @@ export default function PowerworksBlendPage({
                 </ol>
               ) : panel === "Menu" ? (
                 <div className="space-y-3">
+                  <div className="flex gap-2 sm:hidden">
+                    <Button
+                      variant="secondary"
+                      onClick={() => setPanel("Guide")}
+                    >
+                      <BookOpen className="size-4" /> Guide
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => setPanel("Record")}
+                    >
+                      <ScrollText className="size-4" /> Record
+                    </Button>
+                  </div>
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -1450,9 +1476,10 @@ export default function PowerworksBlendPage({
                     ))}
                   </div>
                   <p>
-                    Compare every move in the grid. Tap a result, aim in the
-                    arena, then Confirm. Enemy plans stay hidden; named wind-ups
-                    are visible. Health carries between sectors.
+                    Compare every move in the grid. Tap a result or target chip
+                    to pick both move and target, then Confirm. Enemy plans stay
+                    hidden; named wind-ups are visible. Health carries between
+                    sectors.
                   </p>
                   {paceChoice}
                   <Button
