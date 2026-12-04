@@ -12,6 +12,32 @@ async function open(p: Page, name = "two") {
   await p.waitForTimeout(350);
 }
 async function actor(p: Page, id: string, side: string) {
+  const choosing =
+    (await p.locator("main").getAttribute("data-busy")) === "false";
+  const lighting = await p
+    .locator("[data-unit]:not([hidden])")
+    .evaluateAll((es) =>
+      es.map((e) => {
+        const f = getComputedStyle(e.querySelector("[data-battle-figure]")!);
+        return {
+          id: e.getAttribute("data-unit"),
+          alive: Number(e.querySelector("[data-health]")?.textContent) > 0,
+          enemy:
+            e
+              .querySelector("[data-side-shape]")
+              ?.getAttribute("data-side-shape") === "angular",
+          opacity: Number(f.opacity),
+          filter: f.filter,
+        };
+      })
+    );
+  for (const unit of lighting.filter((u) => u.alive)) {
+    expect(unit.opacity).toBe(1);
+    if (unit.id !== id)
+      expect(unit.filter).toBe(
+        choosing && unit.enemy ? "none" : "brightness(0.58) contrast(0.88)"
+      );
+  }
   const markers = p.locator("[data-actor-light]");
   expect(await markers.count()).toBe(1);
   expect(await markers.getAttribute("data-actor-side")).toBe(side);
@@ -226,6 +252,7 @@ describe.skipIf(!base)(
               return {
                 id: e.getAttribute("data-unit"),
                 opacity: Number(figure.opacity),
+                filter: figure.filter,
                 transition: figure.transitionProperty,
                 healthContrast: contrast(hp.color, hp.backgroundColor),
                 plateContrast: contrast(plate.color, plate.backgroundColor),
@@ -234,7 +261,11 @@ describe.skipIf(!base)(
           });
           expect(paint.find((x) => x.id === "H")!.opacity).toBe(1);
           for (const unit of paint) {
-            if (unit.id !== "H") expect(unit.opacity).toBeLessThanOrEqual(0.4);
+            expect(unit.opacity).toBe(1);
+            if (["M4", "D2", "S2", "V3"].includes(unit.id ?? ""))
+              expect(unit.filter).toBe("none");
+            else if (unit.id !== "H")
+              expect(unit.filter).toContain("brightness(0.58)");
             expect(unit.healthContrast).toBeGreaterThanOrEqual(4.5);
             expect(unit.plateContrast).toBeGreaterThanOrEqual(4.5);
             expect(unit.transition).not.toContain("filter");
