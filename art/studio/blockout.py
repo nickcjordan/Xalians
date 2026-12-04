@@ -91,6 +91,7 @@ def mesh_separate(obj_spec, voxel):
     """Mesh one separate object on its own: (points relative to its pivot, faces). A reflected object is the
     authored side's mesh reflected through x = 0 with its faces reversed, so both sides are exact mirrors."""
     solo = obj_spec['instance']
+    voxel = parts.separate_voxel(obj_spec, voxel)
     origin, field, _ = parts.build_field([solo], voxel)
     points, faces = mesh_level_set(origin, field, voxel)
     points = parts.project_to_surface([solo], points, h=voxel*0.25, max_step=voxel)
@@ -157,6 +158,7 @@ def main():
         m.shade_smooth()
         sep_objects.append((o, m))
         sep_records.append({'name': o['name'], 'part': o['part'], 'material': o['material'],
+                            'voxel': parts.separate_voxel(o, voxel),
                             'pivot': [round(float(x), 5) for x in o['pivot']],
                             'gaze': None if o['gaze'] is None else [round(float(x), 5) for x in o['gaze']],
                             'mirrored': o['mirrored'], 'vertices': len(m.vertices), 'faces': len(m.polygons),

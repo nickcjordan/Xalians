@@ -88,7 +88,10 @@ def sdf(params, points):
         # End the hidden shell at its authored contour. The rounded lip below
         # owns the terminal cap and remains intact beyond this section plane.
         shell = smax(shell, horizontal-params['sectionMaximum'], .0002)
-    roll = sweep_sdf({'points': params['rim'], 'samples': 3}, points)
+    sweep = {'points': params.get('sharedRim', params['rim']), 'samples': 3}
+    if params.get('sharedRim'):
+        sweep.update(closed=True, segmentRange=params['rimSegments'])
+    roll = sweep_sdf(sweep, points)
     surface = smin(shell, roll, .0006)
     # The complete inner surface retains its spherical clearance after blending.
     surface = smax(surface, inner-radius, 0.)

@@ -12,29 +12,30 @@ def iris_frame(gaze):
     return axis, forward, up
 
 
-def opening_curve(phi,a,b,offset,lower_raise=0.,upper_inset=0.,lateral_extension=0.):
+def opening_curve(phi,a,b,offset,lower_raise=0.,upper_inset=0.,lateral_extension=0.,medial_inset=0.):
     """One C2 contour, with an optional smoothly raised lower arc."""
     sine=np.sin(phi);cosine=np.cos(phi);lower=np.maximum(0.,-sine)
     upper=np.maximum(0.,sine)
     lateral=np.maximum(0.,cosine)
-    h=a*cosine+lateral_extension*lateral**3
+    medial=np.maximum(0.,-cosine)
+    h=a*cosine+lateral_extension*lateral**3+medial_inset*medial**3
     v=offset+b*sine+lower_raise*lower**3-upper_inset*upper**3
-    dh=-a*sine-3*lateral_extension*lateral**2*sine
+    dh=-a*sine-3*lateral_extension*lateral**2*sine+3*medial_inset*medial**2*sine
     dv=b*cosine-3*lower_raise*lower**2*cosine-3*upper_inset*upper**2*cosine
     normals=np.stack([dv,-dh],axis=-1)
     normals/=np.linalg.norm(normals,axis=-1,keepdims=True)
     return h,v,normals
 
 
-def opening_coordinates(h,v,a,b,offset,lower_raise=0.,lateral_extension=0.):
+def opening_coordinates(h,v,a,b,offset,lower_raise=0.,lateral_extension=0.,upper_inset=0.,medial_inset=0.):
     """Radial coordinates against the same contour used by the moving rim."""
-    if not lower_raise and not lateral_extension:
+    if not lower_raise and not lateral_extension and not upper_inset and not medial_inset:
         return np.sqrt((h/a)**2+((v-offset)/b)**2),np.arctan2((v-offset)/b,h/a)
     phis=np.linspace(-np.pi,np.pi,2049)
-    ch,cv,_=opening_curve(phis,a,b,offset,lower_raise,lateral_extension=lateral_extension)
+    ch,cv,_=opening_curve(phis,a,b,offset,lower_raise,upper_inset,lateral_extension,medial_inset)
     theta=np.arctan2(cv-offset,ch)
     phi=np.interp(np.arctan2(v-offset,h),theta,phis)
-    rh,rv,_=opening_curve(phi,a,b,offset,lower_raise,lateral_extension=lateral_extension)
+    rh,rv,_=opening_curve(phi,a,b,offset,lower_raise,upper_inset,lateral_extension,medial_inset)
     return np.hypot(h,v-offset)/np.hypot(rh,rv-offset),phi
 
 
@@ -52,7 +53,7 @@ def rim_and_caps(center, radius, gaze, config):
         q=q**3*(10-15*q+6*q*q)
         tubes+=(taper['radius']-tube)*q
     rc = radius+clearance+config.get('rimLift',tubes)
-    h,v,normals=opening_curve(phi,a,b,offset,config.get('lowerRaise',0.),config.get('upperLidInset',0.),config.get('lateralExtension',0.))
+    h,v,normals=opening_curve(phi,a,b,offset,config.get('lowerRaise',0.),config.get('upperLidInset',0.),config.get('lateralExtension',0.),config.get('medialInset',0.))
     outset = config.get('rimOutset', tube)
     h = h+outset*normals[:, 0]
     v = v+outset*normals[:, 1]
@@ -82,6 +83,9 @@ def rim_and_caps(center, radius, gaze, config):
             lengthRadians=3.0 if upper else 2.5, axis=axis.tolist(), forward=forward.tolist(), up=up.tolist(),
             profile=profile.tolist(), rim=[dict(p=points[i].tolist(), r=float(tubes[i])) for i in selected],
             sweepHold=dict(axis=axis.tolist(), closedDegrees=float(np.degrees(travel)), minimumX=.002, side=1.))
+        if config.get('sharedClosedRim'):
+            params['sharedRim'] = [dict(p=p.tolist(), r=float(r)) for p,r in zip(points,tubes)]
+            params['rimSegments'] = [0,len(phi)//2] if upper else [len(phi)//2,len(phi)]
         if upper and config.get('boundLateralRoot'):
             params['sectionMaximum']=float(hh.max())
         parts.append(dict(part='lids', kind='eyelid', separate=True, mirror='x', blend=0.,

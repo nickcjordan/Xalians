@@ -1083,7 +1083,7 @@ def eyeseat(spec):
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from recon.eye_seat import translate_eyes, tuck_lids, taper_lid_poles
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd2/selected.json')
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd3/selected.json')
     selected = json.loads(config.read_text())
     # New cuts are baked into the bounded regenerated field. Native source cuts
     # stay fixed so the repair cannot alter protected skin outside its coverage.

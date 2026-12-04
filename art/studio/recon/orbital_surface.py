@@ -24,8 +24,9 @@ def annular_surface(native, origin, voxel, points, center, radius, gaze, config)
     a,b=config.get('openingRadii',[.0335,.035]);offset=config.get('openingUp',.003)
     lower_raise=config.get('lowerRaise',0.)
     lateral=config.get('lateralExtension',0.)
-    e,phi=opening_coordinates(hh,vv,a,b,offset,lower_raise,lateral)
-    rh,rv,_=opening_curve(phi,a,b,offset,lower_raise,lateral_extension=lateral)
+    inset=config.get('staticUpperInset',0.)
+    e,phi=opening_coordinates(hh,vv,a,b,offset,lower_raise,lateral,inset)
+    rh,rv,_=opening_curve(phi,a,b,offset,lower_raise,inset,lateral)
     contact_radius=radius
     if 'rootOverlap' in config:
         contact_radius+=config.get('clearance',.0006)+config.get('lidThickness',.0014)+config['rootOverlap']
@@ -69,8 +70,8 @@ def annular_surface(native, origin, voxel, points, center, radius, gaze, config)
     h,along,v=rel@axis,rel@forward,rel@up
     f=sample(surface,h,v);normalizer=np.sqrt(1+sample(dh,h,v)**2+sample(dv,h,v)**2)
     target=(along-f)/normalizer
-    e3,phi3=opening_coordinates(h,v,a,b,offset,lower_raise,lateral)
-    r3h,r3v,n3=opening_curve(phi3,a,b,offset,lower_raise,lateral_extension=lateral)
+    e3,phi3=opening_coordinates(h,v,a,b,offset,lower_raise,lateral,inset)
+    r3h,r3v,n3=opening_curve(phi3,a,b,offset,lower_raise,inset,lateral)
     edge=(e3-1.)*(r3h*n3[...,0]+(r3v-offset)*n3[...,1])
     fback=sample(f0,h,v)-.006
     aperture=smax(edge,fback-along,.0004);target=smax(target,-aperture,.0004)

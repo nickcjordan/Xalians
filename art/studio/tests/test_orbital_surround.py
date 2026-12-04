@@ -5,9 +5,46 @@ from recon.eyelids import section_lid_motion
 from recon.orbital_surface import annular_surface
 from recon.orbital_finish import lateral_delta
 from parts.eyelid import sdf as lid_sdf
+from parts.sweep import sdf as sweep_sdf
 
 
 class OrbitalSurroundTests(unittest.TestCase):
+    def test_medial_inset_keeps_lateral_contour_and_radial_inverse(self):
+        phi=np.linspace(-np.pi,np.pi,721)
+        h,v,_=opening_curve(phi,.0355,.0365,.0025,.003,.003,.006,.0008)
+        original,_,_=opening_curve(phi,.0355,.0365,.0025,.003,.003,.006)
+        np.testing.assert_array_equal(h[np.cos(phi)>=0],original[np.cos(phi)>=0])
+        e,_=opening_coordinates(h,v,.0355,.0365,.0025,.003,.006,.003,.0008)
+        np.testing.assert_allclose(e,1.,atol=3e-6)
+
+    def test_closed_shared_sweep_is_identical_to_union_of_its_moving_halves(self):
+        caps,_,ring=rim_and_caps([.0413,-.2083,.4358],.0425,[.342,-.939,.035],dict(
+            rimRadius=.0017,sharedClosedRim=True))
+        params=caps[0]['params']
+        probes=np.concatenate([ring,ring+[0,.001,0],ring+[.001,0,.001]])
+        full=dict(points=params['sharedRim'],samples=3,closed=True)
+        whole=sweep_sdf(full,probes)
+        halves=[sweep_sdf(dict(full,segmentRange=p['params']['rimSegments']),probes) for p in caps]
+        np.testing.assert_array_equal(whole,np.minimum(*halves))
+
+    def test_shared_upper_contour_inverts_at_all_angles_without_corner_taper(self):
+        phi=np.linspace(-np.pi,np.pi,721)
+        a,b,offset=.0355,.0365,.0025
+        h,v,_=opening_curve(phi,a,b,offset,.003,.002,.006)
+        for scale in (.9,1.,1.1):
+            e,_=opening_coordinates(h*scale,offset+(v-offset)*scale,a,b,offset,.003,.006,.002)
+            np.testing.assert_allclose(e,scale,atol=3e-6)
+        c=np.array([.0413,-.2083,.4358])
+        caps,_,points=rim_and_caps(c,.0425,[.342,-.939,.035],dict(
+            openingRadii=[a,b],openingUp=offset,lowerRaise=.003,
+            upperLidInset=.002,lateralExtension=.006,rimRadius=.0017,
+            rimOutset=.0006,clearance=.00035,boundLateralRoot=True))
+        np.testing.assert_allclose(np.linalg.norm(points-c,axis=1),.04455,atol=1e-12)
+        for cap in caps:
+            self.assertEqual(set(p['r'] for p in cap['params']['rim']),{.0017})
+        np.testing.assert_allclose(caps[0]['params']['rim'][0]['p'],caps[1]['params']['rim'][-1]['p'])
+        np.testing.assert_allclose(caps[0]['params']['rim'][-1]['p'],caps[1]['params']['rim'][0]['p'])
+
     def test_bounded_upper_root_removes_outboard_shell_sliver_and_keeps_roll(self):
         center=[.04129094575870946,-.20830441206343112,.4358251070891219]
         config=dict(openingRadii=[.0355,.0365],openingUp=.0025,lowerRaise=.003,
