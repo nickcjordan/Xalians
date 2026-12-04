@@ -1,5 +1,13 @@
-"""Rigid spherical lid motion and complete-triangle clearance geometry."""
+"""Spherical lid motion and complete-triangle clearance geometry."""
 import numpy as np
+
+
+def composite_skin_values(native, patch, coverage):
+    """Sample the same covered replacement used by the rendered static skin."""
+    result=np.asarray(native).copy()
+    active=np.asarray(coverage)>0.
+    result[active]+=(np.asarray(patch)[active]-result[active])*np.asarray(coverage)[active]
+    return result
 
 
 def triangle_radii(triangles, center):
@@ -29,8 +37,8 @@ def triangle_radii(triangles, center):
     return np.sqrt(distance2)
 
 
-def rotate_lid(points, pivot, axis, degrees, amount=1.):
-    """Rigid spherical lid motion with a reusable rig pivot, axis, and angle."""
+def rotate_lid(points, pivot, axis, degrees, amount=1., profile=None):
+    """Slide on a sphere with a constant angle or a direction-based angle profile."""
     if not 0. <= amount <= 1.:
         raise ValueError('Blink amount must be in [0, 1]')
     axis = np.asarray(axis, float)
@@ -38,8 +46,14 @@ def rotate_lid(points, pivot, axis, degrees, amount=1.):
     if length < 1e-12:
         raise ValueError('A lid rotation needs a nonzero axis')
     axis /= length
-    angle = np.radians(degrees)*amount
     relative = np.asarray(points, float)-np.asarray(pivot)
+    if profile is not None:
+        profile = np.asarray(profile, float)
+        if profile.ndim != 2 or profile.shape[1] != 2 or np.any(np.diff(profile[:, 0]) <= 0):
+            raise ValueError('A sliding lid needs an increasing angle profile')
+        q = relative@axis/np.maximum(np.linalg.norm(relative, axis=1), 1e-12)
+        degrees = np.interp(q, profile[:, 0], profile[:, 1])[:, None]
+    angle = np.radians(degrees)*amount
     moved = (relative*np.cos(angle)+np.cross(axis, relative)*np.sin(angle)
              +np.outer(relative@axis, axis)*(1.-np.cos(angle)))
     return moved+np.asarray(pivot)

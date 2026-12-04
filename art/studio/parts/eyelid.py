@@ -57,7 +57,9 @@ def sdf(params, points):
     forward = relative@np.asarray(params.get('forward', [0., -1., 0.]))
     vertical = relative@np.asarray(params.get('up', [0., 0., 1.]))
     profile = np.asarray(params['profile'])
-    boundary = np.interp(horizontal, profile[:, 0], profile[:, 1])
+    coordinate = (horizontal/np.maximum(radius, 1e-12)
+                  if params.get('profileCoordinates') == 'direction' else horizontal)
+    boundary = np.interp(coordinate, profile[:, 0], profile[:, 1])
     latitude = np.arctan2(vertical, forward)
     sign = 1. if params['upper'] else -1.
     half = params['lengthRadians']*.5
@@ -90,4 +92,6 @@ def sdf(params, points):
     surface = smax(surface, inner-radius, 0.)
     if sweep_limit is not None:
         surface = smax(surface, radius-sweep_limit, 0.)
+    if params.get('outerRadiusLimit'):
+        surface = smax(surface, radius-params['outerRadiusLimit'], 0.)
     return surface

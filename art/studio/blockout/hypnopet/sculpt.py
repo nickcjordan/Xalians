@@ -1045,7 +1045,7 @@ def eyesockets(spec):
     rounds the bridge and brow. The original eye and protected face parts remain.
     The selected patch and its hash are recorded in the external eyes1 run.
     """
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyes1/selected.json')
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/socket3/eyesockets-base.json')
     spec['parts'].extend(copy.deepcopy(json.loads(config.read_text())))
     return spec
 
@@ -1055,7 +1055,7 @@ REPAIRS['eyesockets'] = eyesockets
 
 def eyelids(spec):
     """Lids1: separate rounded spherical lids with reusable rigid blink metadata."""
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/lids1/selected.json')
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/socket3/eyelids-base.json')
     selected = json.loads(config.read_text())
     def permitted(part):
         if part.get('part') != 'lids':
@@ -1076,6 +1076,29 @@ def eyelids(spec):
 
 
 REPAIRS['eyelids'] = eyelids
+
+
+def eyesurround(spec):
+    """Socket3: replace orbital skin and fit independent spherical sliding lids."""
+    path = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/socket3/selected.json')
+    selected = json.loads(path.read_text())
+    if not all(p.get('part') == 'lids' and p.get('kind') == 'eyelid' and p.get('separate')
+               for p in selected['parts']):
+        raise ValueError('Eye surround may replace only separate eyelids')
+    if not all(p.get('kind') == 'grid' and p.get('op') == 'replace-after' and not p.get('separate')
+               for p in selected['replaceAfter']):
+        raise ValueError('Eye surround requires bounded final skin replacements')
+    if selected['geometry'].get('rig', {}).get('mode') not in ('rigid', 'spherical-profile'):
+        raise ValueError('Eye surround requires a spherical blink definition')
+    spec['parts'] = [p for p in spec['parts']
+                     if not (p.get('separate') and p.get('kind') == 'eyelid')]
+    spec['parts'].extend(copy.deepcopy(selected['replaceAfter']))
+    spec['parts'].extend(copy.deepcopy(selected['parts']))
+    spec['eyelids'] = copy.deepcopy(selected['geometry'])
+    return spec
+
+
+REPAIRS['eyesurround'] = eyesurround
 
 
 def smoothears(spec):
