@@ -12,30 +12,34 @@ def iris_frame(gaze):
     return axis, forward, up
 
 
-def opening_curve(phi,a,b,offset,lower_raise=0.):
+def opening_curve(phi,a,b,offset,lower_raise=0.,upper_inset=0.,lateral_extension=0.):
     """One C2 contour, with an optional smoothly raised lower arc."""
     sine=np.sin(phi);cosine=np.cos(phi);lower=np.maximum(0.,-sine)
-    h=a*cosine;v=offset+b*sine+lower_raise*lower**3
-    dh=-a*sine;dv=b*cosine-3*lower_raise*lower**2*cosine
+    upper=np.maximum(0.,sine)
+    lateral=np.maximum(0.,cosine)
+    h=a*cosine+lateral_extension*lateral**3
+    v=offset+b*sine+lower_raise*lower**3-upper_inset*upper**3
+    dh=-a*sine-3*lateral_extension*lateral**2*sine
+    dv=b*cosine-3*lower_raise*lower**2*cosine-3*upper_inset*upper**2*cosine
     normals=np.stack([dv,-dh],axis=-1)
     normals/=np.linalg.norm(normals,axis=-1,keepdims=True)
     return h,v,normals
 
 
-def opening_coordinates(h,v,a,b,offset,lower_raise=0.):
+def opening_coordinates(h,v,a,b,offset,lower_raise=0.,lateral_extension=0.):
     """Radial coordinates against the same contour used by the moving rim."""
-    if not lower_raise:
+    if not lower_raise and not lateral_extension:
         return np.sqrt((h/a)**2+((v-offset)/b)**2),np.arctan2((v-offset)/b,h/a)
     phis=np.linspace(-np.pi,np.pi,2049)
-    ch,cv,_=opening_curve(phis,a,b,offset,lower_raise)
+    ch,cv,_=opening_curve(phis,a,b,offset,lower_raise,lateral_extension=lateral_extension)
     theta=np.arctan2(cv-offset,ch)
     phi=np.interp(np.arctan2(v-offset,h),theta,phis)
-    rh,rv,_=opening_curve(phi,a,b,offset,lower_raise)
+    rh,rv,_=opening_curve(phi,a,b,offset,lower_raise,lateral_extension=lateral_extension)
     return np.hypot(h,v-offset)/np.hypot(rh,rv-offset),phi
 
 
 def rim_and_caps(center, radius, gaze, config):
-    """Build equal-thickness lips from one ellipse on the ball, with a seam."""
+    """Build equal-thickness lips from one rounded contour on the ball."""
     center = np.asarray(center); axis, forward, up = iris_frame(gaze)
     a, b = config.get('openingRadii', [.0335, .035])
     offset = config.get('openingUp', .003)
@@ -48,7 +52,7 @@ def rim_and_caps(center, radius, gaze, config):
         q=q**3*(10-15*q+6*q*q)
         tubes+=(taper['radius']-tube)*q
     rc = radius+clearance+config.get('rimLift',tubes)
-    h,v,normals=opening_curve(phi,a,b,offset,config.get('lowerRaise',0.))
+    h,v,normals=opening_curve(phi,a,b,offset,config.get('lowerRaise',0.),config.get('upperLidInset',0.),config.get('lateralExtension',0.))
     outset = config.get('rimOutset', tube)
     h = h+outset*normals[:, 0]
     v = v+outset*normals[:, 1]
@@ -59,11 +63,12 @@ def rim_and_caps(center, radius, gaze, config):
         selected = np.flatnonzero(phi <= np.pi+1e-10) if upper else np.r_[np.flatnonzero(phi >= np.pi-1e-10), 0]
         order = selected[np.argsort(h[selected])]
         hh = h[order]; opened = np.arctan2(v[order], depth[order])
-        seam_v = offset-config.get('seamDrop', .004)*(1.-(hh/(a+outset))**2)
+        reach=np.where(hh>=0,a+outset+config.get('lateralExtension',0.),a+outset)
+        seam_v = offset-config.get('seamDrop', .004)*(1.-(hh/reach)**2)
         section_radius=np.broadcast_to(rc,phi.shape)[order]
         rr = np.sqrt(np.maximum(.000001, section_radius*section_radius-hh*hh))
         seam = np.arcsin(np.clip(seam_v/rr, -.99, .99))
-        gap = config.get('seamGap', .0018)/rr*np.clip(1.-(hh/(a+outset))**2, 0., 1.)
+        gap = config.get('seamGap', .0018)/rr*np.clip(1.-(hh/reach)**2, 0., 1.)
         closed = seam+gap*.5*(1 if upper else -1)
         profile = np.column_stack([hh, opened])
         movement = np.column_stack([hh, opened, closed])
@@ -77,6 +82,8 @@ def rim_and_caps(center, radius, gaze, config):
             lengthRadians=3.0 if upper else 2.5, axis=axis.tolist(), forward=forward.tolist(), up=up.tolist(),
             profile=profile.tolist(), rim=[dict(p=points[i].tolist(), r=float(tubes[i])) for i in selected],
             sweepHold=dict(axis=axis.tolist(), closedDegrees=float(np.degrees(travel)), minimumX=.002, side=1.))
+        if upper and config.get('boundLateralRoot'):
+            params['sectionMaximum']=float(hh.max())
         parts.append(dict(part='lids', kind='eyelid', separate=True, mirror='x', blend=0.,
             name=f'lid-{name}-left', mirrorName=f'lid-{name}-right', material='clay', pivot=center.tolist(), params=params))
         for side in (1., -1.):
@@ -85,7 +92,7 @@ def rim_and_caps(center, radius, gaze, config):
             rigs.append(dict(object=f'lid-{name}-'+('left' if side > 0 else 'right'), pivot=(center*flip).tolist(),
                 axis=(axis*[1., side, side]).tolist(), closedDegrees=float(np.degrees(travel)), profileMotion=motion))
     geometry = dict(eyeCenter=center.tolist(), eyeRadius=radius, clearance=clearance,
-        rig=dict(mode='spherical-sections', lids=rigs, construction='one ellipse, uniform separate lips, shared curved seam'),
+        rig=dict(mode='spherical-sections', lids=rigs, construction='one rounded contour, uniform separate lips, shared curved seam'),
         surround=copy.deepcopy(config))
     return parts, geometry, points
 

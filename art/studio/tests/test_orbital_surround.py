@@ -3,9 +3,64 @@ import numpy as np
 from recon.orbital_surround import rim_and_caps, iris_frame,opening_curve,opening_coordinates
 from recon.eyelids import section_lid_motion
 from recon.orbital_surface import annular_surface
+from recon.orbital_finish import lateral_delta
+from parts.eyelid import sdf as lid_sdf
 
 
 class OrbitalSurroundTests(unittest.TestCase):
+    def test_bounded_upper_root_removes_outboard_shell_sliver_and_keeps_roll(self):
+        center=[.04129094575870946,-.20830441206343112,.4358251070891219]
+        config=dict(openingRadii=[.0355,.0365],openingUp=.0025,lowerRaise=.003,
+                    upperLidInset=.002,lateralExtension=.006,rimRadius=.0017,
+                    rimOutset=.0006,clearance=.00035,lidThickness=.0012,
+                    seamDrop=.006,seamGap=.0004,poleTaper=dict(start=.92,radius=.0005))
+        caps,_,_=rim_and_caps(center,.0425,[.3420201433256687,-.9396926207859084,.035],config)
+        probe=np.array([[.085,-.205,.440]])
+        self.assertLess(float(lid_sdf(caps[0]['params'],probe)[0]),0.)
+        config['boundLateralRoot']=True
+        bounded,_,_=rim_and_caps(center,.0425,[.3420201433256687,-.9396926207859084,.035],config)
+        self.assertGreater(float(lid_sdf(bounded[0]['params'],probe)[0]),0.)
+        self.assertNotIn('sectionMaximum',bounded[1]['params'])
+        np.testing.assert_array_equal(bounded[0]['params']['rim'],caps[0]['params']['rim'])
+        points=np.array([p['p'] for p in bounded[0]['params']['rim']])
+        self.assertTrue(np.all(lid_sdf(bounded[0]['params'],points)<0.))
+
+    def test_lateral_contour_preserves_medial_edge_and_radial_inverse(self):
+        phi=np.linspace(-np.pi,np.pi,337)
+        h,v,n=opening_curve(phi,.0355,.0365,.0025,.003,lateral_extension=.004)
+        bh,bv,_=opening_curve(phi,.0355,.0365,.0025,.003)
+        np.testing.assert_array_equal(h[np.cos(phi)<=0],bh[np.cos(phi)<=0])
+        np.testing.assert_array_equal(v,bv)
+        np.testing.assert_allclose(np.linalg.norm(n,axis=1),1.)
+        self.assertAlmostEqual(float(h.max()),.0395,places=8)
+        for scale in (.8,1.,1.5):
+            e,_=opening_coordinates(h*scale,.0025+(v-.0025)*scale,.0355,.0365,.0025,.003,.004)
+            np.testing.assert_allclose(e,scale,atol=2e-6)
+
+    def test_lateral_delta_holds_forehead_and_midline(self):
+        origin=np.array([-.12,-.30,.38]);voxel=.004
+        points=np.stack(np.meshgrid(*[origin[k]+np.arange(n)*voxel for k,n in enumerate((61,45,32))],indexing='ij'),axis=-1)
+        values=(np.linalg.norm(points-[.05,-.21,.44],axis=-1)-.055).astype(np.float32)
+        result,weight=lateral_delta(values,values,values+.001,origin,voxel,[.0413,-.2083,.4358],[.342,-.939,.035])
+        held=(points[...,2]>=.482)|(abs(points[...,0])<=.024)
+        np.testing.assert_array_equal(result[held],values[held])
+        np.testing.assert_array_equal(result[weight==0],values[weight==0])
+        self.assertGreater(float(abs(result-values).max()),.0001)
+
+    def test_upper_lip_inset_preserves_lower_edge_and_seated_clearance(self):
+        phi=np.linspace(-np.pi,np.pi,337)
+        h,v,n=opening_curve(phi,.0355,.0365,.0025,.003,.002)
+        bh,bv,_=opening_curve(phi,.0355,.0365,.0025,.003)
+        np.testing.assert_array_equal(v[phi<=0],bv[phi<=0])
+        np.testing.assert_array_equal(h,bh)
+        np.testing.assert_allclose(np.linalg.norm(n,axis=1),1.)
+        self.assertAlmostEqual(float(v.max()),.037,places=8)
+        c=np.array([.0413,-.2083,.4358])
+        caps,_,_=rim_and_caps(c,.0425,[.342,-.939,.035],dict(upperLidInset=.002))
+        for cap in caps:
+            points=np.array([p['p'] for p in cap['params']['rim']])
+            np.testing.assert_allclose(np.linalg.norm(points-c,axis=1),.0441,atol=1e-12)
+
     def test_tapered_poles_fit_beneath_the_static_root_contact(self):
         center=np.array([.0413,-.2083,.4358]);radius=.0425;clearance=.00035
         config=dict(rimRadius=.0017,rimOutset=.0006,clearance=clearance,
