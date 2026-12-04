@@ -53,6 +53,7 @@ import { type Unit, moveAt, damagePreview } from "@xalians/rules/dungeon";
 import { Portrait, GroupIcon } from "../powerworksVisuals";
 import { readPace, savePace } from "./pace";
 import { Arena, readStage, STAGE_KEY } from "./arena";
+import { visualResultsEnabled, observedCaption } from "./visualResults";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { SkipLink } from "@/components/system/a11y";
@@ -1123,6 +1124,8 @@ export default function PowerworksBlendPage({
         </Button>
       </header>
       <Arena
+        visualResults={visualResultsEnabled()}
+        before={landed ? priorShown : undefined}
         run={run}
         shown={shown}
         cells={model.cells}
@@ -1183,7 +1186,9 @@ export default function PowerworksBlendPage({
             >
               {current
                 ? landed
-                  ? inspect
+                  ? visualResultsEnabled()
+                    ? observedCaption(current)
+                    : inspect
                     ? current.events.map((f, i) => (
                         <span key={i} data-recipient-outcome className="block">
                           {frameWords(

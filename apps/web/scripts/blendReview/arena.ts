@@ -20,7 +20,10 @@ export function arenaSession(name: string) {
   for (const c of recorded.commands)
     s = applyCommand(s, c as BlendCommand).session;
   if (name === "self") s = freshSession(1);
-  if (["one", "four", "ally"].includes(name)) {
+  if (
+    ["one", "four", "ally", "twins"].includes(name) ||
+    name.startsWith("four-")
+  ) {
     const machine = (species: keyof typeof cards.templates, id: string) => {
       const card = cards.templates[species];
       return readCard(
@@ -38,7 +41,9 @@ export function arenaSession(name: string) {
         ? [machine("guardian", "B4")]
         : [
             machine("crawler", "M4"),
-            machine("drone", "D2"),
+            name === "twins"
+              ? machine("crawler", "M5")
+              : machine("drone", "D2"),
             machine("shield", "S2"),
             machine("discharge", "V3"),
           ];
@@ -60,6 +65,24 @@ export function arenaSession(name: string) {
       Object.assign(base, r.session);
     }
     s = base;
+    if (name.startsWith("four-")) {
+      const target = name === "four-slow-B" ? "B" : name.slice(5);
+      if (name === "four-slow-B")
+        s = applyCommand(s, {
+          kind: "act",
+          opportunity: s.run.active!.opportunity,
+          order: { move: 2, target: "D2" },
+        }).session;
+      for (let i = 0; i < 20 && s.run.active?.actorId !== target; i++) {
+        s = applyCommand(s, {
+          kind: "act",
+          opportunity: s.run.active!.opportunity,
+          order: null,
+        }).session;
+      }
+      if (s.run.active?.actorId !== target)
+        throw Error(`Review actor ${target} not reached`);
+    }
   }
   s.seen = Object.keys(effectIntro);
   return s;
