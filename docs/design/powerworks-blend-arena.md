@@ -41,4 +41,4 @@ Nick's play feedback:
 
 The 12 px displayed label floor can require extra wrapping at the smallest fit. One- and two-enemy plates keep a readable width; a named wind-up remains inside its own plate. A long condition list can scroll within its plate to stay clear of the next creature or screen edge. In landscape, companion plates retain 62 to 72 px displayed widths; the outer four-enemy plate uses the empty floor toward the edge for its complete name and wind-up words. The creature sheet always exposes the complete condition list and meanings. These label bounds do not change any creature coordinates.
 
-The original build evidence lives under `C:/dev/art-data/xalians-platform/powerworks/blend/arena-build/`. This polish pass uses `C:/dev/art-data/xalians-platform/powerworks/blend/arena-polish1/`, with the implementation and completion record in [powerworks-arena-polish1-work.md](powerworks-arena-polish1-work.md).
+The original build evidence lives under `C:/dev/art-data/xalians-platform/powerworks/blend/arena-build/`. This polish pass, its work record and completion audit live under `C:/dev/art-data/xalians-platform/powerworks/blend/arena-polish1/`.
