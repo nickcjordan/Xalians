@@ -45,6 +45,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe("approved arena interaction", () => {
+  it("keeps living targets opaque in choosing and aiming, darkening waiting squadmates", () => {
+    const { container } = mount(arenaSession("four"));
+    const verify = () => {
+      for (const e of container.querySelectorAll<HTMLElement>(
+        "[data-battle-figure]"
+      )) {
+        expect(e.style.opacity).toBe("1");
+        if (["M4", "D2", "S2", "V3"].includes(e.dataset.battleFigure!))
+          expect(e.style.filter).toBe("none");
+        else if (e.dataset.battleFigure !== "H")
+          expect(e.style.filter).toBe("brightness(0.58) contrast(0.88)");
+      }
+    };
+    verify();
+    fireEvent.click(container.querySelector('[data-result="0-M4"]')!);
+    verify();
+  });
   it.each(["one", "two", "three", "four"])(
     "shows every full move and a fixed cast with %s enemies",
     (name) => {
@@ -184,9 +201,7 @@ describe("approved arena interaction", () => {
   it("names a squadmate move sheet for the inspected move", () => {
     const { container } = mount();
     fireEvent.click(container.querySelector('[data-creature-info="B"]')!);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Chemical Touch" })
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Chemical Touch" }));
     expect(
       screen.getByRole("dialog", { name: "Chemical Touch" })
     ).toHaveTextContent("Melee attack");
