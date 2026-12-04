@@ -138,6 +138,7 @@ export function MoveDetails({
         {movePrice(m, unit.charge !== null && unit.chargeMove === index).join(
           ". "
         )}
+        .
       </p>
       <p>Targets: {targets}.</p>
       {own && !self && (
