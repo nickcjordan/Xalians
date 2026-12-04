@@ -1078,6 +1078,30 @@ def eyelids(spec):
 REPAIRS['eyelids'] = eyelids
 
 
+def eyeseat(spec):
+    """Regenerate the selected forward eye contact against stationary 460 skin."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.eye_seat import translate_eyes, tuck_lids, taper_lid_poles
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd1/selected.json')
+    selected = json.loads(config.read_text())
+    # New cuts are baked into the bounded regenerated field. Native source cuts
+    # stay fixed so the repair cannot alter protected skin outside its coverage.
+    if selected.get('separateParts'):
+        spec['parts'] = [p for p in spec['parts'] if not (p.get('separate') and p['part'] in ('eyes', 'lids'))]
+        spec['parts'].extend(copy.deepcopy(selected['separateParts']))
+        spec['eyelids'] = copy.deepcopy(selected['geometry'])
+    else:
+        spec = translate_eyes(spec, selected['offset'], move_cuts=False)
+        spec = tuck_lids(spec, selected.get('lidTuckDegrees', 0.))
+        if selected.get('taperLidPoles'): spec = taper_lid_poles(spec)
+    spec['parts'].append(copy.deepcopy(selected['replacement']))
+    return spec
+
+
+REPAIRS['eyeseat'] = eyeseat
+
+
 def smoothears(spec):
     """Ears2: smooth the measured blade while retaining the original skull join.
 
