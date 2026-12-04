@@ -443,9 +443,9 @@ export function movePrice(m: Move, releasing = false) {
       : []),
     ...(rest
       ? [
-          `${m.preparation === "prolonged" ? "Then " : ""}rests ${rest} own ${
-            rest === 1 ? "turn" : "turns"
-          }`,
+          `${
+            m.preparation === "prolonged" ? "Then rests" : "Rests"
+          } ${rest} own ${rest === 1 ? "turn" : "turns"}`,
         ]
       : []),
     ...(m.fallback ? [`Self recoil ${DESPERATE_STRIKE_RECOIL}`] : []),

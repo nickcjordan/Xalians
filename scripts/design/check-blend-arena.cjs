@@ -43,7 +43,10 @@ async function main() {
           [600, 900, "narrow-600x900"],
         ];
     const errors = [];
-    for (const [width, height, tag] of views) {
+    for (const [width, height, tag] of views.filter(
+      (v) =>
+        !process.argv.includes("--landscape") || v[2] === "landscape-844x390"
+    )) {
       const context = await browser.newContext({
         viewport: { width, height },
         reducedMotion: "reduce",

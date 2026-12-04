@@ -165,12 +165,12 @@ export function AttachedLabel({
           <span
             aria-hidden="true"
             data-attachment-connector
-            className="pointer-events-none absolute block bg-ink"
+            className="pointer-events-none absolute block bg-ink ring-1 ring-glass"
             style={{
               left: placement.line.left,
               top: placement.line.top,
               width: placement.line.width,
-              height: 1 / fit,
+              height: 3 / fit,
               transformOrigin: "left center",
               transform: `rotate(${placement.line.angle}deg)`,
             }}
