@@ -54,7 +54,8 @@ def eye_material(obj):
     at the top to amber at the bottom, the sheet's eyes), a thin dark rim at the iris edge, and dark brown past
     it, so no white sclera shows. A clear coat of very low roughness gives a real catch light from the key lamp.
     Angles (degrees from the gaze) can be set per object with the custom property shading, a JSON object with
-    pupilDeg, irisDeg (where the dark rim starts) and rimDeg."""
+    pupilDeg, irisDeg (where the dark rim starts) and rimDeg. Optional referenceRadius and radius retain
+    physical color-boundary diameters on a resized ball; scleraColor overrides the outer brown."""
     shade = {'pupilDeg': 30.0, 'irisDeg': 58.0, 'rimDeg': 66.0}
     if 'shading' in obj.keys():
         shade.update(json.loads(obj['shading']))
@@ -83,10 +84,11 @@ def eye_material(obj):
     mask = N.new('ShaderNodeValToRGB')
     L.new(deg.outputs[0], mask.inputs['Fac'])
     els = mask.color_ramp.elements
-    p, i, r = shade['pupilDeg']/90, shade['irisDeg']/90, shade['rimDeg']/90
+    from recon.eye_radius import color_stops
+    p, pupil_end, i, iris_end, outer_start, outer_end = color_stops(shade)
     els[0].position, els[0].color = 0.0, (0, 0, 0, 1)
     els[1].position, els[1].color = p, (0, 0, 0, 1)
-    for pos, v in ((p+0.035, 1.0), (i, 1.0), (min(i+0.04, r), 0.0)):
+    for pos, v in ((pupil_end, 1.0), (i, 1.0), (iris_end, 0.0)):
         e = els.new(pos)
         e.color = (v, v, v, 1)
     # iris color by height across the eye: deep brown at the top to warm amber at the bottom
@@ -105,15 +107,15 @@ def eye_material(obj):
     L.new(mask.outputs['Color'], mix.inputs[0])
     mix.inputs[6].default_value = (0.006, 0.004, 0.003, 1)         # pupil and rim: near black, warm
     L.new(iris.outputs['Color'], mix.inputs[7])
-    # past the rim (the ball under the lids, seen only from the side): deep brown, never white
+    # Past the rim, retain the original brown unless the preview requests a sclera color.
     outer = N.new('ShaderNodeMapRange')
-    outer.inputs['From Min'].default_value, outer.inputs['From Max'].default_value = r+0.01, r+0.05
+    outer.inputs['From Min'].default_value, outer.inputs['From Max'].default_value = outer_start, outer_end
     L.new(deg.outputs[0], outer.inputs['Value'])
     mix2 = N.new('ShaderNodeMix')
     mix2.data_type = 'RGBA'
     L.new(outer.outputs['Result'], mix2.inputs[0])
     L.new(mix.outputs[2], mix2.inputs[6])
-    mix2.inputs[7].default_value = (0.045, 0.016, 0.006, 1)
+    mix2.inputs[7].default_value = (*shade.get('scleraColor', [0.045, 0.016, 0.006]), 1)
     L.new(mix2.outputs[2], bsdf.inputs['Base Color'])
     bsdf.inputs['Roughness'].default_value = 0.5
     bsdf.inputs['Specular IOR Level'].default_value = 0.25           # the base adds little sheen; the coat glints
