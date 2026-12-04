@@ -469,6 +469,8 @@ export function Arena(p: Props) {
       u.charge !== null && u.hp > 0 ? moveAt(u, u.chargeMove).name : "";
     const isActor = u.id === currentId;
     const subdued = currentId !== undefined && !isActor;
+    // Living targets stay opaque. Waiting is lighting, not concealment.
+    const targetReady = !p.busy && u.enemy && u.hp > 0;
     const plateWidth =
       u.enemy && n === 4
         ? landscape
@@ -633,9 +635,11 @@ export function Arena(p: Props) {
             style={{
               height: Math.max(fh, STAGE_TARGET / fit),
               width: Math.max(fw, STAGE_TARGET / fit),
-              opacity: u.hp > 0 ? (subdued ? 0.4 : 1) : 0.15,
+              opacity: u.hp > 0 ? 1 : 0.15,
               filter: isActor
                 ? "brightness(1.45) drop-shadow(0 0 3px var(--color-ink))"
+                : subdued && !targetReady
+                ? "brightness(0.58) contrast(0.88)"
                 : "none",
               transition: p.reduced ? "none" : "opacity 200ms ease-in-out",
             }}
