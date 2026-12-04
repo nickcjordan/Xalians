@@ -254,6 +254,7 @@ async function video(browser) {
 }
 (async () => {
   fs.mkdirSync(root, { recursive: true });
+  fs.mkdirSync(process.env.TEMP, { recursive: true });
   const b = await chromium.launch({ executablePath: chrome });
   try {
     const views = process.argv.includes("--landscape")

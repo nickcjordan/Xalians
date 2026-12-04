@@ -7,6 +7,8 @@ const root =
 const base = process.env.ARENA_BASE || "http://127.0.0.1:5184";
 process.env.TEMP = process.env.TMP = path.join(root, "browser-temp");
 (async () => {
+  fs.mkdirSync(process.env.TEMP, { recursive: true });
+  fs.mkdirSync(path.join(root, "after"), { recursive: true });
   const b = await chromium.launch({
     executablePath:
       process.env.PW_CHROME ||

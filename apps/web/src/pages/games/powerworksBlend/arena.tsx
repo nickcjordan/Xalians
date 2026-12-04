@@ -468,6 +468,7 @@ export function Arena(p: Props) {
     const charge =
       u.charge !== null && u.hp > 0 ? moveAt(u, u.chargeMove).name : "";
     const isActor = u.id === currentId;
+    const subdued = currentId !== undefined && !isActor;
     const plateWidth =
       u.enemy && n === 4
         ? landscape
@@ -578,10 +579,10 @@ export function Arena(p: Props) {
           data-actor-side={isActor ? (u.enemy ? "enemy" : "squad") : undefined}
           className="pointer-events-none absolute border-ink bg-ink/80"
           style={{
-            left: -15,
-            right: -15,
-            top: fh - 13,
-            height: 26,
+            left: -24,
+            right: -24,
+            top: fh - 15,
+            height: 30,
             border: `${3 / fit}px double var(--color-ink)`,
             boxShadow:
               "0 0 20px 6px color-mix(in srgb,var(--color-ink) 65%,transparent)",
@@ -616,20 +617,23 @@ export function Arena(p: Props) {
             className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 border-x-transparent border-t-ink"
             style={{
               top: landscape ? 0 : -16 / fit,
-              borderLeftWidth: 9 / fit,
-              borderRightWidth: 9 / fit,
-              borderTopWidth: 10 / fit,
+              borderLeftWidth: 11 / fit,
+              borderRightWidth: 11 / fit,
+              borderTopWidth: 12 / fit,
             }}
           />
         )}
         <div className="relative" style={{ height: fh }}>
           <button
             data-battle-figure={u.id}
+            data-turn-emphasis={
+              isActor ? "current" : subdued ? "waiting" : undefined
+            }
             className="absolute left-1/2 top-1/2 block -translate-x-1/2 -translate-y-1/2 border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-viable-hi"
             style={{
               height: Math.max(fh, STAGE_TARGET / fit),
               width: Math.max(fw, STAGE_TARGET / fit),
-              opacity: u.hp > 0 ? (isActor ? 1 : 0.68) : 0.15,
+              opacity: u.hp > 0 ? (subdued ? 0.4 : 1) : 0.15,
               filter: isActor
                 ? "brightness(1.45) drop-shadow(0 0 3px var(--color-ink))"
                 : "none",
@@ -682,7 +686,13 @@ export function Arena(p: Props) {
               setFocus({ actor: currentId, id: u.id });
               if (!wide) setCreatureSheet(u.id);
             }}
-            className="block w-full border border-ink-2 bg-glass/95 px-1 py-0.5 focus-visible:ring-2 focus-visible:ring-viable-hi"
+            className={`block w-full border px-1 py-0.5 focus-visible:ring-2 focus-visible:ring-viable-hi ${
+              isActor
+                ? "border-ink bg-ink text-glass"
+                : subdued
+                ? "border-edge-strong bg-glass/95 text-ink-2"
+                : "border-ink-2 bg-glass/95"
+            }`}
             style={{
               minHeight: STAGE_TARGET / Math.min(1, fit),
               opacity: u.hp > 0 ? 1 : 0.55,
@@ -726,7 +736,9 @@ export function Arena(p: Props) {
               style={{ height: 14 / Math.min(1, fit) }}
             >
               <span
-                className="absolute inset-y-0 left-0 bg-ink"
+                className={`absolute inset-y-0 left-0 ${
+                  subdued ? "bg-ink-2" : "bg-ink"
+                }`}
                 style={{ width: `${(100 * state.hp) / state.max}%` }}
               />
               {result && result.loss > 0 && (
@@ -745,7 +757,7 @@ export function Arena(p: Props) {
               )}
               <b
                 data-health={u.id}
-                className="absolute left-0 top-0 bg-glass px-0.5 font-body leading-none"
+                className="absolute left-0 top-0 bg-glass px-0.5 font-body text-ink leading-none"
               >
                 {displayHP(state.hp)}
               </b>

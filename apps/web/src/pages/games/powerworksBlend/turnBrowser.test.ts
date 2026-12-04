@@ -185,6 +185,94 @@ describe.skipIf(!base)(
       },
       90000
     );
+    it.each([
+      [390, 844],
+      [1440, 900],
+    ])(
+      "keeps waiting health readable and full names inspectable at %sx%s",
+      async (width, height) => {
+        const p = await browser.newPage({
+          viewport: { width, height },
+          userAgent: "xalians-research/1.0",
+          reducedMotion: "reduce",
+        });
+        try {
+          await open(p, "four");
+          const paint = await p.locator("[data-unit]").evaluateAll((es) => {
+            const luminance = (value: string, overWhite = false) => {
+              const values = value.match(/[\d.]+/g)!.map(Number);
+              const alpha = values[3] ?? 1;
+              const rgb = values
+                .slice(0, 3)
+                .map(
+                  (x) => (overWhite ? x * alpha + 255 * (1 - alpha) : x) / 255
+                )
+                .map((x) =>
+                  x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+                );
+              return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
+            };
+            const contrast = (fg: string, bg: string) => {
+              const a = luminance(fg),
+                b = luminance(bg, true);
+              return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+            };
+            return es.map((e) => {
+              const figure = getComputedStyle(
+                e.querySelector("[data-battle-figure]")!
+              );
+              const plate = getComputedStyle(e.querySelector("[data-plate]")!);
+              const hp = getComputedStyle(e.querySelector("[data-health]")!);
+              return {
+                id: e.getAttribute("data-unit"),
+                opacity: Number(figure.opacity),
+                transition: figure.transitionProperty,
+                healthContrast: contrast(hp.color, hp.backgroundColor),
+                plateContrast: contrast(plate.color, plate.backgroundColor),
+              };
+            });
+          });
+          expect(paint.find((x) => x.id === "H")!.opacity).toBe(1);
+          for (const unit of paint) {
+            if (unit.id !== "H") expect(unit.opacity).toBeLessThanOrEqual(0.4);
+            expect(unit.healthContrast).toBeGreaterThanOrEqual(4.5);
+            expect(unit.plateContrast).toBeGreaterThanOrEqual(4.5);
+            expect(unit.transition).not.toContain("filter");
+          }
+          for (const [id, short] of [
+            ["Vo", "Volt"],
+            ["Ve", "Vesper"],
+            ["H", "Hippo"],
+            ["B", "Bio"],
+          ]) {
+            const plate = p.locator(`[data-plate="${id}"]`);
+            expect(
+              await plate.locator("[data-creature-name]").innerText()
+            ).toBe(short);
+            const full = (await plate.getAttribute("aria-label"))!.replace(
+              /^Inspect /,
+              ""
+            );
+            expect(full.length).toBeGreaterThan(short.length);
+            await plate.click();
+            const details =
+              width >= 1280
+                ? p.locator(`[data-creature-details="${id}"]`)
+                : p
+                    .getByRole("dialog")
+                    .locator(`[data-creature-details="${id}"]`);
+            expect(await details.locator("h3").innerText()).toBe(full);
+            if (width < 1280)
+              await p
+                .getByRole("button", { name: "Close", exact: true })
+                .click();
+          }
+        } finally {
+          await p.close();
+        }
+      },
+      45000
+    );
     it.each(["camera", "fixed"])(
       "marks every actor through a real two-enemy round in %s",
       async (mode) => {
