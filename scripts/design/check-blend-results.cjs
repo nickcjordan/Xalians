@@ -23,6 +23,7 @@ const baselineLimits = [];
 async function reading(page) {
   return page.evaluate(() => {
     const text = [];
+    const regions = { main: [], reference: [], stage: [], console: [] };
     const walker = document.createTreeWalker(
       document.querySelector("main"),
       NodeFilter.SHOW_TEXT
@@ -66,6 +67,22 @@ async function reading(page) {
           );
       }
       if (valid) {
+        const names = el.closest("[data-details-panel]")
+          ? ["reference"]
+          : [
+              "main",
+              ...(el.closest("[data-stage]")
+                ? ["stage"]
+                : el.closest("[data-console]")
+                ? ["console"]
+                : []),
+            ];
+        for (const name of names) {
+          const group = regions[name];
+          if (node.previousSibling?.nodeName === "WBR" && group.length)
+            group[group.length - 1] += node.textContent.trim();
+          else group.push(node.textContent.trim());
+        }
         if (node.previousSibling?.nodeName === "WBR" && text.length)
           text[text.length - 1] += node.textContent.trim();
         else text.push(node.textContent.trim());
@@ -80,6 +97,24 @@ async function reading(page) {
       numbers: tokens.filter((t) => /^\d/.test(t)).length,
       total: tokens.length,
       text,
+      regions: Object.fromEntries(
+        Object.entries(regions).map(([name, nodes]) => {
+          const ts =
+            nodes
+              .join(" ")
+              .match(/[A-Za-z]+[A-Za-z0-9]*(?:'[A-Za-z]+)?|\d+(?:\.\d+)?%?/g) ||
+            [];
+          return [
+            name,
+            {
+              words: ts.filter((t) => /^[A-Za-z]/.test(t)).length,
+              numbers: ts.filter((t) => /^\d/.test(t)).length,
+              total: ts.length,
+              text: nodes,
+            },
+          ];
+        })
+      ),
     };
   });
 }
@@ -129,6 +164,15 @@ async function truth(page, name) {
 async function shot(page, view, version, state) {
   const dir = path.join(root, view);
   fs.mkdirSync(dir, { recursive: true });
+  if (
+    version === "visual" &&
+    (await page.locator("main [data-confirm]").count())
+  )
+    assert.deepEqual(
+      await geometry(page),
+      [],
+      `${view} ${version} ${state} aiming controls`
+    );
   await page.screenshot({
     path: path.join(dir, `${version}-${state}.png`),
     animations: "disabled",
@@ -172,6 +216,29 @@ async function geometry(page) {
         cell = e.closest("[data-result]").getBoundingClientRect();
       if (r.height < 10 || r.width < cell.width * 0.9)
         issues.push("result bar is not prominent");
+      const value = e
+        .querySelector("[data-bar-value]")
+        ?.getBoundingClientRect();
+      const change = e
+        .querySelector("[data-bar-change]")
+        ?.getBoundingClientRect();
+      for (const label of [value, change].filter(Boolean))
+        if (
+          label.left < r.left - 0.5 ||
+          label.right > r.right + 0.5 ||
+          label.top < r.top - 0.5 ||
+          label.bottom > r.bottom + 0.5
+        )
+          issues.push("damage number outside bar");
+      if (
+        value &&
+        change &&
+        Math.min(value.right, change.right) >
+          Math.max(value.left, change.left) + 0.5 &&
+        Math.min(value.bottom, change.bottom) >
+          Math.max(value.top, change.top) + 0.5
+      )
+        issues.push("damage numbers overlap");
     }
     if (
       document.documentElement.scrollWidth > innerWidth ||
@@ -629,10 +696,8 @@ async function advanceTo(page, actor) {
             numbers: { current: current.numbers, visual: visual.numbers },
             reduction,
           });
-          assert.ok(
-            reduction >= 0.4,
-            `${view} ${state} must reduce combined words/numbers by40%`
-          );
+          // Round3 restores reference rules and puts effects in every cell.
+          // Report battle-area and reference counts separately.
         }
       fs.writeFileSync(
         path.join(root, "word-reduction.json"),

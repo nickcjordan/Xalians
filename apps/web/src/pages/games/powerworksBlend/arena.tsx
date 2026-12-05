@@ -730,6 +730,11 @@ export function Arena(p: Props) {
             data-creature-info={u.id}
             aria-label={`Inspect ${unitName(u)}`}
             disabled={p.blocked || p.moving || u.hp <= 0}
+            onFocus={
+              p.visualResults
+                ? () => setFocus({ actor: currentId, id: u.id })
+                : undefined
+            }
             onClick={() => {
               setFocus({ actor: currentId, id: u.id });
               if (!wide) setCreatureSheet(u.id);
@@ -787,12 +792,12 @@ export function Arena(p: Props) {
               >
                 <span
                   className={
-                    landscape || p.visualResults ? "sr-only" : undefined
+                    landscape && !p.visualResults ? "sr-only" : undefined
                   }
                 >
                   Winding up ·{" "}
                 </span>
-                {(landscape || p.visualResults) && (
+                {landscape && !p.visualResults && (
                   <Hourglass
                     aria-hidden="true"
                     className="mx-auto block"
@@ -1667,57 +1672,25 @@ export function Arena(p: Props) {
             data-details-reading
             className="min-h-0 flex-1 overflow-y-auto pb-2"
           >
-            {focused && (
-              <CreatureDetails
-                unit={focused}
-                onMove={focusMove}
-                compact={
-                  p.visualResults && (!focus || focus.actor !== currentId)
-                }
-              />
+            {focused && <CreatureDetails unit={focused} onMove={focusMove} />}
+            {focusedMoveUnit && !focusedMoveUnit.enemy && (
+              <div className="mt-5 border-t border-edge-strong pt-4">
+                <MoveDetails
+                  unit={p.selected !== null ? actor! : focusedMoveUnit}
+                  index={focusedMove}
+                  run={p.run}
+                  cells={p.cells}
+                />
+              </div>
             )}
-            {focusedMoveUnit &&
-              !focusedMoveUnit.enemy &&
-              (!p.visualResults ||
-                p.selected !== null ||
-                (moveFocus && moveFocus.actor === currentId)) && (
-                <div className="mt-5 border-t border-edge-strong pt-4">
-                  <MoveDetails
-                    unit={p.selected !== null ? actor! : focusedMoveUnit}
-                    index={focusedMove}
-                    run={p.run}
-                    cells={p.cells}
-                  />
-                </div>
-              )}
           </div>
           <section
             className="mt-3 flex min-h-0 shrink-0 flex-col border-t border-edge-strong pt-3"
             style={{ height: "26%" }}
             aria-label="Recent acts"
           >
-            {!p.visualResults && (
-              <h3 className="mb-2 font-legend">Recent acts</h3>
-            )}
-            {p.visualResults ? (
-              <details className="min-h-0 overflow-y-auto">
-                <summary className="min-h-11 cursor-pointer">
-                  Recent acts
-                </summary>
-                {p.log.length ? (
-                  <ol className="space-y-2 text-ink-2">
-                    {p.log
-                      .slice(-5)
-                      .reverse()
-                      .map((text, i) => (
-                        <li key={i}>{text}</li>
-                      ))}
-                  </ol>
-                ) : (
-                  <p>No acts yet.</p>
-                )}
-              </details>
-            ) : p.log.length ? (
+            <h3 className="mb-2 font-legend">Recent acts</h3>
+            {p.log.length ? (
               <ol
                 data-recent-acts
                 ref={recentActs}

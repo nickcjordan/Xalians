@@ -1,6 +1,6 @@
 // Tier: immersive. One enemy header per column; the health cut carries each result.
 import React from "react";
-import { ChevronRight, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { moveAt, type Unit } from "@xalians/rules/dungeon";
 import type { BlendRun } from "@xalians/rules/dungeon/blend";
 import { Portrait } from "../powerworksVisuals";
@@ -15,6 +15,7 @@ const chargeLine = (l: string) =>
   l === "Breaks charge if effect lands" ||
   l.startsWith("Blocks this");
 function facts(r: VisualResult) {
+  if (r.lines.includes("Wind up now; no hit")) return ["No hit now"];
   return r.lines
     .filter(
       (l) =>
@@ -22,14 +23,21 @@ function facts(r: VisualResult) {
         l !== "Defeat" &&
         !chargeLine(l) &&
         !l.startsWith("If slow") &&
-        !l.startsWith("Wind up") &&
+        !(
+          l.endsWith(" bind") &&
+          r.lines.some((line) => line.startsWith("Blocks this"))
+        ) &&
         l !== "Release next own turn"
     )
     .map((l) =>
       l.includes(" each")
-        ? `${l.split(" each")[0]} each`
-        : l.replace(" if bind lands", "").replace(/^(\d+%) bind$/, "$1")
-    );
+        ? `${l.split(" each")[0]} slows each`
+        : l
+            .replace(/^(\d+%) bind$/, "$1 binds: blocks closing")
+            .replace(/^(\d+%) weaker: harm halved$/, "$1 halves outgoing harm")
+            .replace("Blocks closing if bind lands", "")
+    )
+    .filter(Boolean);
 }
 function Face({ unit }: { unit: Unit }) {
   return (
@@ -89,7 +97,7 @@ export function VisualGrid({
         className={
           landscape
             ? "sr-only"
-            : "col-span-full block h-4 font-legend leading-none"
+            : "col-span-full block h-3 font-legend leading-none"
         }
       >
         {actor.name}
@@ -121,22 +129,6 @@ export function VisualGrid({
         const enemyCells = foes
           .map((u) => local.find((c) => c.target === u.id))
           .filter((c): c is Cell => !!c);
-        const results = enemyCells.map((c) => resultFor(c));
-        const frequency = new Map<string, number>();
-        for (const r of results)
-          for (const f of facts(r))
-            if (!["No effect", "No HP loss"].includes(f))
-              frequency.set(f, (frequency.get(f) ?? 0) + 1);
-        const common = [...frequency]
-          .filter(
-            ([, n]) =>
-              n >=
-              (enemyCells.length === 1 ? 1 : Math.max(2, enemyCells.length - 1))
-          )
-          .map(([f]) => f);
-        const preparing = results.some((r) =>
-          r.lines.includes("Wind up now; no hit")
-        );
         const focusRow = () => {
           const c = enemyCells.find((c) => c.legal) ?? self;
           if (c) mark(c);
@@ -174,20 +166,14 @@ export function VisualGrid({
                     <Info aria-hidden className="size-4" />
                   </Button>
                 </div>
-                {!self && common.length > 0 && (
-                  <span
-                    data-common-effect
-                    className="block leading-tight text-ink-2"
-                  >
-                    {common.join(" · ")}
-                  </span>
-                )}
-                {preparing && (
+                {enemyCells.some((c) =>
+                  resultFor(c).lines.includes("Wind up now; no hit")
+                ) && (
                   <span
                     data-common-windup
-                    className="block leading-tight text-ink-2"
+                    className="block text-ink leading-none"
                   >
-                    Wind up; release next own turn
+                    Release next own turn
                   </span>
                 )}
               </div>
@@ -205,14 +191,23 @@ export function VisualGrid({
                     ? actor
                     : allUnits(run).find((u) => u.id === c.target)!;
                   const r = resultFor(c, u.id);
-                  const unique = facts(r).filter((f) => !common.includes(f));
+                  const cellFacts = facts(r);
                   const chance = r.lines
                     .find((l) => l.includes(" bind") || l.includes(" stun"))
                     ?.split(" ")[0];
+                  const blocking = r.lines.find((l) =>
+                    l.startsWith("Blocks this")
+                  );
                   const note = r.lines.includes("Charge stays")
                     ? "Charge stays"
-                    : r.lines.some((l) => l.startsWith("Blocks this"))
-                    ? `${chance ?? ""} stops rush`
+                    : blocking
+                    ? `${chance ?? ""}${
+                        r.lines.some((l) => l.endsWith(" bind"))
+                          ? " binds;"
+                          : ""
+                      } ${blocking
+                        .replace(/^Blocks this /, "stops ")
+                        .replace(/ if .+$/, "")}`.trim()
                     : r.lines.includes("Breaks charge if effect lands")
                     ? "Breaks charge if lands"
                     : "";
@@ -230,7 +225,9 @@ export function VisualGrid({
                       aria-label={`${m.name} on ${u.name}: ${r.lines.join(
                         ". "
                       )}`}
-                      className={`relative flex min-h-14 min-w-11 flex-col items-stretch justify-center gap-1 border bg-s2 px-0 py-0.5 leading-none focus-visible:ring-2 focus-visible:ring-viable-hi disabled:opacity-60 ${
+                      className={`relative flex min-h-14 min-w-11 flex-col items-stretch justify-center ${
+                        r.loss > 0 || r.gain > 0 ? "gap-1" : "gap-0.5"
+                      } border bg-s2 px-0 py-0.5 leading-none focus-visible:ring-2 focus-visible:ring-viable-hi disabled:opacity-60 ${
                         active === c
                           ? "border-ink outline outline-1 outline-ink"
                           : "border-edge-strong"
@@ -241,7 +238,7 @@ export function VisualGrid({
                       onBlur={() => mark(null)}
                       onClick={() => onChoose(c)}
                     >
-                      {c.legal && (
+                      {c.legal && (r.loss > 0 || r.gain > 0) && (
                         <ResultHealth
                           unit={u}
                           result={r}
@@ -274,16 +271,13 @@ export function VisualGrid({
                           })}
                         </span>
                       )}
-                      {unique.map((f) => (
-                        <span key={f} className="block">
-                          {common.some((shared) =>
-                            shared.endsWith(f.substring(f.indexOf(" ")))
-                          )
-                            ? f.replace(
-                                /^(\d+%) (Corroding|Burning|Slowed)$/,
-                                "$1"
-                              )
-                            : f}
+                      {cellFacts.map((f) => (
+                        <span
+                          key={f}
+                          data-cell-effect
+                          className="block px-0.5 text-ink"
+                        >
+                          {f}
                         </span>
                       ))}
                       {note && (
@@ -295,12 +289,6 @@ export function VisualGrid({
                         >
                           {note}
                         </span>
-                      )}
-                      {c.legal && !r.loss && !r.gain && (
-                        <ChevronRight
-                          aria-hidden
-                          className="pointer-events-none absolute top-0 right-0 size-3 bg-ink text-glass"
-                        />
                       )}
                     </button>
                   );

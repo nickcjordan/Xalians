@@ -15,11 +15,9 @@ const name = (u: Unit) => (u.enemy ? `${cap(u.species)} ${u.id}` : u.name);
 export function CreatureDetails({
   unit,
   onMove,
-  compact = false,
 }: {
   unit: Unit;
   onMove: (unit: Unit, index: number) => void;
-  compact?: boolean;
 }) {
   return (
     <section data-creature-details={unit.id} className="space-y-3">
@@ -49,12 +47,12 @@ export function CreatureDetails({
             <span className="inline-block border border-ink-2 px-1 font-legend">
               {cap(c.status)}
             </span>
-            <p className={compact ? "sr-only" : "mt-1"}>
+            <p className="mt-1">
               {conditionRule(c, unit)
                 .replace(/opportunities/g, "turns")
                 .replace(/opportunity/g, "turn")}
             </p>
-            <p className={compact ? "sr-only" : "mt-1 text-ink-2"}>
+            <p className="mt-1 text-ink-2">
               {c.sustained && !c.sustainedFallback
                 ? "While its source is standing."
                 : c.remaining === Infinity
@@ -71,14 +69,11 @@ export function CreatureDetails({
             next own turn.
           </p>
         )}
-        {!compact &&
-          !unit.ward &&
-          !unit.conditions.length &&
-          unit.charge === null && (
-            <p className="text-ink-2">No active conditions.</p>
-          )}
+        {!unit.ward && !unit.conditions.length && unit.charge === null && (
+          <p className="text-ink-2">No active conditions.</p>
+        )}
       </div>
-      {!compact && !unit.enemy && (
+      {!unit.enemy && (
         <div>
           <h4 className="font-legend">Moves</h4>
           <div className="mt-1 grid grid-cols-2 gap-1">

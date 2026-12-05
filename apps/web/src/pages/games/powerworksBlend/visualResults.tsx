@@ -105,6 +105,7 @@ export function WindupResult({ unit, lines }: { unit: Unit; lines: string[] }) {
   if (unit.charge === null) return null;
   const breaks = lines.includes("Breaks charge if effect lands");
   const blocks = lines.some((l) => l.startsWith("Blocks this"));
+  const blockedEffect = lines.find((l) => l.startsWith("Blocks this"));
   if (!breaks && !blocks && !lines.includes("Charge stays")) return null;
   // An unchanged name did not tell cold readers whether damage preserves charge.
   if (!breaks && !blocks)
@@ -118,7 +119,9 @@ export function WindupResult({ unit, lines }: { unit: Unit; lines: string[] }) {
       data-windup-result={breaks ? "broken" : blocks ? "blocked" : "intact"}
       className="block leading-none"
     >
-      {breaks ? "Breaks charge if lands" : "Stops rush if bind lands"}
+      {breaks
+        ? "Breaks charge if lands"
+        : blockedEffect!.replace(/^Blocks this /, "Stops ")}
     </span>
   );
 }
@@ -152,7 +155,7 @@ export function ResultWords({
   );
   return (
     <>
-      {!shared && (
+      {!shared && (result.loss > 0 || result.gain > 0) && (
         <ResultHealth
           unit={unit}
           result={result}

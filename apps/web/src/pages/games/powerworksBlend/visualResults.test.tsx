@@ -86,7 +86,7 @@ it("shows real area reach on hover without choosing, then aims with a single tap
     "choosing"
   );
   expect(container.querySelector('[data-move-row="2"]')).toHaveTextContent(
-    "75% each"
+    "75% slows each"
   );
   expect(cell).not.toHaveTextContent("M4 + D2");
   fireEvent.click(cell);
@@ -94,6 +94,9 @@ it("shows real area reach on hover without choosing, then aims with a single tap
     "Confirm Slowing Field on Drone D2"
   );
   expect(container.querySelector("[data-aim-copy]")).toHaveClass("sr-only");
+  expect(
+    container.querySelector("[data-aim-visual] [data-result-health]")
+  ).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Back to moves" }));
 });
 
@@ -112,7 +115,7 @@ it("retains defeat, conditional interruption, and an intact named charge at rest
     "Charge stays"
   );
   const bind = container.querySelector('[data-result="1-V3"]')!;
-  expect(bind).toHaveTextContent("40% stops rush");
+  expect(bind).toHaveTextContent("40% binds; stops rush");
   expect(bind.querySelector("[data-windup-result]")).toHaveAttribute(
     "data-windup-result",
     "conditional"
@@ -134,6 +137,12 @@ it("labels identical enemies inside each at-rest area reach preview", () => {
   )!;
   expect(reach).toHaveTextContent("M4");
   expect(reach).toHaveTextContent("M5");
+  expect(container.querySelector('[data-plate="M4"]')).toHaveTextContent(
+    "Crawler M4"
+  );
+  expect(container.querySelector('[data-plate="M5"]')).toHaveTextContent(
+    "Crawler M5"
+  );
   fireEvent.mouseEnter(container.querySelector('[data-result="2-M5"]')!);
   expect(
     [...container.querySelectorAll("[data-aim-outline]")].map((e) =>
@@ -142,15 +151,57 @@ it("labels identical enemies inside each at-rest area reach preview", () => {
   ).toEqual(["M4", "M5", "S2"]);
 });
 
-it("shows Bioflim's shared wind-up timing once and retains target-specific charge effects", () => {
+it("puts wind-up preparation and charge consequences in each result", () => {
   const { container } = mount("four-B");
   const row = container.querySelector('[data-move-row="3"]')!;
-  expect(row.querySelectorAll("[data-common-windup]")).toHaveLength(1);
-  expect(row).toHaveTextContent("Wind up; release next own turn");
-  expect(row.querySelectorAll("[data-result]")).toHaveLength(4);
+  expect(row).toHaveTextContent("Release next own turn");
+  for (const cell of row.querySelectorAll("[data-result]")) {
+    expect(cell).toHaveTextContent("No hit now");
+    expect(cell.querySelector("[data-result-health]")).toBeNull();
+  }
   expect(row.querySelector('[data-result="3-V3"]')).toHaveTextContent(
     "Charge stays"
   );
+});
+
+it("shows each enemy's non-damage effect without an unchanged health bar", () => {
+  const { container } = mount();
+  for (const id of ["M4", "D2", "S2", "V3"]) {
+    const bind = container.querySelector(`[data-result="1-${id}"]`)!;
+    expect(bind).toHaveTextContent(
+      id === "V3" ? "40% binds; stops rush" : "40% binds: blocks closing"
+    );
+    expect(
+      container.querySelector(`[data-result="2-${id}"]`)
+    ).toHaveTextContent("75% slows each");
+    expect(
+      container.querySelector(`[data-result="3-${id}"]`)
+    ).toHaveTextContent("40% halves outgoing harm");
+    for (const move of [1, 2, 3])
+      expect(
+        container.querySelector(
+          `[data-result="${move}-${id}"] [data-result-health]`
+        )
+      ).toBeNull();
+  }
+});
+
+it("keeps the full desktop reference open and wind-up words on the enemy", () => {
+  const { container } = mount("two");
+  const panel = container.querySelector("[data-details-panel]")!;
+  expect(panel).toHaveTextContent("Moves");
+  expect(panel).toHaveTextContent("Ranged attack");
+  expect(
+    panel.querySelector("[data-status-detail=corroding]")
+  ).toHaveTextContent("own turn");
+  expect(panel.querySelector("[data-recent-acts]")).not.toBeNull();
+  expect(panel.querySelector("details")).toBeNull();
+  expect(
+    panel.querySelector("[data-status-detail=corroding] .sr-only")
+  ).toBeNull();
+  const windup = container.querySelector('[data-charge="V3"]')!;
+  expect(windup).toHaveTextContent("Winding up");
+  expect(windup.querySelector(".sr-only")).toBeNull();
 });
 
 it("retains No HP loss as a meaningful exception rather than leaving a bare bar", () => {
@@ -177,4 +228,19 @@ it("uses a single portrait header per enemy, retaining IDs for repeated species 
   expect(
     twins.container.querySelector('[data-result-column="M5"]')
   ).toHaveTextContent("M5");
+});
+
+it("names the actual charged consequence and follows keyboard plate focus", () => {
+  const { container } = mount("one");
+  const bind = container.querySelector('[data-result="1-B4"]')!;
+  expect(bind).toHaveTextContent("40% binds; stops surge");
+  fireEvent.click(bind);
+  expect(container.querySelector("[data-aim-visual]")).toHaveTextContent(
+    "Stops surge if bind lands"
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Back to moves" }));
+  fireEvent.focus(container.querySelector('[data-plate="B4"]')!);
+  expect(
+    container.querySelector("[data-details-panel] [data-creature-details]")
+  ).toHaveAttribute("data-creature-details", "B4");
 });
