@@ -88,7 +88,7 @@ async function capture(b, view, width, height) {
     await p.goto(
       `${base}/scripts/blendReview/${
         mode === "baseline" ? "baseline" : "index"
-      }.html?state=arena&case=${name}`,
+      }.html?state=arena&case=${name}${process.env.BLEND_QUERY || ""}`,
       { waitUntil: "networkidle" }
     );
     if (mode === "baseline") {

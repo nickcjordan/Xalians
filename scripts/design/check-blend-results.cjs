@@ -122,7 +122,7 @@ async function load(page, name, version, extra = "") {
   await page.goto(
     `${base}/scripts/blendReview/index.html?state=arena&case=${name}${
       version === "visual" ? "&results=visual" : ""
-    }${extra}`,
+    }${extra}${process.env.BLEND_QUERY || ""}`,
     { waitUntil: "networkidle" }
   );
   await page.evaluate(() => document.fonts.ready);
@@ -213,7 +213,7 @@ async function geometry(page) {
       "[data-visual-grid] [data-result-health]"
     )) {
       const r = e.getBoundingClientRect(),
-        cell = e.closest("[data-result]").getBoundingClientRect();
+        cell = (e.closest("[data-result]") || e.closest("[data-merged]")).getBoundingClientRect();
       if (r.height < 10 || r.width < cell.width * 0.9)
         issues.push("result bar is not prominent");
       const value = e
@@ -541,7 +541,7 @@ async function advanceTo(page, actor) {
           // Real route flag and default boot, exit, keyboard focus, overlay trap/return.
           await p.goto(
             `${base}/powerworks/blend${
-              version === "visual" ? "?results=visual" : ""
+              version === "visual" ? `?results=visual${process.env.BLEND_QUERY || ""}` : ""
             }`,
             { waitUntil: "networkidle" }
           );

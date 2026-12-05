@@ -13,7 +13,11 @@ async function settled(p: Page) {
   await p.waitForTimeout(350);
 }
 async function open(p: Page, query: string) {
-  await p.goto(`${base}/scripts/blendReview/index.html?${query}`);
+  await p.goto(
+    `${base}/scripts/blendReview/index.html?${query}${
+      process.env.BLEND_QUERY || ""
+    }`
+  );
   await p.waitForLoadState("networkidle");
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(350);
@@ -645,7 +649,11 @@ describe.skipIf(!base)("approved arena browser contract", () => {
           reducedMotion: "reduce",
         });
         try {
-          await p.goto(`${base}/scripts/blendReview/index.html?state=${mode}`);
+          await p.goto(
+            `${base}/scripts/blendReview/index.html?state=${mode}${
+              process.env.BLEND_QUERY || ""
+            }`
+          );
           await settled(p);
           if (mode === "lesson") {
             if (width < 520)

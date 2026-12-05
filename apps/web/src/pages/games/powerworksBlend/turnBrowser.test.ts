@@ -5,7 +5,9 @@ const base = process.env.BLEND_BROWSER_URL;
 let browser: Browser;
 async function open(p: Page, name = "two") {
   await p.goto(
-    `${base}/scripts/blendReview/index.html?state=arena&case=${name}`,
+    `${base}/scripts/blendReview/index.html?state=arena&case=${name}${
+      process.env.BLEND_QUERY || ""
+    }`,
     { waitUntil: "networkidle" }
   );
   await p.evaluate(() => document.fonts.ready);
@@ -314,7 +316,9 @@ describe.skipIf(!base)(
         });
         try {
           await p.goto(
-            `${base}/scripts/blendReview/index.html?state=arena&case=self&stage=${mode}`,
+            `${base}/scripts/blendReview/index.html?state=arena&case=self&stage=${mode}${
+              process.env.BLEND_QUERY || ""
+            }`,
             { waitUntil: "networkidle" }
           );
           await p.evaluate(() => document.fonts.ready);
@@ -323,7 +327,10 @@ describe.skipIf(!base)(
           await p.getByRole("button", { name: "Close", exact: true }).click();
           await actor(p, "Ve", "squad");
           const stage = await p.locator("[data-stage]").boundingBox();
-          await p.locator('[data-target-chip="M1"]').first().click();
+          await p
+            .locator('[data-target-chip="M1"],[data-result="0-M1"]')
+            .first()
+            .click();
           await actor(p, "Ve", "squad");
           expect(await p.locator("[data-aim-visual]").isVisible()).toBe(true);
           expect(await p.locator("[data-stage]").boundingBox()).toEqual(stage);

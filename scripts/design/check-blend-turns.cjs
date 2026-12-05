@@ -180,7 +180,7 @@ async function sequence(browser, view, width, height) {
   fs.mkdirSync(dir, { recursive: true });
   const entry = baseline ? "baseline" : "index";
   await p.goto(
-    `${base}/scripts/blendReview/${entry}.html?state=arena&case=self`,
+    `${base}/scripts/blendReview/${entry}.html?state=arena&case=self${process.env.BLEND_QUERY || ""}`,
     { waitUntil: "networkidle" }
   );
   await p.evaluate(() => document.fonts.ready);
@@ -233,7 +233,7 @@ async function video(browser) {
     },
   });
   const p = await c.newPage();
-  await p.goto(`${base}/scripts/blendReview/index.html?state=arena&case=self`, {
+  await p.goto(`${base}/scripts/blendReview/index.html?state=arena&case=self${process.env.BLEND_QUERY || ""}`, {
     waitUntil: "networkidle",
   });
   await p.evaluate(() => document.fonts.ready);

@@ -8,6 +8,14 @@ import type { PlaybackFrame } from "./playback";
 export const visualResultsEnabled = () =>
   new URLSearchParams(location.search).get("results") === "visual";
 
+export function visualLayout(): "a" | "b" | "c" | null {
+  const value = new URLSearchParams(location.search).get("layout");
+  return visualResultsEnabled() &&
+    (value === "a" || value === "b" || value === "c")
+    ? value
+    : null;
+}
+
 export type VisualResult = {
   lines: string[];
   loss: number;

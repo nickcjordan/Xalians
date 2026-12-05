@@ -6,8 +6,9 @@ import { Portrait, conditionRule } from "../powerworksVisuals";
 import { Info, Hourglass } from "lucide-react";
 import { CreatureDetails, MoveDetails } from "./arenaDetails";
 import { AttachedLabel } from "./arenaLabel";
-import { ResultWords, ResultHealth } from "./visualResults";
+import { ResultWords, ResultHealth, visualLayout } from "./visualResults";
 import { VisualGrid } from "./visualGrid";
+import { LayoutGrid } from "./layoutGrid";
 import { ReactComponent as VesperArt } from "@/svg/species/token/vespersyn.svg";
 import { Button } from "@/components/ui/button";
 import {
@@ -319,8 +320,45 @@ export function Arena(p: Props) {
     wide = p.width >= 1280 && !landscape;
   const panelWidth = wide ? 360 : 0;
   const playWidth = p.width - panelWidth;
+  const layout = p.visualResults ? visualLayout() : null;
+  // Short viewports keep the cast readable by placing names beside the results.
+  const fallback = p.cells.some((c) => c.move === -1);
+  const compactLayout = landscape || (wide && p.height < 850) || fallback;
+  const shortDesktop = wide && p.height < 850;
+  const fallbackRowHeight = !fallback
+    ? undefined
+    : landscape
+    ? 54
+    : wide
+    ? shortDesktop
+      ? 60
+      : layout === "a"
+      ? 76
+      : layout === "b"
+      ? 60
+      : 68
+    : layout === "a"
+    ? 70
+    : layout === "b"
+    ? 57
+    : 64;
+  // Keep one tray and rigid stage fit through every actor and playback phase.
   const consoleHeight = landscape
     ? p.height - 88
+    : layout
+    ? wide
+      ? shortDesktop
+        ? 336
+        : layout === "a"
+        ? 416
+        : layout === "b"
+        ? 336
+        : 376
+      : layout === "a"
+      ? 384
+      : layout === "b"
+      ? 320
+      : 352
     : (wide ? 292 : 340) + (p.visualResults ? (wide ? 72 : 44) : 0);
   const stageHeight = landscape ? p.height - 88 : p.height - 88 - consoleHeight;
   const stageWidth = landscape ? playWidth * 0.42 : playWidth;
@@ -497,8 +535,10 @@ export function Arena(p: Props) {
     const charge =
       u.charge !== null && u.hp > 0 ? moveAt(u, u.chargeMove).name : "";
     const isActor = u.id === currentId;
-    const compactEnemy =
-      p.visualResults && landscape && u.enemy && n === 4 && index < 3;
+    const compactPlate =
+      p.visualResults &&
+      landscape &&
+      ((u.enemy && n === 4 && index < 3) || (!!layout && u.id === "B"));
     const subdued = currentId !== undefined && !isActor;
     // Living targets stay opaque. Waiting is lighting, not concealment.
     const targetReady = !p.busy && u.enemy && u.hp > 0;
@@ -506,29 +546,40 @@ export function Arena(p: Props) {
       u.enemy && n === 4
         ? landscape
           ? (index === 3 ? 84 : 52) / fit
-          : Math.max(90, (p.visualResults ? 60 : 68) / fit)
+          : Math.max(
+              90,
+              (layout && index === 3 ? 70 : p.visualResults ? 60 : 68) / fit
+            )
         : u.enemy
         ? Math.max(100, (n <= 2 ? 84 : charge ? 80 : 60) / fit)
         : landscape
         ? Math.max(
             100,
-            (u.id === "H" ? 62 : p.visualResults && u.id === "B" ? 112 : 72) /
-              fit
+            (u.id === "H"
+              ? 62
+              : p.visualResults && u.id === "B"
+              ? layout
+                ? 80
+                : 112
+              : 72) / fit
           )
         : p.visualResults
         ? Math.max(100, 80 / fit)
         : 100;
     // The outer plate uses empty floor at the edge, never a different creature slot.
-    const plateOffset = landscape
-      ? (u.enemy && n === 4 && index === 3 ? 22 : u.id === "B" ? 12 : 0) / fit
-      : p.visualResults &&
-        wide &&
-        fit < 0.7 &&
-        u.enemy &&
-        n === 4 &&
-        index === 3
-      ? 4 / fit
-      : 0;
+    const plateOffset =
+      layout && !landscape && u.enemy && n === 4 && index === 3
+        ? 4 / fit
+        : landscape
+        ? (u.enemy && n === 4 && index === 3 ? 22 : u.id === "B" ? 12 : 0) / fit
+        : p.visualResults &&
+          wide &&
+          fit < 0.7 &&
+          u.enemy &&
+          n === 4 &&
+          index === 3
+        ? 4 / fit
+        : 0;
     const plateTop = y + fh + 4;
     const limits = cast
       .filter((other) => other.id !== u.id)
@@ -740,7 +791,7 @@ export function Arena(p: Props) {
               if (!wide) setCreatureSheet(u.id);
             }}
             className={`block w-full border px-1 ${
-              compactEnemy ? "py-0" : "py-0.5"
+              compactPlate ? "py-0" : "py-0.5"
             } focus-visible:ring-2 focus-visible:ring-viable-hi ${
               isActor
                 ? "border-ink bg-ink text-glass"
@@ -762,14 +813,25 @@ export function Arena(p: Props) {
             <strong
               data-creature-name
               className={`block font-legend ${
-                p.visualResults && (u.enemy || landscape || (wide && fit < 0.7))
+                compactPlate && !u.enemy
+                  ? "leading-tight"
+                  : p.visualResults &&
+                    (u.enemy || landscape || (wide && fit < 0.7))
                   ? "leading-none"
                   : "leading-tight"
               } [overflow-wrap:normal] [word-break:normal]`}
             >
-              {compactEnemy ? (
+              {compactPlate ? (
                 <>
-                  {u.id} <span data-health={u.id}>{displayHP(state.hp)}</span>
+                  {u.enemy ? u.id : "Bio"}{" "}
+                  <span
+                    data-health={u.id}
+                    className={
+                      layout ? "inline-block font-body leading-none" : undefined
+                    }
+                  >
+                    {displayHP(state.hp)}
+                  </span>
                 </>
               ) : u.enemy ? (
                 p.visualResults &&
@@ -822,9 +884,12 @@ export function Arena(p: Props) {
             )}
             <div
               className={`relative ${
-                compactEnemy ? "mt-0" : "mt-0.5"
+                compactPlate ? "mt-0" : "mt-0.5"
               } border border-ink-2 bg-s1`}
-              style={{ height: (compactEnemy ? 6 : 14) / Math.min(1, fit) }}
+              style={{
+                height:
+                  (compactPlate ? (u.enemy ? 6 : 4) : 14) / Math.min(1, fit),
+              }}
             >
               <span
                 className={`absolute inset-y-0 left-0 ${
@@ -853,9 +918,9 @@ export function Arena(p: Props) {
                 />
               )}
               <b
-                data-health={compactEnemy ? undefined : u.id}
+                data-health={compactPlate ? undefined : u.id}
                 className={
-                  compactEnemy
+                  compactPlate
                     ? "sr-only"
                     : "absolute left-0 top-0 bg-glass px-0.5 font-body text-ink leading-none"
                 }
@@ -874,7 +939,7 @@ export function Arena(p: Props) {
             )}
             <div
               className={`flex flex-wrap justify-center gap-0.5 ${
-                compactEnemy ? "pt-0" : "pt-0.5"
+                compactPlate ? "pt-0" : "pt-0.5"
               }`}
             >
               {charge && !u.enemy && (
@@ -963,7 +1028,7 @@ export function Arena(p: Props) {
                   landscape ? "font-legend" : ""
                 }`}
                 style={{
-                  width: 100,
+                  width: layout ? (landscape ? 92 : 96) : 100,
                   left: u.id === "B" ? -108 : u.id === "Ve" ? 108 : 0,
                   top: 2,
                 }}
@@ -986,7 +1051,7 @@ export function Arena(p: Props) {
                 style={{
                   minHeight: STAGE_TARGET / Math.min(1, fit),
                   minWidth: STAGE_TARGET / Math.min(1, fit),
-                  width: landscape ? 76 : 100,
+                  width: landscape ? 76 : layout ? 96 : 100,
                   left: ["B", "H"].includes(u.id)
                     ? landscape
                       ? -78
@@ -1152,7 +1217,9 @@ export function Arena(p: Props) {
         }}
       >
         <div
-          className="relative mx-auto max-w-[680px]"
+          className={`relative mx-auto ${
+            layout ? "max-w-[1200px]" : "max-w-[680px]"
+          }`}
           style={{ height: (full && !landscape ? 104 : consoleHeight) - 17 }}
         >
           {p.busy ? (
@@ -1333,6 +1400,24 @@ export function Arena(p: Props) {
                   </Button>
                 </div>
               </>
+            ) : layout ? (
+              <LayoutGrid
+                layout={layout}
+                run={p.run}
+                actor={actor}
+                cells={p.cells}
+                wide={wide}
+                landscape={compactLayout}
+                rowHeight={fallbackRowHeight}
+                blocked={p.moving || p.blocked}
+                resultFor={(c, id) => arenaResult(p.run, c, id)}
+                onChoose={chooseCell}
+                onInfo={showInfo}
+                onFocus={(c) => {
+                  setHoverCell(c);
+                  if (c) focusMove(actor, c.move);
+                }}
+              />
             ) : p.visualResults ? (
               <VisualGrid
                 run={p.run}

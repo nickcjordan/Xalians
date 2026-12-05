@@ -21,7 +21,7 @@ export function arenaSession(name: string) {
     s = applyCommand(s, c as BlendCommand).session;
   if (name === "self") s = freshSession(1);
   if (
-    ["one", "four", "ally", "twins"].includes(name) ||
+    ["one", "four", "ally", "twins", "fallback"].includes(name) ||
     name.startsWith("four-")
   ) {
     const machine = (species: keyof typeof cards.templates, id: string) => {
@@ -84,6 +84,9 @@ export function arenaSession(name: string) {
         throw Error(`Review actor ${target} not reached`);
     }
   }
+  // Exhausted Cannon leaves the engine's existing recoil fallback available.
+  if (name === "fallback")
+    s.run.team.find((u) => u.id === "H")!.cooldowns[0] = 1;
   s.seen = Object.keys(effectIntro);
   return s;
 }
