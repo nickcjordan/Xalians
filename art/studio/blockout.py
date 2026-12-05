@@ -95,6 +95,11 @@ def mesh_separate(obj_spec, voxel):
     origin, field, _ = parts.build_field([solo], voxel)
     points, faces = mesh_level_set(origin, field, voxel)
     points = parts.project_to_surface([solo], points, h=voxel*0.25, max_step=voxel)
+    if solo.spec.get('meshCleanup'):
+        from parts.mesh_cleanup import prune_closed_slivers
+        cleanup = solo.spec['meshCleanup']
+        points, faces, report = prune_closed_slivers(points, faces, cleanup['maxVertices'], cleanup['maxSpan'])
+        obj_spec['meshCleanupReport'] = report
     if obj_spec['mirrored']:
         points = points*np.array([-1.0, 1.0, 1.0])
         faces = [tuple(reversed(f)) for f in faces]
@@ -163,6 +168,8 @@ def main():
                             'gaze': None if o['gaze'] is None else [round(float(x), 5) for x in o['gaze']],
                             'mirrored': o['mirrored'], 'vertices': len(m.vertices), 'faces': len(m.polygons),
                             'components': c, 'nonManifoldEdges': nm, 'boundaryEdges': bd})
+        if 'meshCleanupReport' in o:
+            sep_records[-1]['meshCleanup'] = o['meshCleanupReport']
 
     record = {'creature': spec.get('creature'), 'specSha256': hashlib.sha256(raw).hexdigest(), 'voxel': voxel,
               'partKeys': keys, 'vertices': len(mesh.vertices), 'faces': len(mesh.polygons),
