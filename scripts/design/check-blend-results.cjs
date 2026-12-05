@@ -165,6 +165,14 @@ async function geometry(page) {
       )
         issues.push(`clipped plate contents ${e.dataset.plate}`);
     }
+    for (const e of document.querySelectorAll(
+      "[data-visual-grid] [data-result-health]"
+    )) {
+      const r = e.getBoundingClientRect(),
+        cell = e.closest("[data-result]").getBoundingClientRect();
+      if (r.height < 10 || r.width < cell.width * 0.9)
+        issues.push("result bar is not prominent");
+    }
     if (
       document.documentElement.scrollWidth > innerWidth ||
       document.documentElement.scrollHeight > innerHeight
@@ -398,6 +406,11 @@ async function advanceTo(page, actor) {
         [1280, 800],
       ]) {
         if (process.argv.includes("--landscape") && width !== 844) continue;
+        if (
+          process.env.RESULTS_SIZE &&
+          process.env.RESULTS_SIZE !== `${width}x${height}`
+        )
+          continue;
         for (const version of ["current", "visual"]) {
           const p = await browser.newPage({
             viewport: { width, height },
@@ -502,8 +515,32 @@ async function advanceTo(page, actor) {
         });
         const p = await context.newPage();
         await load(p, "four", version);
-        await p.locator('[data-result="2-D2"]').click();
+        await p.locator('[data-result="0-M4"]').click();
         await p.waitForTimeout(600);
+        await p.evaluate(() => {
+          window.__drainSamples = [];
+          window.__drainWatching = true;
+          const tick = () => {
+            for (const id of ["M4", "H"]) {
+              const hp = document.querySelector(
+                  `[data-plate="${id}"] [data-health]`
+                ),
+                bar = hp?.parentElement;
+              const fill = bar?.querySelector("span");
+              if (fill)
+                window.__drainSamples.push({
+                  time: performance.now(),
+                  id,
+                  hp: Number(hp.textContent),
+                  percent:
+                    (100 * fill.getBoundingClientRect().width) /
+                    bar.getBoundingClientRect().width,
+                });
+            }
+            if (window.__drainWatching) requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        });
         await p.locator("[data-confirm]").click();
         await p.waitForFunction(
           () => document.querySelector("main").dataset.busy === "true"
@@ -520,6 +557,30 @@ async function advanceTo(page, actor) {
           () => document.querySelector("main").dataset.busy === "false"
         );
         await p.waitForTimeout(700);
+        const drain = await p.evaluate(() => {
+          window.__drainWatching = false;
+          return window.__drainSamples;
+        });
+        fs.writeFileSync(
+          path.join(root, `health-drain-${version}.json`),
+          JSON.stringify(drain, null, 2)
+        );
+        if (version === "visual") {
+          assert.ok(
+            drain.some(
+              (x) =>
+                x.id === "M4" && x.hp === 6 && x.percent > 50 && x.percent < 95
+            ),
+            "own hit has intermediate health-drain frames"
+          );
+          assert.ok(
+            drain.some(
+              (x) =>
+                x.id === "H" && x.hp === 24 && x.percent > 45 && x.percent < 80
+            ),
+            "enemy hit has intermediate health-drain frames"
+          );
+        }
         const video = p.video();
         await context.close();
         await video.saveAs(path.join(root, `video-${version}.webm`));
@@ -546,6 +607,38 @@ async function advanceTo(page, actor) {
         path.join(root, "reading-load.json"),
         JSON.stringify(entries, null, 2)
       );
+    if (entries.length) {
+      const reductions = [];
+      for (const view of ["phone", "desktop"])
+        for (const state of ["choosing-two", "choosing-four"]) {
+          const current = entries.find(
+            (x) =>
+              x.view === view && x.state === state && x.version === "current"
+          );
+          const visual = entries.find(
+            (x) =>
+              x.view === view && x.state === state && x.version === "visual"
+          );
+          const reduction = 1 - visual.total / current.total;
+          reductions.push({
+            view,
+            state,
+            current: current.total,
+            visual: visual.total,
+            words: { current: current.words, visual: visual.words },
+            numbers: { current: current.numbers, visual: visual.numbers },
+            reduction,
+          });
+          assert.ok(
+            reduction >= 0.4,
+            `${view} ${state} must reduce combined words/numbers by40%`
+          );
+        }
+      fs.writeFileSync(
+        path.join(root, "word-reduction.json"),
+        JSON.stringify(reductions, null, 2)
+      );
+    }
     if (!process.argv.includes("--captures-only"))
       fs.writeFileSync(
         path.join(root, "browser-checks.json"),

@@ -7,6 +7,7 @@ import { Info, Hourglass } from "lucide-react";
 import { CreatureDetails, MoveDetails } from "./arenaDetails";
 import { AttachedLabel } from "./arenaLabel";
 import { ResultWords, ResultHealth } from "./visualResults";
+import { VisualGrid } from "./visualGrid";
 import { ReactComponent as VesperArt } from "@/svg/species/token/vespersyn.svg";
 import { Button } from "@/components/ui/button";
 import {
@@ -320,7 +321,7 @@ export function Arena(p: Props) {
   const playWidth = p.width - panelWidth;
   const consoleHeight = landscape
     ? p.height - 88
-    : (wide ? 292 : 340) + (p.visualResults ? 44 : 0);
+    : (wide ? 292 : 340) + (p.visualResults ? (wide ? 72 : 44) : 0);
   const stageHeight = landscape ? p.height - 88 : p.height - 88 - consoleHeight;
   const stageWidth = landscape ? playWidth * 0.42 : playWidth;
   // One 390 x 560 scene at every viewport. Only its enclosing rigid scale changes.
@@ -520,6 +521,13 @@ export function Arena(p: Props) {
     // The outer plate uses empty floor at the edge, never a different creature slot.
     const plateOffset = landscape
       ? (u.enemy && n === 4 && index === 3 ? 22 : u.id === "B" ? 12 : 0) / fit
+      : p.visualResults &&
+        wide &&
+        fit < 0.7 &&
+        u.enemy &&
+        n === 4 &&
+        index === 3
+      ? 4 / fit
       : 0;
     const plateTop = y + fh + 4;
     const limits = cast
@@ -749,7 +757,7 @@ export function Arena(p: Props) {
             <strong
               data-creature-name
               className={`block font-legend ${
-                p.visualResults && (u.enemy || landscape)
+                p.visualResults && (u.enemy || landscape || (wide && fit < 0.7))
                   ? "leading-none"
                   : "leading-tight"
               } [overflow-wrap:normal] [word-break:normal]`}
@@ -759,7 +767,14 @@ export function Arena(p: Props) {
                   {u.id} <span data-health={u.id}>{displayHP(state.hp)}</span>
                 </>
               ) : u.enemy ? (
-                unitName(u)
+                p.visualResults &&
+                p.shown.enemies.filter(
+                  (x) => x.hp > 0 && x.species === u.species
+                ).length === 1 ? (
+                  cap(u.species)
+                ) : (
+                  unitName(u)
+                )
               ) : (
                 { Vo: "Volt", Ve: "Vesper", H: "Hippo", B: "Bio" }[u.id] ??
                 u.name
@@ -770,10 +785,14 @@ export function Arena(p: Props) {
                 data-charge={u.id}
                 className="block border-b border-dashed border-ink-2 pb-1 leading-tight [overflow-wrap:anywhere]"
               >
-                <span className={landscape ? "sr-only" : undefined}>
+                <span
+                  className={
+                    landscape || p.visualResults ? "sr-only" : undefined
+                  }
+                >
                   Winding up ·{" "}
                 </span>
-                {landscape && (
+                {(landscape || p.visualResults) && (
                   <Hourglass
                     aria-hidden="true"
                     className="mx-auto block"
@@ -1036,7 +1055,13 @@ export function Arena(p: Props) {
                 >
                   <Art u={u} />
                   <b className="absolute right-0 bottom-0 bg-glass px-0.5 leading-none">
-                    {u.id}
+                    {!p.visualResults ||
+                    (u.enemy &&
+                      p.shown.enemies.filter(
+                        (x) => x.hp > 0 && x.species === u.species
+                      ).length > 1)
+                      ? u.id
+                      : null}
                   </b>
                 </span>
               </React.Fragment>
@@ -1303,6 +1328,22 @@ export function Arena(p: Props) {
                   </Button>
                 </div>
               </>
+            ) : p.visualResults ? (
+              <VisualGrid
+                run={p.run}
+                actor={actor}
+                cells={p.cells}
+                wide={wide}
+                landscape={landscape}
+                blocked={p.moving || p.blocked}
+                resultFor={(c, id) => arenaResult(p.run, c, id)}
+                onChoose={chooseCell}
+                onInfo={showInfo}
+                onFocus={(c) => {
+                  setHoverCell(c);
+                  if (c) focusMove(actor, c.move);
+                }}
+              />
             ) : (
               <>
                 <div
@@ -1626,25 +1667,57 @@ export function Arena(p: Props) {
             data-details-reading
             className="min-h-0 flex-1 overflow-y-auto pb-2"
           >
-            {focused && <CreatureDetails unit={focused} onMove={focusMove} />}
-            {focusedMoveUnit && !focusedMoveUnit.enemy && (
-              <div className="mt-5 border-t border-edge-strong pt-4">
-                <MoveDetails
-                  unit={p.selected !== null ? actor! : focusedMoveUnit}
-                  index={focusedMove}
-                  run={p.run}
-                  cells={p.cells}
-                />
-              </div>
+            {focused && (
+              <CreatureDetails
+                unit={focused}
+                onMove={focusMove}
+                compact={
+                  p.visualResults && (!focus || focus.actor !== currentId)
+                }
+              />
             )}
+            {focusedMoveUnit &&
+              !focusedMoveUnit.enemy &&
+              (!p.visualResults ||
+                p.selected !== null ||
+                (moveFocus && moveFocus.actor === currentId)) && (
+                <div className="mt-5 border-t border-edge-strong pt-4">
+                  <MoveDetails
+                    unit={p.selected !== null ? actor! : focusedMoveUnit}
+                    index={focusedMove}
+                    run={p.run}
+                    cells={p.cells}
+                  />
+                </div>
+              )}
           </div>
           <section
             className="mt-3 flex min-h-0 shrink-0 flex-col border-t border-edge-strong pt-3"
             style={{ height: "26%" }}
             aria-label="Recent acts"
           >
-            <h3 className="mb-2 font-legend">Recent acts</h3>
-            {p.log.length ? (
+            {!p.visualResults && (
+              <h3 className="mb-2 font-legend">Recent acts</h3>
+            )}
+            {p.visualResults ? (
+              <details className="min-h-0 overflow-y-auto">
+                <summary className="min-h-11 cursor-pointer">
+                  Recent acts
+                </summary>
+                {p.log.length ? (
+                  <ol className="space-y-2 text-ink-2">
+                    {p.log
+                      .slice(-5)
+                      .reverse()
+                      .map((text, i) => (
+                        <li key={i}>{text}</li>
+                      ))}
+                  </ol>
+                ) : (
+                  <p>No acts yet.</p>
+                )}
+              </details>
+            ) : p.log.length ? (
               <ol
                 data-recent-acts
                 ref={recentActs}

@@ -1,6 +1,6 @@
 // Tier: immersive. Experimental direct result visuals, enabled only by results=visual.
 import React from "react";
-import { moveAt, type Unit } from "@xalians/rules/dungeon";
+import { type Unit } from "@xalians/rules/dungeon";
 import { Portrait } from "../powerworksVisuals";
 import { displayHP } from "./view";
 import type { PlaybackFrame } from "./playback";
@@ -20,11 +20,19 @@ export type VisualResult = {
 export function ResultHealth({
   unit,
   result,
+  prominent = false,
+  wide = false,
+  compact = false,
+  values = false,
 }: {
   unit: Unit;
   result: VisualResult;
+  prominent?: boolean;
+  wide?: boolean;
+  compact?: boolean;
+  values?: boolean;
 }) {
-  const remaining = Math.max(0, unit.hp - result.loss);
+  const remaining = result.after;
   return (
     <span
       data-result-health={unit.id}
@@ -32,7 +40,9 @@ export function ResultHealth({
       aria-label={`${displayHP(unit.hp)} HP, ${displayHP(
         result.loss
       )} lost, ${displayHP(result.after)} left`}
-      className="relative mt-0.5 block h-1.5 w-full border border-ink-2 bg-glass"
+      className={`relative block w-full border border-ink-2 bg-glass ${
+        prominent ? (compact ? "h-4" : wide ? "h-10" : "h-8") : "mt-0.5 h-1.5"
+      }`}
     >
       <span
         className="absolute inset-y-0 left-0 bg-ink"
@@ -50,11 +60,47 @@ export function ResultHealth({
           }}
         />
       )}
+      {values && (
+        <>
+          <b
+            data-bar-value
+            style={{
+              left: `clamp(9px,${
+                (50 * remaining) / unit.max
+              }%,calc(100% - 9px))`,
+            }}
+            className={`absolute -translate-x-1/2 whitespace-nowrap bg-glass/95 px-0.5 font-data text-arena text-ink leading-none ${
+              compact ? "top-1/2 -translate-y-1/2" : "bottom-0"
+            }`}
+          >
+            {displayHP(result.after)}
+          </b>
+          {!compact && (result.loss > 0 || result.gain > 0) && (
+            <b
+              data-bar-change
+              style={{
+                left: `clamp(12px,${
+                  (100 * (unit.hp - result.loss / 2)) / unit.max
+                }%,calc(100% - 12px))`,
+              }}
+              className="absolute top-0 -translate-x-1/2 whitespace-nowrap bg-glass/95 px-0.5 font-data text-arena text-ink leading-none"
+            >
+              {result.loss > 0
+                ? `\u2212${displayHP(result.loss)}`
+                : `+${displayHP(result.gain)}`}
+              <span
+                aria-hidden
+                className="absolute left-1/2 top-full h-1.5 border-l border-ink"
+              />
+            </b>
+          )}
+        </>
+      )}
     </span>
   );
 }
 
-/** A named wind-up remains readable when crossed out. No arbitrary status icon key. */
+/** Short conditional words explain interruption without a status-icon key. */
 export function WindupResult({ unit, lines }: { unit: Unit; lines: string[] }) {
   if (unit.charge === null) return null;
   const breaks = lines.includes("Breaks charge if effect lands");
@@ -72,14 +118,7 @@ export function WindupResult({ unit, lines }: { unit: Unit; lines: string[] }) {
       data-windup-result={breaks ? "broken" : blocks ? "blocked" : "intact"}
       className="block leading-none"
     >
-      {(breaks || blocks) && <span className="block">If lands:</span>}
-      <span
-        className={`block border-b border-dashed border-ink-2 ${
-          breaks || blocks ? "line-through decoration-2" : ""
-        }`}
-      >
-        {moveAt(unit, unit.chargeMove).name}
-      </span>
+      {breaks ? "Breaks charge if lands" : "Stops rush if bind lands"}
     </span>
   );
 }
@@ -97,9 +136,6 @@ export function ResultWords({
   shared?: boolean;
   omitTiming?: boolean;
 }) {
-  const range = result.lines
-    .find((l) => l.includes(" HP loss"))
-    ?.replace(" HP loss", "");
   const words = result.lines.filter(
     (l) =>
       !(/^\d/.test(l) && l.endsWith(" HP loss")) &&
@@ -116,23 +152,16 @@ export function ResultWords({
   );
   return (
     <>
-      {!shared && <ResultHealth unit={unit} result={result} />}
-      {result.loss > 0 && (
-        <span
-          data-exact-result
-          className="block text-arena text-ink-2 leading-none"
-        >
-          <span className="block">−{range} HP</span>
-          <span
-            className={`block ${
-              result.lines.includes("Defeat") ? "font-bold text-ink" : ""
-            }`}
-          >
-            {result.lines.includes("Defeat")
-              ? "Defeat"
-              : `${displayHP(result.after)} left`}
-          </span>
-        </span>
+      {!shared && (
+        <ResultHealth
+          unit={unit}
+          result={result}
+          prominent
+          values={result.loss > 0 || result.gain > 0}
+        />
+      )}
+      {result.lines.includes("Defeat") && (
+        <b className="block text-small">Defeat</b>
       )}
       {result.reach.length > 0 && (
         <>

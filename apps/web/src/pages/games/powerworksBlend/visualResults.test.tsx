@@ -52,8 +52,14 @@ it("projects each damage cell and the focused arena plate from the engine", () =
     )!;
     const result = arenaResult(s.run, cell);
     const button = container.querySelector(`[data-result="0-${target.id}"]`)!;
-    expect(button).toHaveTextContent(`−${result.loss} HP`);
-    expect(button).toHaveTextContent(`${result.after} left`);
+    expect(button.querySelector("[data-bar-value]")).toHaveTextContent(
+      `${result.after}`
+    );
+    expect(button.querySelector("[data-bar-change]")).toHaveTextContent(
+      `\u2212${result.loss}`
+    );
+    expect(button).not.toHaveTextContent("HP");
+    expect(button).not.toHaveTextContent("left");
     fireEvent.mouseEnter(button);
     const cut = container.querySelector<HTMLElement>(
       `[data-plate="${target.id}"] [data-aim-outcome]`
@@ -79,7 +85,9 @@ it("shows real area reach on hover without choosing, then aims with a single tap
     "data-console-phase",
     "choosing"
   );
-  expect(cell).toHaveTextContent("75% each");
+  expect(container.querySelector('[data-move-row="2"]')).toHaveTextContent(
+    "75% each"
+  );
   expect(cell).not.toHaveTextContent("M4 + D2");
   fireEvent.click(cell);
   expect(container.querySelector("[data-confirm]")).toHaveTextContent(
@@ -104,10 +112,10 @@ it("retains defeat, conditional interruption, and an intact named charge at rest
     "Charge stays"
   );
   const bind = container.querySelector('[data-result="1-V3"]')!;
-  expect(bind).toHaveTextContent("40% bind");
+  expect(bind).toHaveTextContent("40% stops rush");
   expect(bind.querySelector("[data-windup-result]")).toHaveAttribute(
     "data-windup-result",
-    "blocked"
+    "conditional"
   );
   fireEvent.mouseEnter(bind);
   expect(
@@ -138,7 +146,7 @@ it("shows Bioflim's shared wind-up timing once and retains target-specific charg
   const { container } = mount("four-B");
   const row = container.querySelector('[data-move-row="3"]')!;
   expect(row.querySelectorAll("[data-common-windup]")).toHaveLength(1);
-  expect(row).toHaveTextContent("Wind up now; no hit. Release next own turn.");
+  expect(row).toHaveTextContent("Wind up; release next own turn");
   expect(row.querySelectorAll("[data-result]")).toHaveLength(4);
   expect(row.querySelector('[data-result="3-V3"]')).toHaveTextContent(
     "Charge stays"
@@ -150,4 +158,23 @@ it("retains No HP loss as a meaningful exception rather than leaving a bare bar"
   expect(container.querySelector('[data-result="3-S2"]')).toHaveTextContent(
     "No HP loss"
   );
+});
+
+it("uses a single portrait header per enemy, retaining IDs for repeated species only", () => {
+  const { container, unmount } = mount("four");
+  expect(container.querySelectorAll("[data-result-column]")).toHaveLength(4);
+  expect(container.querySelector("[data-visual-grid]")).not.toHaveTextContent(
+    "M4"
+  );
+  expect(container.querySelector("[data-visual-grid]")).not.toHaveTextContent(
+    "D2"
+  );
+  unmount();
+  const twins = mount("twins");
+  expect(
+    twins.container.querySelector('[data-result-column="M4"]')
+  ).toHaveTextContent("M4");
+  expect(
+    twins.container.querySelector('[data-result-column="M5"]')
+  ).toHaveTextContent("M5");
 });
