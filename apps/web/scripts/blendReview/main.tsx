@@ -17,6 +17,8 @@ import criticSupplementReplay from "./critic2-supplement-replay.json";
 import { critic3Session, type Critic3Case } from "./critic3";
 import { arenaSession } from "./arena";
 import { CellSheet } from "./cellSheet";
+import { ArtBoard } from "./artBoard";
+import { ArtSheet } from "./artSheet";
 const params = new URLSearchParams(location.search),
   mode = params.get("state") ?? "critic";
 let session = freshSession(Number(params.get("seed") ?? 1));
@@ -118,7 +120,11 @@ if (mode === "critic3")
   session = critic3Session(params.get("case") as Critic3Case);
 if (mode === "arena") session = arenaSession(params.get("case") ?? "two");
 createRoot(document.getElementById("root")!).render(
-  mode === "cells" ? (
+  ["boards", "icons"].includes(mode) ? (
+    <ArtBoard />
+  ) : mode === "artcells" ? (
+    <ArtSheet />
+  ) : mode === "cells" ? (
     <CellSheet />
   ) : (
     <MemoryRouter>

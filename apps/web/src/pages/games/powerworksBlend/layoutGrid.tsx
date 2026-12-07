@@ -206,6 +206,7 @@ export function LayoutGrid(p: {
   onInfo: (i: number) => void;
 }) {
   const concept = cellConcept();
+  const art = concept === "forecast" || concept === "pips2";
   const foes = p.run.enemies.filter((u) => u.hp > 0);
   const [active, setActive] = React.useState<Cell | null>(null);
   const mark = (c: Cell | null) => {
@@ -243,6 +244,8 @@ export function LayoutGrid(p: {
     : p.layout === "a" && !p.landscape
     ? p.wide
       ? 336
+      : art
+      ? 352
       : 320
     : p.wide
     ? 320
@@ -324,7 +327,11 @@ export function LayoutGrid(p: {
               loss: v.r.loss,
               gain: v.r.gain,
             });
-          if (groups.length && key(groups[groups.length - 1][0]) === key(row))
+          if (
+            !art &&
+            groups.length &&
+            key(groups[groups.length - 1][0]) === key(row)
+          )
             groups[groups.length - 1].push(row);
           else groups.push([row]);
         }
@@ -390,7 +397,11 @@ export function LayoutGrid(p: {
                   <div
                     key={g}
                     data-merged={group.length > 1 || undefined}
-                    className="relative grid min-w-0 border border-edge-strong bg-s1"
+                    className={`relative grid min-w-0 ${
+                      art
+                        ? "border-b border-edge-strong bg-glass/95"
+                        : "border border-edge-strong bg-s1"
+                    }`}
                     style={{
                       gridColumn: `span ${span}`,
                       gridTemplateColumns: `repeat(${group.length},minmax(0,1fr))`,
@@ -427,6 +438,8 @@ export function LayoutGrid(p: {
                             concept={concept}
                             units={[u]}
                             cell={c}
+                            actor={p.actor}
+                            roomy={p.wide || foes.length <= 2}
                             result={r}
                             enemies={foes}
                           />
@@ -519,6 +532,9 @@ export function LayoutGrid(p: {
                             <ResultCell
                               concept={concept}
                               units={group.map((row) => row.u)}
+                              cell={group[0].c}
+                              actor={p.actor}
+                              roomy={p.wide || foes.length <= 2}
                               result={r}
                               enemies={foes}
                               shared={group.length > 1}

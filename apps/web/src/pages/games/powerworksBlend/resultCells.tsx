@@ -5,6 +5,7 @@ import type { Unit } from "@xalians/rules/dungeon";
 import { Portrait } from "../powerworksVisuals";
 import { displayHP, type Cell } from "./view";
 import type { VisualResult } from "./visualResults";
+import { ArtCell, type ArtDirection } from "./resultArt";
 
 export const cellConcepts = [
   "plate",
@@ -13,13 +14,15 @@ export const cellConcepts = [
   "impact",
   "own",
 ] as const;
-export type CellConcept = (typeof cellConcepts)[number];
+export type CellConcept =
+  | (typeof cellConcepts)[number]
+  | Extract<ArtDirection, "forecast" | "pips2">;
 export function cellConcept(): CellConcept | null {
   const q = new URLSearchParams(location.search);
   const value = q.get("cells");
   return q.get("results") === "visual" &&
     q.get("layout") === "a" &&
-    cellConcepts.includes(value as CellConcept)
+    [...cellConcepts, "forecast", "pips2"].includes(value as CellConcept)
     ? (value as CellConcept)
     : null;
 }
@@ -282,6 +285,8 @@ export function ResultCell({
   enemies,
   shared = false,
   cell,
+  actor,
+  roomy = false,
 }: {
   concept: CellConcept;
   units: Unit[];
@@ -289,7 +294,21 @@ export function ResultCell({
   enemies: Unit[];
   shared?: boolean;
   cell?: Cell;
+  actor?: Unit;
+  roomy?: boolean;
 }) {
+  if (concept === "forecast" || concept === "pips2")
+    return (
+      <ArtCell
+        direction={concept}
+        units={units}
+        result={result}
+        enemies={enemies}
+        cell={cell}
+        actor={actor}
+        roomy={roomy}
+      />
+    );
   const u = units[0],
     m = cellMeaning(result);
   const health = result.loss > 0 || result.gain > 0;

@@ -9,6 +9,7 @@ import { AttachedLabel } from "./arenaLabel";
 import { ResultWords, ResultHealth, visualLayout } from "./visualResults";
 import { VisualGrid } from "./visualGrid";
 import { LayoutGrid } from "./layoutGrid";
+import { cellConcept } from "./resultCells";
 import { ReactComponent as VesperArt } from "@/svg/species/token/vespersyn.svg";
 import { Button } from "@/components/ui/button";
 import {
@@ -321,6 +322,7 @@ export function Arena(p: Props) {
   const panelWidth = wide ? 360 : 0;
   const playWidth = p.width - panelWidth;
   const layout = p.visualResults ? visualLayout() : null;
+  const artCells = ["forecast", "pips2"].includes(cellConcept() ?? "");
   // Short viewports keep the cast readable by placing names beside the results.
   const fallback = p.cells.some((c) => c.move === -1);
   const compactLayout = landscape || (wide && p.height < 850) || fallback;
@@ -345,6 +347,8 @@ export function Arena(p: Props) {
   // Keep one tray and rigid stage fit through every actor and playback phase.
   const consoleHeight = landscape
     ? p.height - 88
+    : layout && artCells && !wide
+    ? 368
     : layout
     ? wide
       ? shortDesktop
