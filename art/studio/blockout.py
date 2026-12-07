@@ -128,6 +128,9 @@ def main():
     points, faces = mesh_level_set(origin, field, voxel)
     del field
     points = parts.project_to_surface(insts, points, h=voxel*0.25, max_step=voxel)
+    if spec.get('faceConstruction', {}).get('surfaceFairing'):
+        from recon.face_mesh_fairing import apply_native_fairing
+        points = apply_native_fairing(spec, points, faces, args.out)
 
     for o in list(bpy.data.objects):                    # the factory scene's cube, light and camera
         bpy.data.objects.remove(o, do_unlink=True)

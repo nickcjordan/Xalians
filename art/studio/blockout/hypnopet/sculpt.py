@@ -1097,7 +1097,8 @@ def eyeseat(spec):
         spec = translate_eyes(spec, selected['offset'], move_cuts=False)
         spec = tuck_lids(spec, selected.get('lidTuckDegrees', 0.))
         if selected.get('taperLidPoles'): spec = taper_lid_poles(spec)
-    spec['parts'].append(copy.deepcopy(selected['replacement']))
+    if not spec.get('faceConstruction'):
+        spec['parts'].append(copy.deepcopy(selected['replacement']))
     return spec
 
 
@@ -1130,6 +1131,19 @@ def faceblend(spec):
 
 
 REPAIRS['faceblend'] = faceblend
+
+
+def faceconstruction(spec):
+    """Rebuild the support, aperture, orbital skin and fairings together."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.face_construction import regenerate
+    folder = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd8')
+    selected = json.loads((folder/'construction-config.json').read_text())
+    return regenerate(spec, selected, folder/selected['label'])
+
+
+REPAIRS['faceconstruction'] = faceconstruction
 
 
 def smoothears(spec):

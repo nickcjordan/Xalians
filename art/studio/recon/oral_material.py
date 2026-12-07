@@ -27,7 +27,8 @@ def interior_faces(points, source, config):
     # The visible tongue, pads and actual roll retain the skin review material.
     protected = [p for p in source['parts'] if
                  (p['part'] in ('tongue', 'nose') and p.get('op') != 'carve-after')
-                 or (p['part'] == 'mouth' and p.get('op') == 'add-after')
+                 or (p['part'] == 'mouth' and (p.get('op') == 'add-after'
+                     or p.get('role') == 'aperture-roof-support'))
                  or (p['part'] == 'chin' and p['kind'] == 'sweep'
                      and p.get('mirror') == 'x')]
     if config.get('innerWalls'):
