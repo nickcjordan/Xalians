@@ -333,12 +333,12 @@ export function Arena(p: Props) {
     ? shortDesktop
       ? 60
       : layout === "a"
-      ? 76
+      ? 64
       : layout === "b"
       ? 60
       : 68
     : layout === "a"
-    ? 70
+    ? 60
     : layout === "b"
     ? 57
     : 64;
@@ -350,12 +350,12 @@ export function Arena(p: Props) {
       ? shortDesktop
         ? 336
         : layout === "a"
-        ? 416
+        ? 352
         : layout === "b"
         ? 336
         : 376
       : layout === "a"
-      ? 384
+      ? 336
       : layout === "b"
       ? 320
       : 352

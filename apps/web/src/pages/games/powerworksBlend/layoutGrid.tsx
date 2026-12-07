@@ -73,12 +73,16 @@ function Health({
   unit,
   result,
   wide,
+  scale,
 }: {
   unit: Unit;
   result: VisualResult;
   wide: boolean;
+  scale: number;
 }) {
   const defeat = result.lines.includes("Defeat");
+  const fill = (100 * result.after) / scale;
+  const cut = (100 * Math.min(unit.hp, result.loss)) / scale;
   return (
     <span
       data-result-health={unit.id}
@@ -86,21 +90,21 @@ function Health({
       aria-label={`${displayHP(unit.hp)} HP, ${displayHP(
         result.loss
       )} lost, ${displayHP(result.after)} left`}
-      className={`relative block w-full overflow-hidden border border-ink-2 bg-glass ${
-        wide ? "h-10" : summary(result).effect ? "h-5" : "h-8"
+      className={`relative block w-full shrink-0 overflow-hidden border border-ink-2 bg-glass ${
+        wide ? "h-11" : "h-9"
       }`}
     >
       <span
         className="absolute inset-y-0 left-0 bg-ink/60"
-        style={{ width: `${(100 * result.after) / unit.max}%` }}
+        style={{ width: defeat ? 0 : `${fill}%` }}
       />
-      {result.loss > 0 && (
+      {result.loss > 0 && !defeat && (
         <span
           data-health-cut
           className="absolute inset-y-0"
           style={{
-            left: `${(100 * result.after) / unit.max}%`,
-            width: `${(100 * Math.min(unit.hp, result.loss)) / unit.max}%`,
+            left: `${fill}%`,
+            width: `${cut}%`,
             background:
               "repeating-linear-gradient(135deg,var(--color-glass) 0 2px,var(--color-ink-2) 2px 4px)",
           }}
@@ -108,20 +112,34 @@ function Health({
       )}
       <b
         data-bar-value
-        className={`absolute bottom-0 left-0 bg-glass/95 px-0.5 font-data leading-none text-ink ${
-          wide ? "text-heading" : defeat ? "text-lead" : "text-subhead"
-        }`}
+        style={
+          defeat
+            ? undefined
+            : { left: `clamp(0px, calc(${fill}% - 2ch), calc(100% - 3ch))` }
+        }
+        className={`absolute bottom-0 bg-glass/95 px-0.5 font-data leading-none text-ink ${
+          defeat ? "left-0" : ""
+        } ${defeat ? (wide ? "text-heading" : "text-lead") : "text-arena"}`}
       >
         {defeat ? "Defeat" : displayHP(result.after)}
       </b>
-      <span
-        data-bar-change
-        className="absolute right-0 top-0 bg-glass/95 px-0.5 font-data text-arena leading-none text-ink"
-      >
-        {result.loss > 0
-          ? `−${displayHP(result.loss)}`
-          : `+${displayHP(result.gain)}`}
-      </span>
+      {!defeat && (
+        <b
+          data-bar-change
+          style={{
+            left: `clamp(0px, calc(${
+              fill + cut / 2
+            }% - 1.5ch), calc(100% - 3ch))`,
+          }}
+          className={`absolute top-0 bg-glass/95 px-0.5 font-data leading-none text-ink ${
+            wide ? "text-heading" : "text-subhead"
+          }`}
+        >
+          {result.loss > 0
+            ? `−${displayHP(result.loss)}`
+            : `+${displayHP(result.gain)}`}
+        </b>
+      )}
     </span>
   );
 }
@@ -186,7 +204,7 @@ export function LayoutGrid(p: {
     setActive(c);
     p.onFocus(c);
   };
-  const nameWidth = p.wide ? 156 : 88;
+  const nameWidth = p.layout === "b" ? (p.wide ? 128 : 84) : p.wide ? 156 : 88;
   const moves = [
     ...p.actor.moves.map((m, i) => ({ m, i })),
     ...(p.cells.some((c) => c.move === -1)
@@ -209,11 +227,29 @@ export function LayoutGrid(p: {
   const duplicate = (u: Unit) =>
     foes.filter((v) => v.species === u.species).length > 1;
   const columns = `repeat(${foes.length},minmax(0,1fr))`;
+  // A shared absolute scale makes a point of harm the same length in each column.
+  const healthScale = Math.max(...foes.map((u) => u.max));
+  // Content-sized rows share one stable budget; long notes borrow room from shorter rows.
+  const gridHeight = p.rowHeight
+    ? 16 + p.rowHeight * moves.length
+    : p.layout === "a" && !p.landscape
+    ? p.wide
+      ? 336
+      : 320
+    : p.wide
+    ? 320
+    : p.landscape
+    ? 288
+    : 304;
   return (
     <div
       data-visual-grid
       data-layout={p.layout}
       className="grid text-arena text-ink"
+      style={{
+        height: gridHeight,
+        gridTemplateRows: `16px repeat(${moves.length},auto)`,
+      }}
     >
       <span className="sr-only">{p.actor.name}. Choose one result to aim.</span>
       <div
@@ -222,6 +258,7 @@ export function LayoutGrid(p: {
         style={{
           gridTemplateColumns: columns,
           marginLeft: p.layout === "b" || p.landscape ? nameWidth : 0,
+          marginRight: p.layout === "a" && !p.landscape ? 44 : 0,
         }}
       >
         {foes.map((u) => (
@@ -265,7 +302,7 @@ export function LayoutGrid(p: {
         const headed =
           !p.landscape &&
           (p.layout === "a" || (p.layout === "c" && headedMoves.includes(i)));
-        // Merge adjacent equal presentations. Area reach remains specific to each aim below a common effect.
+        // Merge adjacent equal presentations; each aim keeps its own stage brackets.
         const groups: (typeof rows)[] = [];
         for (const row of rows) {
           const key = (v: typeof row) =>
@@ -282,15 +319,6 @@ export function LayoutGrid(p: {
             groups[groups.length - 1].push(row);
           else groups.push([row]);
         }
-        const sharedArea =
-          area &&
-          rows.every(
-            ({ r }) =>
-              JSON.stringify(summary(r)) === JSON.stringify(summary(rows[0].r))
-          );
-        const rowHeight =
-          p.rowHeight ??
-          (p.wide ? (headed ? 96 : 76) : headed ? 88 : p.landscape ? 68 : 72);
         return (
           <div
             key={i}
@@ -298,37 +326,52 @@ export function LayoutGrid(p: {
             data-headed={headed}
             className="relative grid before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-edge-strong"
             style={{
-              height: rowHeight,
               gridTemplateColumns: headed
-                ? "minmax(0,1fr)"
+                ? "minmax(0,1fr) 44px"
                 : `${nameWidth}px minmax(0,1fr)`,
               gridTemplateRows: headed
-                ? "44px minmax(44px,1fr)"
+                ? "20px minmax(46px,1fr)"
                 : "minmax(0,1fr)",
             }}
           >
+            {headed && (
+              <span
+                className={`flex h-5 items-center font-legend leading-none ${
+                  p.wide ? "text-small" : "text-arena"
+                }`}
+              >
+                {m.name}
+              </span>
+            )}
             <button
               data-move-info={i}
               aria-label={`Details for ${m.name}`}
-              className={`flex min-h-11 min-w-11 items-center justify-between gap-1 pr-1 text-left font-legend leading-none focus-visible:ring-2 focus-visible:ring-viable-hi ${
+              className={`flex min-h-11 min-w-11 items-center justify-between gap-1 ${
+                p.layout === "b" ? "pr-0" : "pr-1"
+              } text-left font-legend leading-none focus-visible:ring-2 focus-visible:ring-viable-hi ${
                 p.wide ? "text-small" : "text-arena"
               }`}
+              style={
+                headed
+                  ? {
+                      gridColumn: 2,
+                      gridRow: "1 / 3",
+                      alignSelf: "start",
+                      justifyContent: "center",
+                    }
+                  : undefined
+              }
               onClick={() => p.onInfo(i)}
             >
-              <span>{m.name}</span>
-              {headed && !sharedArea && (
-                <Info aria-hidden className="size-4 shrink-0" />
-              )}
-              {headed && sharedArea && (
-                <>
-                  <Effect result={rows[0].r} wide={p.wide} />
-                  <Info aria-hidden className="size-4 shrink-0" />
-                </>
-              )}
+              {!headed && <span>{m.name}</span>}
+              {headed && <Info aria-hidden className="size-4 shrink-0" />}
             </button>
             <div
               className="grid min-w-0"
-              style={{ gridTemplateColumns: columns }}
+              style={{
+                gridTemplateColumns: columns,
+                ...(headed ? { gridRow: 2, gridColumn: 1 } : {}),
+              }}
             >
               {groups.map((group, g) => {
                 const r = group[0].r;
@@ -338,17 +381,18 @@ export function LayoutGrid(p: {
                   <div
                     key={g}
                     data-merged={group.length > 1 || undefined}
-                    className="relative grid min-w-0 border-l border-edge-strong"
+                    className="relative grid min-w-0 border border-edge-strong bg-s1"
                     style={{
                       gridColumn: `span ${span}`,
                       gridTemplateColumns: `repeat(${group.length},minmax(0,1fr))`,
                     }}
                   >
-                    {group.map(({ c, u, r }) => (
+                    {group.map(({ c, u, r }, targetIndex) => (
                       <button
                         key={c.target}
                         data-result={`${i}-${c.target}`}
                         data-result-label
+                        style={{ gridRow: 1, gridColumn: targetIndex + 1 }}
                         disabled={!c.legal || p.blocked}
                         aria-label={`${m.name} on ${u.name}: ${r.lines.join(
                           ". "
@@ -357,7 +401,7 @@ export function LayoutGrid(p: {
                           area && !headed
                             ? "justify-end pb-1"
                             : "justify-center"
-                        } border-r border-edge-strong bg-s1 leading-none hover:bg-s2 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-viable-hi active:bg-s3 disabled:opacity-60 ${
+                        } bg-transparent leading-none hover:bg-s2 hover:outline hover:outline-1 hover:outline-ink focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-viable-hi active:bg-s3 active:outline active:outline-1 active:outline-ink disabled:opacity-60 ${
                           active === c
                             ? "z-10 outline outline-1 outline-ink"
                             : ""
@@ -370,7 +414,12 @@ export function LayoutGrid(p: {
                         onClick={() => p.onChoose(c)}
                       >
                         {(r.loss > 0 || r.gain > 0) && group.length === 1 && (
-                          <Health unit={u} result={r} wide={p.wide} />
+                          <Health
+                            unit={u}
+                            result={r}
+                            wide={p.wide}
+                            scale={self ? u.max : healthScale}
+                          />
                         )}
                         {damage && group.length === 1 && summary(r).effect && (
                           <span
@@ -390,35 +439,6 @@ export function LayoutGrid(p: {
                             {summary(r).charge}
                           </span>
                         )}
-                        {area && (
-                          <span
-                            data-result-reach
-                            className={`pointer-events-none flex justify-center gap-px ${
-                              p.rowHeight && p.rowHeight < 60 ? "h-5" : "h-6"
-                            }`}
-                          >
-                            {r.reach.map((id) => {
-                              const reached = foes.find((v) => v.id === id)!;
-                              return (
-                                <span
-                                  key={id}
-                                  className={`relative block w-6 ${
-                                    p.rowHeight && p.rowHeight < 60
-                                      ? "h-5"
-                                      : "h-6"
-                                  }`}
-                                >
-                                  <Face unit={reached} />
-                                  {duplicate(reached) && (
-                                    <b className="absolute bottom-0 left-0 bg-glass text-arena leading-none">
-                                      {id}
-                                    </b>
-                                  )}
-                                </span>
-                              );
-                            })}
-                          </span>
-                        )}
                         {p.layout === "c" &&
                           !headed &&
                           !p.landscape &&
@@ -433,8 +453,13 @@ export function LayoutGrid(p: {
                       </button>
                     ))}
                     {damage && group.length > 1 && (
-                      <span className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-center">
-                        <Health unit={group[0].u} result={r} wide={p.wide} />
+                      <span className="pointer-events-none col-span-full row-start-1 z-20 flex flex-col justify-center">
+                        <Health
+                          unit={group[0].u}
+                          result={r}
+                          wide={p.wide}
+                          scale={healthScale * span}
+                        />
                         {summary(r).effect && (
                           <span
                             data-cell-effect
@@ -455,14 +480,12 @@ export function LayoutGrid(p: {
                         )}
                       </span>
                     )}
-                    {!damage && !(headed && sharedArea) && (
+                    {!damage && (
                       <span
-                        className={`pointer-events-none absolute inset-x-0 z-20 flex justify-center ${
-                          area
-                            ? "top-0"
-                            : p.layout === "c" && !headed && !p.landscape
+                        className={`pointer-events-none col-span-full row-start-1 z-20 flex justify-center ${
+                          p.layout === "c" && !headed && !p.landscape
                             ? "inset-y-0 pb-4"
-                            : "inset-y-0"
+                            : ""
                         }`}
                       >
                         <Effect result={r} wide={p.wide} />

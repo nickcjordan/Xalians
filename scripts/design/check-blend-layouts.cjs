@@ -155,6 +155,57 @@ async function inspect(p, label) {
         r.bottom > innerHeight + 0.5
       )
         issues.push(`clipped target ${e.dataset.result || e.ariaLabel}`);
+      const row = e.closest("[data-move-row]")?.getBoundingClientRect();
+      if (row && (r.top < row.top - 0.5 || r.bottom > row.bottom + 0.5))
+        issues.push(
+          `target outside own row ${e.dataset.result || e.ariaLabel}`
+        );
+    }
+    if (grid.dataset.layout) {
+      const buttons = [...grid.querySelectorAll("button")];
+      for (let i = 0; i < buttons.length; i++) {
+        const a = buttons[i].getBoundingClientRect();
+        for (const other of buttons.slice(i + 1)) {
+          const b = other.getBoundingClientRect();
+          if (
+            Math.min(a.right, b.right) > Math.max(a.left, b.left) + 0.5 &&
+            Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) + 0.5
+          )
+            issues.push("overlapping grid controls");
+        }
+      }
+      for (const span of grid.querySelectorAll("[data-merged]")) {
+        for (const target of span.querySelectorAll(":scope > button")) {
+          const css = getComputedStyle(target);
+          if (
+            parseFloat(css.borderLeftWidth) ||
+            parseFloat(css.borderRightWidth)
+          )
+            issues.push("inner merged divider at rest");
+        }
+      }
+      for (const odds of grid.querySelectorAll("[data-odds]")) {
+        const o = odds.getBoundingClientRect();
+        const band = odds
+          .closest("[data-merged], [data-move-row] > div")
+          .getBoundingClientRect();
+        if (o.top < band.top || o.bottom > band.bottom)
+          issues.push("odds outside result band");
+      }
+      for (const note of grid.querySelectorAll(
+        "[data-cell-effect],[data-windup-result]"
+      )) {
+        const band =
+          note.closest("[data-result]") ||
+          note.closest("[data-move-row] > div");
+        if (!band) continue;
+        const bounds = band.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(note);
+        for (const ink of range.getClientRects())
+          if (ink.top < bounds.top - 1 || ink.bottom > bounds.bottom + 1)
+            issues.push(`result note outside its band: ${note.textContent}`);
+      }
     }
     for (const e of grid.querySelectorAll("[data-result-health]")) {
       const value = e
@@ -170,6 +221,16 @@ async function inspect(p, label) {
           Math.max(value.top, loss.top) + 0.5
       )
         issues.push("damage number overlap");
+      if (grid.dataset.layout && loss) {
+        const lead = parseFloat(
+          getComputedStyle(e.querySelector("[data-bar-change]")).fontSize
+        );
+        const secondary = parseFloat(
+          getComputedStyle(e.querySelector("[data-bar-value]")).fontSize
+        );
+        if (lead < 19 || lead <= secondary)
+          issues.push("damage is not the lead figure");
+      }
     }
     if (
       document.documentElement.scrollWidth > innerWidth ||
@@ -260,10 +321,12 @@ async function inspect(p, label) {
     return {
       issues,
       grid: box(grid),
+      arena: box(document.querySelector("[data-stage]")),
       resultArea: area,
       resultShare: area / (g.width * g.height),
       bars: measure("[data-result-health]"),
       remaining: measure("[data-bar-value]"),
+      loss: measure("[data-bar-change]"),
       odds: measure("[data-odds]").concat(baselineOdds),
       words: tokens.filter((s) => /^[A-Za-z]/.test(s)).length,
       numbers: tokens.filter((s) => /^\d/.test(s)).length,
@@ -455,6 +518,7 @@ function shuffle(seed) {
           const frames = [];
           for (const [index, state] of shuffle(12052026 + set).entries()) {
             await load(p, state, version);
+            await inspect(p, `${version}/${view}/${mode}/${state}`);
             if (!truths[state]) truths[state] = await truth(p, state);
             if (mode === "gray")
               await p.addStyleTag({

@@ -75,7 +75,8 @@ for (const layout of ["a", "b", "c"]) {
     expect(fear.querySelector("[data-merged]")).not.toBeNull();
     const slow = container.querySelector('[data-move-row="2"]')!;
     expect(slow.querySelectorAll("[data-odds]")).toHaveLength(1);
-    expect(slow.querySelectorAll("[data-result-reach]")).toHaveLength(4);
+    expect(slow.querySelectorAll("[data-result-reach]")).toHaveLength(0);
+    expect(slow.querySelector("[data-move-info] [data-odds]")).toBeNull();
     for (const id of ["M4", "D2", "S2", "V3"]) {
       fireEvent.click(container.querySelector(`[data-result="3-${id}"]`)!);
       expect(container.querySelector("[data-console]")).toHaveAttribute(

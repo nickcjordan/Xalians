@@ -2,7 +2,9 @@
   path = require("node:path"),
   assert = require("node:assert/strict"),
   { chromium } = require("playwright-core");
-const root = "C:/dev/art-data/xalians-platform/powerworks/blend/visual-layout1";
+const root =
+  process.env.LAYOUT_OUT ||
+  "C:/dev/art-data/xalians-platform/powerworks/blend/visual-layout1";
 process.env.TEMP = process.env.TMP = path.join(root, "browser-temp");
 (async () => {
   const b = await chromium.launch({
@@ -19,7 +21,9 @@ process.env.TEMP = process.env.TMP = path.join(root, "browser-temp");
       [1280, 800],
       [844, 390],
     ])
-      for (const layout of ["a", "b", "c"]) {
+      for (const layout of (process.env.LAYOUT_VERSIONS || "a,b,c").split(
+        ","
+      )) {
         const p = await b.newPage({
           viewport: { width, height },
           reducedMotion: "reduce",
