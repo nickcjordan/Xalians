@@ -123,7 +123,7 @@ def main():
     keys = parts.part_keys(spec)
     separates = parts.separate_objects(insts)
 
-    origin, field, info = parts.build_field(insts, voxel)
+    origin, field, info = parts.build_field(insts, voxel, fixed_bounds=spec.get('fieldBounds'))
     t_field = time.time()
     points, faces = mesh_level_set(origin, field, voxel)
     del field

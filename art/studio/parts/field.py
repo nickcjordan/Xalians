@@ -61,7 +61,7 @@ def _ordered(insts):
             [i for i in insts if i.op == 'replace-after'])
 
 
-def build_field(insts, voxel, stride=4):
+def build_field(insts, voxel, stride=4, fixed_bounds=None):
     """Combine instances in ordered passes: the adds are combined first (spec order, each with its own
     blend), then each carve is smoothly subtracted from that union (smooth max of the union and the negated
     shape, its own blend), then each add-after is added on top, so a part can sit inside a carved hollow
@@ -77,6 +77,19 @@ def build_field(insts, voxel, stride=4):
     ghi = np.max([b[1] for b in grown], axis=0)+kmax+6*voxel
     origin = np.floor(glo/voxel)*voxel          # snapped to the world lattice: a rebuild samples unchanged parts at identical points
     dims = np.ceil((ghi-origin)/voxel).astype(int)+1
+    if fixed_bounds is not None:
+        origin=np.asarray(fixed_bounds['origin'],float)
+        requested=np.asarray(fixed_bounds['dims'],float)
+        if origin.shape!=(3,) or requested.shape!=(3,) or not np.isfinite(origin).all() or not np.isfinite(requested).all() or (requested<2).any() or np.any(requested!=np.round(requested)) or not np.allclose(origin/voxel,np.round(origin/voxel),atol=1e-8,rtol=0):
+            raise ValueError('Fixed field bounds require a voxel-aligned origin and three dimensions >=2')
+        dims=requested.astype(int)
+        end=origin+(dims-1)*voxel
+        for inst in insts:
+            if inst.op in ('carve','carve-after'):
+                continue
+            lo,hi=inst.bounds()
+            if np.any(lo-inst.blend<origin-1e-9) or np.any(hi+inst.blend>end+1e-9):
+                raise ValueError('Fixed field bounds exclude an additive or replacement part')
     field = np.full(tuple(dims), BIG, np.float32)
     exact = 0
     by_inst = dict(zip((id(i) for i in insts), bnds))
@@ -107,6 +120,8 @@ def build_field(insts, voxel, stride=4):
                 field[sl] = smax(field[sl], -block, inst.blend).astype(np.float32)
             else:
                 field[sl] = smin(field[sl], block, inst.blend).astype(np.float32)
+    if fixed_bounds is not None and any(np.any(face<=0) for face in [field[0],field[-1],field[:,0],field[:,-1],field[:,:,0],field[:,:,-1]]):
+        raise ValueError('Fixed field bounds intersect the skin')
     return origin, field, {'dims': [int(d) for d in dims], 'exactEvaluations': exact}
 
 

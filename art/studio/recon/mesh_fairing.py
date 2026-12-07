@@ -4,6 +4,34 @@ from scipy import sparse
 from scipy.sparse.linalg import splu
 
 
+def extend_surface_displacement(source, target, queries, held_points=None,
+                                hold_radius=2.5, hold_fade=4.5):
+    """Extend a surface motion in millimeters with an exact protected collar.
+
+    Inverse field evaluation queries the target surface. Protected source
+    anatomy has a flat zero-motion collar wider than a unit-voxel interpolation
+    stencil, then a quintic transition into the measured surface motion.
+    """
+    from scipy.spatial import cKDTree
+    source=np.asarray(source,float);target=np.asarray(target,float)
+    queries=np.asarray(queries,float)
+    if source.shape!=target.shape or source.ndim!=2 or source.shape[1]!=3 or not len(source):
+        raise ValueError('Matching nonempty surface point arrays are required')
+    if not 0<=hold_radius<hold_fade:
+        raise ValueError('The hold fade must exceed the nonnegative hold radius')
+    def smooth(x):
+        t=np.clip(x,0.,1.);return t*t*t*(10.-15.*t+6.*t*t)
+    distance,indices=cKDTree(target).query(queries,k=min(8,len(target)),workers=-1)
+    if distance.ndim==1:distance=distance[:,None];indices=indices[:,None]
+    weights=1./np.maximum(distance,.2)**2
+    motion=np.sum((target-source)[indices]*weights[...,None],axis=1)/weights.sum(axis=1)[:,None]
+    motion*=(1.-smooth((distance[:,0]-6.)/10.))[:,None]
+    if held_points is not None and len(held_points):
+        held_distance=cKDTree(held_points).query(queries,workers=-1)[0]
+        motion*=smooth((held_distance-hold_radius)/(hold_fade-hold_radius))[:,None]
+    return motion
+
+
 def blend_replacement(values, coverage, held_values, held_coverage, hold_weight):
     """Blend effective replacement fields without changing the base contribution.
 

@@ -1,9 +1,19 @@
 import unittest
 import numpy as np
-from recon.mesh_fairing import fair_mesh, fair_mesh_normal, curvature_operator, blend_replacement, replacement_halo
+from recon.mesh_fairing import fair_mesh, fair_mesh_normal, curvature_operator, blend_replacement, replacement_halo, extend_surface_displacement
 
 
 class MeshFairingTests(unittest.TestCase):
+    def test_inverse_surface_motion_holds_an_interpolation_stencil_and_remote_anatomy(self):
+        x,z=np.mgrid[-8:9,-8:9]
+        source=np.column_stack([x.ravel(),np.zeros(x.size),z.ravel()]).astype(float)
+        target=source.copy();target[:,1]=2.
+        queries=np.array([[0.,0.,0.],[1.,1.,1.],[7.,2.,0.],[7.,40.,0.]])
+        motion=extend_surface_displacement(source,target,queries,held_points=np.zeros((1,3)))
+        np.testing.assert_array_equal(motion[:2],np.zeros((2,3)))
+        np.testing.assert_allclose(motion[2],[0.,2.,0.],atol=1e-12)
+        np.testing.assert_array_equal(motion[3],np.zeros(3))
+
     def test_field_restoration_preserves_the_effective_field_with_partial_coverage(self):
         base=np.array([-.2,.1,.3,-.1])
         values=np.array([.8,.7,-.6,.9]);coverage=np.array([1.,.5,0.,1.])

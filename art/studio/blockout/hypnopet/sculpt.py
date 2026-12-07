@@ -1079,12 +1079,14 @@ REPAIRS['eyelids'] = eyelids
 
 
 def eyeseat(spec):
-    """Regenerate the selected forward eye contact against stationary 460 skin."""
+    """Apply the selected regenerated eye contact and matching independent lids."""
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from recon.eye_seat import translate_eyes, tuck_lids, taper_lid_poles
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd6/selected.json')
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd7/selected.json')
     selected = json.loads(config.read_text())
+    if selected.get('dropLegacyEyeField'):
+        spec['parts'] = [p for p in spec['parts'] if not (p.get('part') == 'lids' and p.get('op') == 'replace-after')]
     # New cuts are baked into the bounded regenerated field. Native source cuts
     # stay fixed so the repair cannot alter protected skin outside its coverage.
     if selected.get('separateParts'):
@@ -1100,6 +1102,34 @@ def eyeseat(spec):
 
 
 REPAIRS['eyeseat'] = eyeseat
+
+
+def faceblend(spec):
+    """Soften authored lower-face source unions before regenerating eye surfacing."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.face_blend import soften_face_sources, apply_source_edits
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd7/source-config.json')
+    selected = json.loads(config.read_text())
+    result = soften_face_sources(spec, selected.get('blendFactor', 2.5), selected.get('reshape', False),
+                                 selected.get('padBlendFactor'), selected.get('supportBlendFactor'), selected.get('cheekBlendFactor'))
+    result = apply_source_edits(result, selected.get('sourceEdits', []))
+    if selected.get('fieldBounds'):
+        result['fieldBounds'] = copy.deepcopy(selected['fieldBounds'])
+    if selected.get('dropLegacyEyeField'):
+        result['parts'] = [p for p in result['parts'] if not (p.get('part') == 'lids' and p.get('op') == 'replace-after')]
+    if selected.get('mouthGrids'):
+        result['parts'] = [p for p in result['parts'] if not (p.get('part') == 'mouth' and p.get('kind') == 'grid'
+                            and p.get('op') in ('add-after', 'carve-after'))]
+        for tag, op in [('add', 'add-after'), ('cut', 'carve-after')]:
+            result['parts'].append({'part': 'mouth', 'kind': 'grid', 'op': op, 'blend': 0.,
+                                    'params': copy.deepcopy(selected['mouthGrids'][tag])})
+    if selected.get('oralReview'):
+        result['oralReview'] = copy.deepcopy(selected['oralReview'])
+    return result
+
+
+REPAIRS['faceblend'] = faceblend
 
 
 def smoothears(spec):
