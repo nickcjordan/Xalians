@@ -6,6 +6,7 @@ import type { BlendRun } from "@xalians/rules/dungeon/blend";
 import { Portrait } from "../powerworksVisuals";
 import { allUnits, displayHP, type Cell } from "./view";
 import type { VisualResult } from "./visualResults";
+import { cellConcept, ResultCell } from "./resultCells";
 
 function summary(r: VisualResult) {
   const windup = r.lines.includes("Wind up now; no hit");
@@ -69,7 +70,7 @@ function Face({ unit }: { unit: Unit }) {
   );
 }
 
-function Health({
+export function Health({
   unit,
   result,
   wide,
@@ -144,7 +145,13 @@ function Health({
   );
 }
 
-function Effect({ result, wide }: { result: VisualResult; wide: boolean }) {
+export function Effect({
+  result,
+  wide,
+}: {
+  result: VisualResult;
+  wide: boolean;
+}) {
   const s = summary(result);
   return (
     <span
@@ -198,6 +205,7 @@ export function LayoutGrid(p: {
   onFocus: (c: Cell | null) => void;
   onInfo: (i: number) => void;
 }) {
+  const concept = cellConcept();
   const foes = p.run.enemies.filter((u) => u.hp > 0);
   const [active, setActive] = React.useState<Cell | null>(null);
   const mark = (c: Cell | null) => {
@@ -245,6 +253,7 @@ export function LayoutGrid(p: {
     <div
       data-visual-grid
       data-layout={p.layout}
+      data-cells={concept ?? undefined}
       className="grid text-arena text-ink"
       style={{
         height: gridHeight,
@@ -413,32 +422,49 @@ export function LayoutGrid(p: {
                         onPointerDown={() => mark(c)}
                         onClick={() => p.onChoose(c)}
                       >
-                        {(r.loss > 0 || r.gain > 0) && group.length === 1 && (
-                          <Health
-                            unit={u}
+                        {concept && (damage || area) && (
+                          <ResultCell
+                            concept={concept}
+                            units={[u]}
+                            cell={c}
                             result={r}
-                            wide={p.wide}
-                            scale={self ? u.max : healthScale}
+                            enemies={foes}
                           />
                         )}
-                        {damage && group.length === 1 && summary(r).effect && (
-                          <span
-                            data-cell-effect
-                            className="text-center text-arena leading-none"
-                          >
-                            {[summary(r).odds, summary(r).effect]
-                              .filter(Boolean)
-                              .join(" ")}
-                          </span>
-                        )}
-                        {summary(r).charge && damage && group.length === 1 && (
-                          <span
-                            data-windup-result
-                            className="text-center text-arena leading-none"
-                          >
-                            {summary(r).charge}
-                          </span>
-                        )}
+                        {!concept &&
+                          (r.loss > 0 || r.gain > 0) &&
+                          group.length === 1 && (
+                            <Health
+                              unit={u}
+                              result={r}
+                              wide={p.wide}
+                              scale={self ? u.max : healthScale}
+                            />
+                          )}
+                        {!concept &&
+                          damage &&
+                          group.length === 1 &&
+                          summary(r).effect && (
+                            <span
+                              data-cell-effect
+                              className="text-center text-arena leading-none"
+                            >
+                              {[summary(r).odds, summary(r).effect]
+                                .filter(Boolean)
+                                .join(" ")}
+                            </span>
+                          )}
+                        {!concept &&
+                          summary(r).charge &&
+                          damage &&
+                          group.length === 1 && (
+                            <span
+                              data-windup-result
+                              className="text-center text-arena leading-none"
+                            >
+                              {summary(r).charge}
+                            </span>
+                          )}
                         {p.layout === "c" &&
                           !headed &&
                           !p.landscape &&
@@ -452,7 +478,7 @@ export function LayoutGrid(p: {
                           )}
                       </button>
                     ))}
-                    {damage && group.length > 1 && (
+                    {!concept && damage && group.length > 1 && (
                       <span className="pointer-events-none col-span-full row-start-1 z-20 flex flex-col justify-center">
                         <Health
                           unit={group[0].u}
@@ -480,7 +506,7 @@ export function LayoutGrid(p: {
                         )}
                       </span>
                     )}
-                    {!damage && (
+                    {!damage && (!concept || !area) && (
                       <span
                         className={`pointer-events-none col-span-full row-start-1 z-20 flex justify-center ${
                           p.layout === "c" && !headed && !p.landscape
@@ -488,7 +514,19 @@ export function LayoutGrid(p: {
                             : ""
                         }`}
                       >
-                        <Effect result={r} wide={p.wide} />
+                        <>
+                          {concept ? (
+                            <ResultCell
+                              concept={concept}
+                              units={group.map((row) => row.u)}
+                              result={r}
+                              enemies={foes}
+                              shared={group.length > 1}
+                            />
+                          ) : (
+                            <Effect result={r} wide={p.wide} />
+                          )}
+                        </>
                       </span>
                     )}
                   </div>

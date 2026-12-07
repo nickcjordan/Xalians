@@ -16,6 +16,7 @@ import criticMobileReplay from "./critic2-mobile-replay.json";
 import criticSupplementReplay from "./critic2-supplement-replay.json";
 import { critic3Session, type Critic3Case } from "./critic3";
 import { arenaSession } from "./arena";
+import { CellSheet } from "./cellSheet";
 const params = new URLSearchParams(location.search),
   mode = params.get("state") ?? "critic";
 let session = freshSession(Number(params.get("seed") ?? 1));
@@ -113,12 +114,17 @@ if (
   }
 }
 if (mode !== "lesson") session.seen = Object.keys(effectIntro);
-if (mode === "critic3") session = critic3Session(params.get("case") as Critic3Case);
+if (mode === "critic3")
+  session = critic3Session(params.get("case") as Critic3Case);
 if (mode === "arena") session = arenaSession(params.get("case") ?? "two");
 createRoot(document.getElementById("root")!).render(
-  <MemoryRouter>
-    <PowerworksBlendPage
-      initialSession={mode === "fresh" ? undefined : session}
-    />
-  </MemoryRouter>
+  mode === "cells" ? (
+    <CellSheet />
+  ) : (
+    <MemoryRouter>
+      <PowerworksBlendPage
+        initialSession={mode === "fresh" ? undefined : session}
+      />
+    </MemoryRouter>
+  )
 );
