@@ -79,6 +79,9 @@ def split_source(spec, config):
         p['params'].update(copy.deepcopy(edit.get('params', {})))
         if 'blend' in edit:
             p['blend'] = edit['blend']
+    if config.get('singleAperture'):
+        face = [p for p in face if not (p['part'] == 'mouth' and p['kind'] == 'stencil'
+                and p.get('op') == 'carve' and p['params'].get('plane') == 'yz')]
     return dict(spec, parts=base), dict(spec, parts=face)
 
 
@@ -280,6 +283,23 @@ def sample_field(query, origin, voxel, shape):
     return result
 
 
+def sample_current_field(origin, voxel, values, points):
+    """Keep floating-point lattice endpoints inside their sampled field.
+
+    A meter-valued fallback on the last mouth slice becomes a visible cut in
+    the horn when this intermediate field is blended back into the source.
+    Only roundoff outside the lattice is clamped; real outside queries stay air.
+    """
+    end = origin+voxel*(np.asarray(values.shape)-1)
+    q = np.asarray(points, dtype=float).copy()
+    near = np.all((q >= origin-1e-12)&(q <= end+1e-12), axis=1)
+    q[near] = np.clip(q[near], origin, end)
+    # Move endpoint samples inward by a tiny fraction of a voxel so conversion
+    # to grid coordinates cannot round back above the final index.
+    q[near] = np.minimum(q[near], end-voxel*1e-10)
+    return trilinear(origin, voxel, values, q, 1.)
+
+
 def regenerate(spec, config, folder):
     """Always rebuild support, mouth, orbit and fairing in dependency order."""
     if config.get('sharedChart'):
@@ -332,7 +352,7 @@ def regenerate(spec, config, folder):
     values = sample_field(mouth, origin, voxel, shape)
     write_field(folder/'mouth.npz', origin, voxel, values, np.ones(shape))
     def cached_mouth(q):
-        return trilinear(origin, voxel, values, q, 1.)
+        return sample_current_field(origin, voxel, values, q)
     profile = orbital_profiles(reference, cached_mouth, config)
     np.savez_compressed(folder/'profiles.npz', **{k:v for k,v in profile.items() if isinstance(v, np.ndarray)})
     new_values = sample_field(lambda q: apply_orbit(cached_mouth(q), q, profile), origin, voxel, shape)
@@ -410,6 +430,9 @@ def fair_surface(p, faces, reference, facial, mouth_config, config, base, visibl
     """Fair only this current surface; no prior vertices or field are restored."""
     from scipy.spatial import cKDTree
     from recon.mesh_fairing import fair_mesh
+    fairing_scale = float(config.get('fairingScale', 1.))
+    if not np.isfinite(fairing_scale) or fairing_scale <= 0:
+        raise ValueError('Native fairing scale must be finite and positive')
     q = p.copy()
     q[:, 0] = abs(q[:, 0])
     rel = q-np.asarray(reference['center'])
@@ -458,14 +481,14 @@ def fair_surface(p, faces, reference, facial, mouth_config, config, base, visibl
     free = ((p[:, 1] < -.095)&(p[:, 2] > .315)&(p[:, 2] < .540)
             &(abs(p[:, 0]) < .132)&(s > config.get('crestHold', .008))&(distance > .0025))
     free &= mouth_free
-    target, eye_info = (fair_mesh(p*1000, faces, free, config.get('eyeFairingMm', 6.)) if free.any()
+    target, eye_info = (fair_mesh(p*1000, faces, free, config.get('eyeFairingMm', 6.)*fairing_scale) if free.any()
                         else (p*1000, dict(freeVertices=0, maxDisplacementMm=0.)))
     fore = ((p[:, 2] > .449)&(p[:, 2] < .529)&(p[:, 1] < -.145)
             &(abs(p[:, 0]) < .105)&(s > .010)&(distance > .003))
     fore &= ~ear_mask&~horn_mask
     fore &= mouth_free
     if fore.any():
-        target, forehead_info = fair_mesh(target, faces, fore, 14.)
+        target, forehead_info = fair_mesh(target, faces, fore, 14.*fairing_scale)
     else:
         forehead_info = dict(freeVertices=0, maxDisplacementMm=0.)
     active = free|fore

@@ -30,6 +30,13 @@ class OralMaterialTests(unittest.TestCase):
         self.assertAlmostEqual(source['parts'][1]['params']['radii'][0], .01944)
         self.assertAlmostEqual(self.source['parts'][1]['params']['center'][2], .358)
 
+    def test_current_aperture_wall_mask_keeps_external_skin_and_tongue_light(self):
+        points = np.array([[.0398, -.220, .370], [.043, -.220, .370],
+                           [.028, -.250, .360], [0, -.234, .366]])
+        config = dict(recession=0., sourceApertureMask=True)
+        np.testing.assert_array_equal(interior_faces(points, self.source, config),
+                                      [True, False, False, False])
+
     def test_inner_wall_tag_does_not_override_tongue_protection(self):
         config = {'recession': 0., 'innerWalls': [
             {'part': 'mouth', 'kind': 'mass', 'params': {

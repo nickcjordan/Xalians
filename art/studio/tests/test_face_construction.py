@@ -5,10 +5,40 @@ from pathlib import Path
 import numpy as np
 
 import parts
-from recon.face_construction import split_source, staged_field, periodic, apply_orbit, orbital_profiles
+from recon.face_construction import split_source, staged_field, periodic, apply_orbit, orbital_profiles, sample_current_field
 
 
 class FaceConstructionTests(unittest.TestCase):
+    def test_single_aperture_does_not_keep_an_independent_side_air_pocket(self):
+        def cavity(plane):
+            return dict(part='mouth', kind='stencil', op='carve',
+                        params=dict(plane=plane, outline=[[0, 0], [1, 0], [0, 1]], depth=[-1, 1]))
+        source = dict(parts=[cavity('xz'), cavity('yz')])
+        config = dict(skullSupport=False, singleAperture=True, edits=[dict(
+            part='mouth', kind='stencil', op='carve', plane='yz', params=dict(depth=[-2, 2]))])
+        _, face = split_source(source, config)
+        self.assertEqual([p['params']['plane'] for p in face['parts']], ['xz'])
+        _, unchanged = split_source(source, dict(skullSupport=False))
+        self.assertEqual(len(unchanged['parts']), 2)
+
+    def test_last_lattice_slice_cannot_become_a_meter_of_air(self):
+        from recon.grid_warp import trilinear, smooth01
+        origin = np.array([-.14, -.325, .300])
+        values = np.full((3, 3, 251), -.002, np.float32)
+        points = np.array([[origin[0], origin[1], origin[2]+250*.001],
+                           [origin[0], origin[1], .55001]])
+        self.assertEqual(trilinear(origin, .001, values, points[:1], 1.)[0], 1.)
+        actual = sample_current_field(origin, .001, values, points)
+        self.assertAlmostEqual(actual[0], -.002, places=8)
+        self.assertEqual(actual[1], 1.)
+        # Zero coverage at the endpoint still blends its bad value into the
+        # preceding cell, cutting solid horn support before any native fairing.
+        collar = .5*smooth01(np.array([.001/.015]))[0]
+        old_mid = .5*(-.002+1.)
+        fixed_mid = .5*(-.002+actual[0])
+        self.assertGreater((1-collar)*(-.002)+collar*old_mid, 0.)
+        self.assertLess((1-collar)*(-.002)+collar*fixed_mid, 0.)
+
     def test_old_results_and_eye_cuts_are_removed_but_ear_input_is_explicit(self):
         def p(key, kind='mass', op='add', **extra):
             return dict(part=key, kind=kind, op=op,

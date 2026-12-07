@@ -7,6 +7,12 @@ from recon.face_mesh_fairing import triangles, crop_surface, apply_native_fairin
 
 
 class NativeFaceFairingTests(unittest.TestCase):
+    def test_invalid_fairing_strength_is_rejected_before_a_native_solve(self):
+        from recon.face_construction import fair_surface
+        for scale in [0., -1., float('nan'), float('inf')]:
+            with self.assertRaises(ValueError):
+                fair_surface(np.empty((0, 3)), [], {}, {}, {}, dict(fairingScale=scale), {})
+
     def test_other_specs_do_not_start_postprocessing_or_change_points(self):
         p = np.array([[1., 2., 3.]])
         self.assertIs(apply_native_fairing({}, p, [], 'unused'), p)

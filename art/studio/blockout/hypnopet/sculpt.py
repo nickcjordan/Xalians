@@ -1135,11 +1135,14 @@ REPAIRS['faceblend'] = faceblend
 
 def faceconstruction(spec):
     """Rebuild the support, aperture, orbital skin and fairings together."""
+    import os
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from recon.face_construction import regenerate
     folder = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd8')
-    selected = json.loads((folder/'construction-config.json').read_text())
+    config_path = Path(os.environ.get('HYPNOPET_FACE_CONFIG', folder/'construction-config.json'))
+    folder = config_path.parent
+    selected = json.loads(config_path.read_text())
     return regenerate(spec, selected, folder/selected['label'])
 
 

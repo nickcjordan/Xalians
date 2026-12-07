@@ -14,7 +14,9 @@ def interior_faces(points, source, config):
                       [-.250, -.248, -.242, -.230, -.213])
     aperture = np.interp(z, [.342, .347, .353, .365, .377, .387],
                          [0, .017, .024, .029, .033, .034])
-    mask = ((abs(q[:, 0]) < aperture-.0007) & (z > .340) & (z < .392)
+    inside = (parts.stencil.sdf(aperture_params(source), q) < .0015
+              if config.get('sourceApertureMask') else abs(q[:, 0]) < aperture-.0007)
+    mask = (inside & (z > .340) & (z < .392)
             & (q[:, 1] > lip_y+.0015) & (q[:, 1] < -.193))
     ix = np.flatnonzero(mask)
     sub = q[ix]
