@@ -206,7 +206,7 @@ export function LayoutGrid(p: {
   onInfo: (i: number) => void;
 }) {
   const concept = cellConcept();
-  const art = concept === "forecast" || concept === "pips2";
+  const art = concept === "forecast" || concept === "pips2" || concept === "pips3";
   const foes = p.run.enemies.filter((u) => u.hp > 0);
   const [active, setActive] = React.useState<Cell | null>(null);
   const mark = (c: Cell | null) => {

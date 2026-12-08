@@ -19,6 +19,7 @@ import { arenaSession } from "./arena";
 import { CellSheet } from "./cellSheet";
 import { ArtBoard } from "./artBoard";
 import { ArtSheet } from "./artSheet";
+import { MarkSheet } from "./markSheet";
 const params = new URLSearchParams(location.search),
   mode = params.get("state") ?? "critic";
 let session = freshSession(Number(params.get("seed") ?? 1));
@@ -120,7 +121,7 @@ if (mode === "critic3")
   session = critic3Session(params.get("case") as Critic3Case);
 if (mode === "arena") session = arenaSession(params.get("case") ?? "two");
 createRoot(document.getElementById("root")!).render(
-  ["boards", "icons"].includes(mode) ? (
+  mode === "marks3" ? <MarkSheet /> : ["boards", "icons"].includes(mode) ? (
     <ArtBoard />
   ) : mode === "artcells" ? (
     <ArtSheet />

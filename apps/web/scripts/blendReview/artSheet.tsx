@@ -16,7 +16,7 @@ export function ArtSheet() {
       data-tier="immersive"
       className="grid w-max grid-cols-5 items-start gap-4 bg-glass p-4 text-ink"
     >
-      {direction === "pips2" && (
+      {(direction === "pips2" || direction === "pips3") && (
         <p className="col-span-full text-arena text-ink-2">
           6 HP per pip, fixed for every enemy. Partial fill is partial health.
         </p>

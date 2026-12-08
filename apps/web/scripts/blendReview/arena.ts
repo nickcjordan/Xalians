@@ -65,7 +65,8 @@ export function arenaSession(name: string) {
       Object.assign(base, r.session);
     }
     s = base;
-    if (name.startsWith("four-")) {
+    if (name === "four-defeat") s.run.enemies[0].hp = 6;
+    if (name.startsWith("four-") && name !== "four-defeat") {
       const target = name === "four-slow-B" ? "B" : name.slice(5);
       if (name === "four-slow-B")
         s = applyCommand(s, {

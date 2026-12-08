@@ -16,13 +16,13 @@ export const cellConcepts = [
 ] as const;
 export type CellConcept =
   | (typeof cellConcepts)[number]
-  | Extract<ArtDirection, "forecast" | "pips2">;
+  | Extract<ArtDirection, "forecast" | "pips2" | "pips3">;
 export function cellConcept(): CellConcept | null {
   const q = new URLSearchParams(location.search);
   const value = q.get("cells");
   return q.get("results") === "visual" &&
     q.get("layout") === "a" &&
-    [...cellConcepts, "forecast", "pips2"].includes(value as CellConcept)
+    [...cellConcepts, "forecast", "pips2", "pips3"].includes(value as CellConcept)
     ? (value as CellConcept)
     : null;
 }
@@ -297,7 +297,7 @@ export function ResultCell({
   actor?: Unit;
   roomy?: boolean;
 }) {
-  if (concept === "forecast" || concept === "pips2")
+  if (concept === "forecast" || concept === "pips2" || concept === "pips3")
     return (
       <ArtCell
         direction={concept}

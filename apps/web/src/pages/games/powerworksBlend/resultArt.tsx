@@ -5,8 +5,9 @@ import { Portrait } from "../powerworksVisuals";
 import type { VisualResult } from "./visualResults";
 import type { Cell } from "./view";
 import { cellMeaning } from "./resultCells";
+import { ConsequenceMark, markWords, type MarkEffect } from "./resultMarks";
 
-export const artDirections = ["forecast", "pips2", "creature2"] as const;
+export const artDirections = ["forecast", "pips2", "creature2", "pips3"] as const;
 export type ArtDirection = (typeof artDirections)[number];
 export const iconPaths = {
   bind: "M9 7a3 3 0 1 1 6 0v2M8 21v-5M16 21v-5M3 10c4-3 14-3 18 0v5c-4 3-14 3-18 0zM2 9l20 7M2 15l20-6",
@@ -131,7 +132,7 @@ function HealthArt({
         d="M3 18C-1 10 8 7 12 13c4-6 13-3 9 5l-9 10z"
         fill="var(--color-ink-2)"
       />
-      {direction === "pips2" ? (
+      {direction === "pips2" || direction === "pips3" ? (
         Array.from({ length: Math.ceil(unit.max / HP_PER_PIP) }, (_, i) => {
           const count = Math.ceil(unit.max / HP_PER_PIP),
             groupGaps = Math.floor((count - 1) / 4) * 6,
@@ -165,7 +166,18 @@ function HealthArt({
                   fill="var(--color-ink)"
                 />
               )}
-              {kept < was && (
+              {kept < was && direction === "pips3" && (
+                <g data-detached-chip>
+                  {/* The fill stays exact; a separated fragment has a phone-visible minimum. */}
+                  <path d={`M${x + w * kept} 10l-3 6 3 5-3 6 3 5`}
+                    fill="none" stroke="var(--color-glass)" strokeWidth="2.5" />
+                  <path d={`M0 0l${Math.max(12, w * (was - kept))} 2-2 12-5-3-3 4-3-8z`}
+                    fill="var(--color-ink-2)"
+                    stroke="var(--color-glass)" strokeWidth="1.5"
+                    transform={`translate(${x + w * kept + 4} 36) rotate(18)`} />
+                </g>
+              )}
+              {kept < was && direction !== "pips3" && (
                 <>
                   <path
                     d={`M${x + w * kept + 1} 14L${x + w * was} 17L${
@@ -259,12 +271,16 @@ function Badge({
   chance,
   compact = false,
   label,
+  revised = false,
 }: {
   kind: ArtIcon;
   chance?: number;
   compact?: boolean;
   label?: string;
+  revised?: boolean;
 }) {
+  const newMark = revised && kind in markWords ? kind as MarkEffect : null;
+  const word = newMark ? (label === "Charging" ? label : markWords[newMark]) : label || iconLabels[kind];
   return (
     <span
       data-art-effect={kind}
@@ -272,11 +288,10 @@ function Badge({
         compact ? "gap-1" : "gap-2"
       }`}
     >
-      <ResultIcon kind={kind} chance={chance} size={compact ? 20 : 28} />
+      {newMark ? <ConsequenceMark effect={newMark} chance={chance} size={compact ? 20 : 28} /> :
+        <ResultIcon kind={kind} chance={chance} size={compact ? 20 : 28} />}
       <span className="flex flex-col items-start gap-0.5 text-arena leading-none">
-        {(label || iconLabels[kind]) && (
-          <span>{label || iconLabels[kind]}</span>
-        )}
+        {word && <span>{word}</span>}
         {chance !== undefined && <span className="font-data">{chance}%</span>}
       </span>
     </span>
@@ -354,6 +369,7 @@ export function ArtCell({
   const subject = m.windup && actor ? actor : u;
   const creature = direction === "creature2" || !u.enemy || m.windup;
   const amount = result.loss ? `−${result.loss}` : `+${result.gain}`;
+  const knockout = direction === "pips3" && u.enemy && result.loss > 0 && result.after === 0;
   return (
     <span
       data-art-cell={direction}
@@ -362,7 +378,20 @@ export function ArtCell({
       }`}
       style={{ minHeight: large ? 110 : 44 }}
     >
-      {creature && (
+      {knockout && <span data-creature-knockout className="relative block size-16 shrink-0 [@media(max-height:820px)]:size-11">
+        <span className="block size-full rotate-180 opacity-75 [&_.pw-portrait]:block [&_.pw-portrait]:size-full [&_img]:size-full [&_img]:object-contain [&_svg]:size-full">
+          <Portrait u={u} small />
+        </span>
+        <svg aria-hidden viewBox="0 0 44 44" className="absolute inset-0 size-full overflow-visible" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round">
+          <path d="M5 28a19 19 0 1 1 34 0M8 34l4 4h7m6 0h7l4-4" stroke="var(--color-ink-2)" />
+          <path d="M19 40l3-4 3 4" />
+          <g transform="translate(28 0) scale(.7)">
+            <path d={iconPaths.knockout} fill="var(--color-glass)" stroke="var(--color-glass)" strokeWidth="6" />
+            <path d={iconPaths.knockout} fill="var(--color-glass)" stroke="var(--color-ink)" strokeWidth="2" />
+          </g>
+        </svg>
+      </span>}
+      {creature && !knockout && (
         <span
           className="relative block shrink-0"
           style={{
@@ -462,7 +491,7 @@ export function ArtCell({
           )}
         </span>
       )}
-      {health && !creature && (
+      {health && !creature && !knockout && (
         <span
           className={
             roomy ? "relative block min-w-0 shrink-0" : "relative block w-full"
@@ -486,7 +515,7 @@ export function ArtCell({
           )}
         </span>
       )}
-      {health && large && (
+      {health && large && !knockout && (
         <span className="font-data text-arena">{amount}</span>
       )}
       <span
@@ -500,6 +529,7 @@ export function ArtCell({
             kind={status}
             chance={m.chance ?? undefined}
             compact={!large}
+            revised={direction === "pips3"}
           />
         )}
         {m.chance === 0 && <Badge kind="immune" compact={!large} />}
@@ -511,9 +541,10 @@ export function ArtCell({
               charge === "broken" && stop < 100 ? m.chance ?? stop : undefined
             }
             compact={!large}
+            revised={direction === "pips3"}
           />
         )}
-        {special && <Badge kind={special} compact={!large} />}
+        {special && <Badge kind={special} label={special === "charged" ? "Charging" : undefined} revised={direction === "pips3"} compact={!large} />}
       </span>
       {result.reach.length > 0 && (
         <span

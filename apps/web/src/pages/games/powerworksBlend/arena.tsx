@@ -322,7 +322,7 @@ export function Arena(p: Props) {
   const panelWidth = wide ? 360 : 0;
   const playWidth = p.width - panelWidth;
   const layout = p.visualResults ? visualLayout() : null;
-  const artCells = ["forecast", "pips2"].includes(cellConcept() ?? "");
+  const artCells = ["forecast", "pips2", "pips3"].includes(cellConcept() ?? "");
   // Short viewports keep the cast readable by placing names beside the results.
   const fallback = p.cells.some((c) => c.move === -1);
   const compactLayout = landscape || (wide && p.height < 850) || fallback;
