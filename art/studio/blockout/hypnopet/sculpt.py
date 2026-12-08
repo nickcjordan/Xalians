@@ -1105,6 +1105,25 @@ def eyeseat(spec):
 REPAIRS['eyeseat'] = eyeseat
 
 
+def subtractiveface(spec):
+    """Bind a previewed local retraction to the unchanged native 603 source."""
+    import os
+    import hashlib
+    config = Path(os.environ['HYPNOPET_SUBTRACTIVE_CONFIG'])
+    selected = json.loads(config.read_text())
+    if selected.get('replacement'):
+        source_hash = hashlib.sha256(json.dumps(spec['parts'], sort_keys=True).encode()).hexdigest()
+        if source_hash != selected['sourcePartsSha256']:
+            raise ValueError('Subtractive field requires unchanged native 603 source parts')
+        spec['parts'].append(copy.deepcopy(selected['replacement']))
+    else:
+        spec['subtractiveFacePatch'] = copy.deepcopy(selected)
+    return spec
+
+
+REPAIRS['subtractiveface'] = subtractiveface
+
+
 def faceblend(spec):
     """Soften authored lower-face source unions before regenerating eye surfacing."""
     import sys

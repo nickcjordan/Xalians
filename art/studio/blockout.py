@@ -131,6 +131,9 @@ def main():
     if spec.get('faceConstruction', {}).get('surfaceFairing'):
         from recon.face_mesh_fairing import apply_native_fairing
         points = apply_native_fairing(spec, points, faces, args.out)
+    if spec.get('subtractiveFacePatch'):
+        from recon.subtractive_fairing import apply_bound_patch
+        points = apply_bound_patch(spec, points)
 
     for o in list(bpy.data.objects):                    # the factory scene's cube, light and camera
         bpy.data.objects.remove(o, do_unlink=True)
