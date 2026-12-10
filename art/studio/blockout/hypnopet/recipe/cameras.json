@@ -1,0 +1,420 @@
+{
+  "species": "hypnopet",
+  "convention": "World axes are Blender's (Z up). The creature faces -Y. Its LEFT is world +X and its RIGHT is world -X (the three tails stack on +x, the figure's left; the front camera sees +X on the image right). 'left' and 'right' in a camera id always mean the creature's own side, and the camera sits on that side: side-left looks at the creature's left flank from +X, threequarter-left stands at front-left (+X, -Y). A camera is its target plus an offset (the direction from the target to the camera, any length that clears the figure); it looks at the target along the negative offset with world +Z up (the top and below cameras use a 0.001 y offset so the up vector stays defined). All cameras are orthographic, so orthoScale is the width and height of the frame in world units.",
+  "resolution": 800,
+  "figureFrame": "Generated from the blockout bounds [-0.2659, -0.2772, -0.0014] to [0.2659, 0.268, 0.658]: one scale (0.7835) for every whole-figure view.",
+  "render": {
+    "engine": "CYCLES",
+    "device": "CPU",
+    "samples": 48,
+    "seed": 0,
+    "denoise": true,
+    "viewTransform": "Standard",
+    "background": [
+      245,
+      245,
+      245
+    ],
+    "world": {
+      "color": [
+        0.6,
+        0.6,
+        0.6
+      ],
+      "strength": 0.5
+    },
+    "clay": {
+      "color": [
+        0.38,
+        0.38,
+        0.38
+      ],
+      "roughness": 0.7
+    }
+  },
+  "lightRig": {
+    "note": "Reference Akinza rig scaled with the figure: offsets and size by k, power by k squared, k = tallest extent / 1.86.",
+    "aim": [
+      0.0,
+      0.0205,
+      0.326
+    ],
+    "lamps": [
+      {
+        "offset": [
+          -1.063,
+          -1.772,
+          2.481
+        ],
+        "power": 81.7,
+        "size": 1.418
+      },
+      {
+        "offset": [
+          1.418,
+          -0.709,
+          1.418
+        ],
+        "power": 37.7,
+        "size": 1.418
+      },
+      {
+        "offset": [
+          0.354,
+          1.418,
+          2.127
+        ],
+        "power": 69.1,
+        "size": 1.063
+      }
+    ]
+  },
+  "cameras": [
+    {
+      "id": "front",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        0.0,
+        -3.0221,
+        0.0
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "threequarter-left",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        2.0947,
+        -2.0947,
+        0.5985
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "threequarter-right",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        -2.0947,
+        -2.0947,
+        0.5985
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "side-left",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        3.0221,
+        0.0,
+        0.0
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "side-right",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        -3.0221,
+        0.0,
+        0.0
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "back",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        0.0,
+        3.0221,
+        0.0
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "top",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        0.0,
+        -0.0005,
+        3.0221
+      ],
+      "orthoScale": 0.6854
+    },
+    {
+      "id": "below",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        0.0,
+        -0.0005,
+        -3.0221
+      ],
+      "orthoScale": 0.6854
+    },
+    {
+      "id": "head-front",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        0.0,
+        -3.0221,
+        0.0
+      ],
+      "orthoScale": 0.4093
+    },
+    {
+      "id": "head-threequarter-left",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        2.0947,
+        -2.0947,
+        0.5985
+      ],
+      "orthoScale": 0.4072
+    },
+    {
+      "id": "head-side-left",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        3.0221,
+        0.0,
+        0.0
+      ],
+      "orthoScale": 0.4093
+    },
+    {
+      "id": "head-top",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        0.0,
+        -0.0005,
+        3.0221
+      ],
+      "orthoScale": 0.3816
+    },
+    {
+      "id": "head-back",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        0.0,
+        3.0221,
+        0.0
+      ],
+      "orthoScale": 0.4093
+    },
+    {
+      "id": "rear-low-threequarter-left",
+      "group": "figure",
+      "target": [
+        0.0,
+        0.0205,
+        0.326
+      ],
+      "offset": [
+        2.1025,
+        2.1025,
+        -0.5406
+      ],
+      "orthoScale": 0.7835
+    },
+    {
+      "id": "head-low-front",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        0.0,
+        -2.8524,
+        -0.9984
+      ],
+      "orthoScale": 0.4093
+    },
+    {
+      "id": "head-threequarter-right",
+      "group": "close:head",
+      "target": [
+        0.0001,
+        -0.1545,
+        0.3939
+      ],
+      "offset": [
+        -2.0946,
+        -2.0946,
+        0.5985
+      ],
+      "orthoScale": 0.4093
+    },
+    {
+      "id": "horn-front",
+      "group": "close:horn",
+      "target": [
+        0,
+        -0.15,
+        0.575
+      ],
+      "offset": [
+        0,
+        -3.0221,
+        0
+      ],
+      "orthoScale": 0.2
+    },
+    {
+      "id": "horn-side-left",
+      "group": "close:horn",
+      "target": [
+        0,
+        -0.15,
+        0.575
+      ],
+      "offset": [
+        3.0221,
+        0,
+        0
+      ],
+      "orthoScale": 0.2
+    },
+    {
+      "id": "horn-threequarter-left",
+      "group": "close:horn",
+      "target": [
+        0,
+        -0.15,
+        0.575
+      ],
+      "offset": [
+        2.0947,
+        -2.0947,
+        0.5985
+      ],
+      "orthoScale": 0.2
+    },
+    {
+      "id": "feet-front",
+      "group": "close:feet",
+      "target": [
+        0,
+        -0.02,
+        0.045
+      ],
+      "offset": [
+        0,
+        -2.9,
+        0.8
+      ],
+      "orthoScale": 0.36
+    },
+    {
+      "id": "forepaw-threequarter",
+      "group": "close:feet",
+      "target": [
+        0.045,
+        -0.15,
+        0.03
+      ],
+      "offset": [
+        2.0947,
+        -2.0947,
+        1.2
+      ],
+      "orthoScale": 0.16
+    },
+    {
+      "id": "hindfoot-threequarter",
+      "group": "close:feet",
+      "target": [
+        0.12,
+        0.12,
+        0.035
+      ],
+      "offset": [
+        2.0947,
+        -2.0947,
+        1.2
+      ],
+      "orthoScale": 0.24
+    },
+    {
+      "id": "feet-below",
+      "group": "close:feet",
+      "target": [
+        0,
+        0.0,
+        0.0
+      ],
+      "offset": [
+        0,
+        -0.0005,
+        -3.0221
+      ],
+      "orthoScale": 0.62
+    }
+  ],
+  "boardNote": "side-by-side cameras plus the view-board extras (rear-low-threequarter-left, head-low-front, head-threequarter-right), 2026-10-23"
+}

@@ -1,0 +1,25 @@
+[
+  {
+    "part": "lids",
+    "kind": "grid",
+    "op": "replace-after",
+    "blend": 0.0,
+    "params": {
+      "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/eye-394-patch.npz",
+      "sha256": "dacb6d2738b04f5e665721bcfd2d637d7de91f291b916eabe8f379ddbe38962a",
+      "clip": {
+        "center": [
+          0.0,
+          -0.213,
+          0.44925
+        ],
+        "radii": [
+          0.276,
+          0.186,
+          0.15449999999999997
+        ],
+        "blend": 0.0
+      }
+    }
+  }
+]

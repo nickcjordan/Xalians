@@ -1,0 +1,93 @@
+{
+  "front": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-front.png",
+    "label": "sheet, bare front"
+  },
+  "side-left": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-side.png",
+    "label": "sheet, bare side"
+  },
+  "back": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-back.png",
+    "label": "sheet, bare back"
+  },
+  "threequarter-left": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/turnaround.png",
+    "crop": [
+      400,
+      90,
+      790,
+      700
+    ],
+    "label": "sheet turnaround (furred)"
+  },
+  "top": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/turnaround.png",
+    "crop": [
+      1615,
+      90,
+      1980,
+      700
+    ],
+    "label": "sheet top (furred), turned head down",
+    "rotate": 90
+  },
+  "head-front": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-front.png",
+    "crop": [
+      200,
+      170,
+      950,
+      920
+    ],
+    "label": "sheet, bare front"
+  },
+  "head-side-left": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-side.png",
+    "crop": [
+      50,
+      100,
+      800,
+      850
+    ],
+    "label": "sheet, bare side"
+  },
+  "head-threequarter-left": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/pick-horn.png",
+    "label": "vision pick (face, horn)"
+  },
+  "head-low-front": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/pick-face.png",
+    "label": "vision pick (face)"
+  },
+  "horn-front": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-front.png",
+    "crop": [
+      390,
+      0,
+      770,
+      380
+    ],
+    "label": "sheet, bare front"
+  },
+  "horn-side-left": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-side.png",
+    "crop": [
+      180,
+      0,
+      560,
+      380
+    ],
+    "label": "sheet, bare side"
+  },
+  "horn-threequarter-left": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/closeup-horn.png",
+    "crop": [
+      300,
+      0,
+      1000,
+      700
+    ],
+    "label": "sheet close-up (furred)"
+  }
+}
