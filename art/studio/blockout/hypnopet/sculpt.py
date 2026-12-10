@@ -1099,6 +1099,9 @@ def eyeseat(spec):
         if selected.get('taperLidPoles'): spec = taper_lid_poles(spec)
     if not spec.get('faceConstruction'):
         spec['parts'].append(copy.deepcopy(selected['replacement']))
+    import os
+    if os.environ.get('HYPNOPET_EYE_VARIANT_CONFIG'):
+        spec['orbitalVariant'] = json.loads(Path(os.environ['HYPNOPET_EYE_VARIANT_CONFIG']).read_text())
     return spec
 
 

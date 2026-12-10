@@ -48,6 +48,39 @@ def relaxed_motion(motion, amount):
     return result
 
 
+def combined_surface(points, center, forward, hold, bridge_fair=False):
+    """Apply the accepted B2 collar, then A2, with exact authored holds."""
+    p = np.asarray(points, float)
+    hold = np.asarray(hold, float)
+    smaller, _ = surface_variant(p, center, forward, 'B', .1,
+                                 inner=.065, outer=.085, full_contact=True)
+    if bridge_fair:
+        # One bounded bridge trial. Stay medial to the contact margin and
+        # extend the adjacent displacement smoothly through the midline.
+        probe = p.copy()
+        probe[:, 0] = .008
+        adjacent, _ = surface_variant(probe, center, forward, 'B', .1,
+                                      inner=.065, outer=.085, full_contact=True)
+        d = adjacent-probe
+        x = np.clip(p[:, 0]/.008, -1., 1.)
+        d[:, 0] *= (3*x-x**3)/2
+        w = (1-smooth01(abs(p[:, 0])/.008))*smooth01((p[:, 2]-.445)/.010)
+        smaller += (p+d-smaller)*w[:, None]
+    smaller = p+(smaller-p)*hold[:, None]
+    seated, _ = surface_variant(smaller, center, forward, 'A', .002)
+    return smaller+(seated-smaller)*hold[:, None]
+
+
+def resized_reference(reference, scale, offset):
+    """Transform construction frames with the eye before following its blink."""
+    result = copy.deepcopy(reference)
+    result['center'] = (np.asarray(result['center'])+offset).tolist()
+    for key in ('contactRadius', 'contactDepth', 'outerRadius', 'outerDepth', 'length'):
+        result[key] = (np.asarray(result[key])*scale).tolist()
+    result['offset'] *= scale
+    return result
+
+
 def relaxed_skin(points, center, motions, upper_amount, lower_amount, anterior_only=False):
     """Follow a spherical cap toward its existing seam, fading outside the crest."""
     from recon.eyelids import section_lid_motion

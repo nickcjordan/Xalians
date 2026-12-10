@@ -239,6 +239,15 @@ def main():
             so['shading'] = json.dumps(o['shading'])
         exported.append(so)
 
+    if spec.get('orbitalVariant'):
+        from recon.eye_variants_blender import apply_combo
+        record['orbitalVariant'] = apply_combo(spec, spec['orbitalVariant'], args.out)
+        record['orbitalConfigFile'] = 'orbital-config.json'
+        record['orbitalConfigSha256'] = hashlib.sha256((args.out/'orbital-config.json').read_bytes()).hexdigest()
+        mesh.vertices.foreach_get('co', co.reshape(-1))
+        for separate in record['separate']:
+            actual = bpy.data.objects[separate['name']]
+            separate['pivot'] = list(actual['pivot'])
     record.update(ok=True, bounds={'min': [round(float(x), 5) for x in co.min(axis=0)],
                                    'max': [round(float(x), 5) for x in co.max(axis=0)]},
                   vertsPerPart={k: int((part_id == i).sum()) for i, k in enumerate(keys)})
