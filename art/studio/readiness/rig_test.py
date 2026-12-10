@@ -36,6 +36,7 @@ in amber on gray. Output: metrics.json, rigged.blend, renders/*.png.
 """
 import argparse
 import hashlib
+import inspect
 import json
 import math
 import sys
@@ -49,8 +50,10 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from weight_rules import (part_chain_weights, planted_surface, ownership_summary, contact_masks,
-                          root_blend_weights, smooth_region_weights)
+                          root_blend_weights, smooth_region_weights, rigid_head_weights, weight_batches, authored_jaw_weights)
+from readiness.blink_rig import install_blink, head_motion, lid_target, set_blink
 
 FRAME = {'center': (0.0, 0.0, 0.33), 'scale': 0.8}
 VIEWS = {'side': (1, 0, 0), 'threequarter': (0.75, -0.66, 0.2), 'front': (0, -1, 0.12)}
@@ -73,6 +76,7 @@ def args():
     ap.add_argument('--faces', type=int, default=16000)
     ap.add_argument('--voxel', type=float, default=0.004, help='voxel remesh size when Quadriflow refuses the skin')
     ap.add_argument('--weights-from', type=Path)
+    ap.add_argument('--clean-weight-cache', type=Path, help='cache dense weights before authored fields, keyed by build and joints')
     ap.add_argument('--clean-margin', type=float, default=0.01, help='weight cleanup margin in meters (0: off)')
     ap.add_argument('--smooth', type=int, default=60, help='Laplacian weight smoothing passes on the build skin '
                     'before it is cleaned there (with --dense)')
@@ -235,7 +239,7 @@ def build_armature(spec, bvh):
     for b in bones:
         e = arm.edit_bones.new(b['name'])
         e.head, e.tail = Vector(b['head']), Vector(b['tail'])
-        e.roll = 0.0
+        e.roll = math.radians(b.get('rollDegrees', 0.0))
         eb[b['name']] = e
     for b in bones:
         if b['parent']:
@@ -523,6 +527,7 @@ def setup_render(out_size=900):
 
 def render(co, view, path, mode, cavity=False):
     sc = bpy.context.scene
+    co.data.ortho_scale = FRAME['scale']
     sc.display.shading.show_cavity = cavity
     if cavity:                                         # the curvature look: ridges light, valleys dark
         sc.display.shading.cavity_type = 'BOTH'
@@ -587,12 +592,14 @@ def main():
     a = args()
     t0 = time.time()
     tool_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                   for p in (Path(__file__), Path(__file__).with_name('weight_rules.py'))}
+                   for p in (Path(__file__), Path(__file__).with_name('weight_rules.py'),
+                             Path(__file__).with_name('blink_rig.py'), Path(__file__).with_name('mouth_rig.py'),
+                             Path(__file__).parents[1]/'recon/eyelids.py', Path(__file__).parents[1]/'recon/mouth_corrective.py')}
     skeleton_hash = hashlib.sha256(a.skeleton.read_bytes()).hexdigest()
     a.out.mkdir(parents=True, exist_ok=True)
     (a.out/'renders').mkdir(exist_ok=True)
     spec = json.loads(a.skeleton.read_text())
-    if a.weights_from and (spec.get('rootWeightFields') or spec.get('surfaceWeightSmoothing')):
+    if a.weights_from and (spec.get('rootWeightFields') or spec.get('surfaceWeightSmoothing') or spec.get('rigidHeadRegion')):
         raise ValueError('Root weight fields require fresh weights, not --weights-from')
     bpy.ops.wm.open_mainfile(filepath=str(a.build/'blockout.blend'))
     skin = bpy.data.objects['skin']
@@ -625,9 +632,34 @@ def main():
         worst = max((d for d in out if d is not None), default=None)
         if worst is not None and worst > 0:
             shafts[b['name']] = round(float(worst), 4)
-    wmode = weights(body, rig, a.weights_from)
+    cache_key = hashlib.sha256(json.dumps({'build': hashlib.sha256((a.build/'blockout.blend').read_bytes()).hexdigest(),
+        'bones': [{k: v for k, v in b.items() if k != 'rollDegrees'} for b in bones],
+        'margin': a.clean_margin, 'smooth': a.smooth,
+        'proxy': hashlib.sha256(a.retopo.read_bytes()).hexdigest() if a.retopo else None,
+        'cleanupTool': hashlib.sha256(''.join(inspect.getsource(fn) for fn in
+            [weights, carry_weights, clean_weights, smooth_columns, seg_dist]).encode()).hexdigest(),
+        'cacheVersion': 1}, sort_keys=True).encode()).hexdigest()
+    cache = np.load(a.clean_weight_cache) if a.clean_weight_cache and a.clean_weight_cache.is_file() else None
+    use_cache = cache is not None and str(cache['key']) == cache_key and dense is not None and not a.weights_from
+    if cache is not None and not use_cache:
+        raise ValueError('Clean weight cache does not match this build, proxy, joints or cleanup')
+    if use_cache:
+        bpy.data.objects.remove(body)
+        body = dense; dense = None; body.name = 'body'
+        for obj in bpy.context.selected_objects:
+            obj.select_set(False)
+        body.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.parent_set(type='ARMATURE')
+        for name, column in zip(cache['names'], cache['weights'].T):
+            group = body.vertex_groups.new(name=str(name))
+            for value, indices in weight_batches(column, precision=None):
+                group.add(indices, value, 'REPLACE')
+        method += ' proxy; posed on the build skin'
+        wmode = 'exact cached dense cleanup before authored fields: '+cache_key
+    else:
+        wmode = weights(body, rig, a.weights_from)
     cleaned = None
-    if a.weights_from is None and a.clean_margin > 0:
+    if not use_cache and a.weights_from is None and a.clean_margin > 0:
         cleaned = clean_weights(body, bones, a.clean_margin)
         wmode += f', cleaned (margin {a.clean_margin*100:.1f} cm, {100*cleaned:.1f}% of vertices changed)'
     if dense is not None:
@@ -639,6 +671,25 @@ def main():
             # an open mouth), nearest-face carrying hands one lip the other lip's weights (audit-7: a torn upper lip)
             clean_weights(body, bones, a.clean_margin, smooth=a.smooth)
             wmode += f' and cleaned there again after {a.smooth} smoothing passes'
+    if a.clean_weight_cache and not use_cache:
+        if not a.dense or a.weights_from:
+            raise ValueError('Clean weight cache requires a fresh dense solve')
+        np.savez_compressed(a.clean_weight_cache, key=np.array(cache_key),
+                            names=np.array([b['name'] for b in bones]),
+                            weights=weight_matrix(body, [b['name'] for b in bones]).astype(np.float32))
+    if spec.get('jawWeightRegion'):
+        names = [b['name'] for b in bones]
+        before = weight_matrix(body, names)
+        W = authored_jaw_weights(mesh_arrays(body.data), before, names, spec['jawWeightRegion'], spec.get('jawWeightConfig'))
+        for i, name in enumerate(names):
+            changed = np.flatnonzero(W[:, i] != before[:, i])
+            if not len(changed):
+                continue
+            group = body.vertex_groups.get(name) or body.vertex_groups.new(name=name)
+            group.remove(changed.tolist())
+            for value, local_indices in weight_batches(W[changed, i], precision=10000):
+                group.add(changed[local_indices].tolist(), value, 'REPLACE')
+        wmode += ', current mouth construction jaw ownership without a corrective'
     if any(b.get('weightPart') for b in bones):
         if not a.dense:
             raise ValueError('Authored part weights require --dense and exact build labels')
@@ -666,13 +717,12 @@ def main():
         for i, name in enumerate(names):
             group = body.vertex_groups.get(name) or body.vertex_groups.new(name=name)
             group.remove(list(range(len(points))))
-            levels = np.round(W[:, i]*1000).astype(int)
-            for level in np.unique(levels[levels > 0]):
-                group.add(np.flatnonzero(levels == level).tolist(), float(level/1000), 'REPLACE')
+            for value, indices in weight_batches(W[:, i], precision=1000):
+                group.add(indices, value, 'REPLACE')
         for b in bones:
             rig.data.bones[b['name']].use_deform = True
         wmode += ', authored part chain weights from exact build labels'
-    if spec.get('rootWeightFields') or spec.get('surfaceWeightSmoothing'):
+    if spec.get('rootWeightFields') or spec.get('surfaceWeightSmoothing') or spec.get('rigidHeadRegion'):
         names = [b['name'] for b in bones]
         before = weight_matrix(body, names)
         points = mesh_arrays(body.data)
@@ -681,14 +731,15 @@ def main():
             edges = np.empty(len(body.data.edges)*2, np.int64)
             body.data.edges.foreach_get('vertices', edges)
             W = smooth_region_weights(points, W, names, edges.reshape(-1, 2), spec['surfaceWeightSmoothing'])
+        if spec.get('rigidHeadRegion'):
+            W = rigid_head_weights(points, W, names, spec['rigidHeadRegion'])
         for i, name in enumerate(names):
             if np.max(np.abs(W[:, i]-before[:, i])) < 1e-7:
                 continue
             group = body.vertex_groups.get(name) or body.vertex_groups.new(name=name)
             group.remove(list(range(len(W))))
-            levels = np.round(W[:, i]*10000).astype(int)
-            for level in np.unique(levels[levels > 0]):
-                group.add(np.flatnonzero(levels == level).tolist(), float(level/10000), 'REPLACE')
+            for value, indices in weight_batches(W[:, i]):
+                group.add(indices, value, 'REPLACE')
         wmode += ', continuous root weight fields'
     for modifier in body.modifiers:
         if modifier.type == 'ARMATURE':
@@ -698,7 +749,23 @@ def main():
         if bone:
             mw = o.matrix_world.copy()
             o.parent, o.parent_type, o.parent_bone = rig, 'BONE', bone
+            bpy.context.view_layer.update()
             o.matrix_world = mw
+    bpy.context.view_layer.update()
+    separate_rest = {o.name: {'local': mesh_arrays(o.data), 'matrix': np.asarray(o.matrix_world).copy()}
+                     for o in separate}
+    blink_records = install_blink(rig, separate) if any(o.get('lidRig') for o in separate) else {}
+    bpy.context.view_layer.update()
+    if blink_records:
+        # Reopen the binding before auditing. Blender 5.2 can retain a stale
+        # relation graph for newly authored modifier-input drivers in this hot
+        # construction session. Judge the same saved rig that downstream uses.
+        separate_names = [o.name for o in separate]
+        binding = a.out/'binding.blend'
+        bpy.ops.wm.save_as_mainfile(filepath=str(binding))
+        bpy.ops.wm.open_mainfile(filepath=str(binding))
+        body, rig = bpy.data.objects['body'], bpy.data.objects['rig']
+        separate = [bpy.data.objects[name] for name in separate_names]
     names = [b['name'] for b in bones]
     chains = [chain_of(b) for b in bones]
     W = weight_matrix(body, names)
@@ -756,6 +823,7 @@ def main():
     results = {}
     for pname, steps in {'rest': [], **spec['poses']}.items():
         pose(rig, bones, steps)
+        set_blink(rig, spec.get('blinkAmounts', {}).get(pname, 0.))
         v, ar = evaluated(body)
         ratio = ar/np.maximum(rest_a, 1e-12)
         crushed, stretched = ratio < CRUSH, ratio > STRETCH
@@ -774,6 +842,29 @@ def main():
             'intersectingFacesByChain': dict(sorted(hit.items(), key=lambda kv: -kv[1])),
             'p95AreaChange': float(np.percentile(np.abs(np.log2(np.maximum(ratio, 1e-6))), 95)),
         }
+        motion = np.asarray(head_motion(rig)) if 'head' in rig.pose.bones else np.eye(4)
+        inv_motion = np.linalg.inv(motion)
+        if spec.get('orbitalAuditBox'):
+            lower, upper = np.asarray(spec['orbitalAuditBox']).T
+            orbital = ((rest_v >= lower) & (rest_v <= upper)).all(1)
+            in_head = v[orbital]@inv_motion[:3, :3].T+inv_motion[:3, 3]
+            results[pname]['orbitalSkinAuditVertices'] = int(orbital.sum())
+            results[pname]['orbitalSkinHeadFrameErrorMeters'] = (float(np.max(np.linalg.norm(in_head-rest_v[orbital], axis=1)))
+                                                                if orbital.any() else None)
+        separate_checks = {}
+        for obj in separate:
+            if spec.get('separate', {}).get(obj.name) != 'head':
+                continue
+            record = separate_rest[obj.name]
+            expected_local = (lid_target(record['local'], record['matrix'], blink_records[obj.name]['definition'],
+                                         rig['blink']) if obj.name in blink_records else record['local'])
+            expected_rest = expected_local@record['matrix'][:3, :3].T+record['matrix'][:3, 3]
+            expected_world = expected_rest@motion[:3, :3].T+motion[:3, 3]
+            actual_local, _ = evaluated(obj)
+            actual_matrix = np.asarray(obj.matrix_world)
+            actual_world = actual_local@actual_matrix[:3, :3].T+actual_matrix[:3, 3]
+            separate_checks[obj.name] = {'maximumHeadAndBlinkErrorMeters': float(np.max(np.linalg.norm(actual_world-expected_world, axis=1)))}
+        results[pname]['separateHeadChecks'] = separate_checks
         if bad_faces:
             hit_points = v[np.unique(np.concatenate([polys[i] for i in bad_faces]))]
             results[pname]['intersectionBounds'] = [hit_points.min(0).tolist(), hit_points.max(0).tolist()]
@@ -800,6 +891,7 @@ def main():
         for view in cameras:
             render(co, view, a.out/'renders'/f'{pname}-bleed-{view}.png', 'VERTEX')
     pose(rig, bones, [])
+    set_blink(rig, 0.)
     for view in cameras:
         render(co, view, a.out/'renders'/f'rest-{view}.png', 'SINGLE')
         if a.audit:
@@ -826,6 +918,7 @@ def main():
          'shaftsOutsideSkin': shafts,
          'bleedVertices': int(bleed_mask.sum()), 'bleedShare': float(bleed_mask.mean()),
          'bleedByPair': dict(sorted(pairs.items(), key=lambda kv: -kv[1])), 'poses': results,
+         'blinkRig': blink_records,
          'thresholds': {'crush': CRUSH, 'stretch': STRETCH, 'bleed': BLEED}, 'minutes': (time.time()-t0)/60}
     (a.out/'metrics.json').write_text(json.dumps(m, indent=1), encoding='utf-8')
     for o in [o for o in bpy.data.objects if o.type == 'CAMERA']:

@@ -3,6 +3,65 @@ import numpy as np
 import heapq
 
 
+def weight_batches(column, precision=10000):
+    """Group positive equal weights once instead of scanning all vertices per level."""
+    levels = np.round(column*precision).astype(np.int32) if precision else np.asarray(column)
+    indices = np.flatnonzero(levels > 0)
+    if not len(indices):
+        return
+    order = indices[np.argsort(levels[indices], kind='stable')]
+    start = np.r_[0, np.flatnonzero(np.diff(levels[order]))+1]
+    end = np.r_[start[1:], len(order)]
+    for first, last in zip(start, end):
+        value = levels[order[first]]
+        yield float(value/precision if precision else value), order[first:last].tolist()
+
+
+def rigid_head_weights(points, weights, names, region):
+    """Anchor the orbital skin to the same head frame as separate eyes and lids."""
+    alpha = np.ones(len(points))
+    for axis, key in enumerate(('x', 'y', 'z')):
+        coordinate = abs(points[:, axis]) if key == 'x' else points[:, axis]
+        lo, hi = region[key]
+        t = np.clip((coordinate-lo)/(hi-lo), 0, 1)
+        alpha *= t*t*(3-2*t)
+    out = weights*(1-alpha[:, None])
+    out[:, names.index('head')] += weights.sum(1)*alpha
+    return out
+
+
+def jaw_ownership(points, config=None):
+    """Parameterize the existing mouth ownership for a rig-only refit."""
+    from recon.mouth_corrective import smoothstep
+    config = config or {}
+    x, y, z = np.asarray(points).T
+    lip = np.interp(y, [-.4, -.255, -.237, -.226, -.212, -.200, -.150, .2],
+                    [.360, .362, .370, .382, .374, .367, .3604, .355])
+    lip = np.minimum(lip, .370)
+    floor = np.interp(y, [-.4, -.235, -.200, -.160, .2], [.295, .312, .3278, .3428, .35])
+    return (smoothstep((lip-z+.007)/config.get('jawRamp', .014))*smoothstep((z-floor+.005)/.010)
+            *smoothstep((config.get('jawHalfWidth', .070)-abs(x))/config.get('jawSideFade', .035))
+            *smoothstep((-.170-y)/.045))
+
+
+def authored_jaw_weights(points, weights, names, box, config=None):
+    """Use the current mouth construction's ownership without installing a corrective."""
+    lower, upper = np.asarray(box, float).T
+    active = ((points >= lower) & (points <= upper)).all(1)
+    values = jaw_ownership(points[active], config)
+    out = weights.copy()
+    distance = np.minimum(points[active]-lower, upper-points[active])
+    t = np.clip(distance/np.array([.015, .025, .02]), 0, 1)
+    alpha = np.prod(t*t*(3-2*t), axis=1)
+    family = [names.index(name) for name in ['head', 'skull', 'occiput', 'jaw', 'tongue1', 'tongue2'] if name in names]
+    mass = weights[active][:, family].sum(1)
+    for col in family:
+        out[active, col] *= 1-alpha
+    out[active, names.index('head')] += alpha*mass*(1-values)
+    out[active, names.index('jaw')] += alpha*mass*values
+    return out
+
+
 def root_blend_weights(points, weights, names, fields, transferred=False):
     """Replace a root's heat-weight boundary with a broad continuous skin blend.
 

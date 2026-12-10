@@ -28,8 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
-# Sculpt-315: section checks retain the hip, knee, jaw, toe and ear joints inside
-# the revised skin. The planted hock is held.
+# Body joints retain the sculpt-315 placements. The head, jaw, tongue and ear
+# sections below are refitted to sculpt-654. The planted hock is held.
 # The ball and toe follow a broad central toe, clear of the new intertoe slots.
 # hind leg on sculpt-31's slices (audit-9 critic: the shin ran 5.6 cm in front of the shank through the air notch
 # under the haunch): the knee at the front of the haunch; the hock at the bottom of the shank column (centered
@@ -49,7 +49,9 @@ FORE = {'shoulder': [0.045, -0.11, 0.26], 'elbow': [0.05, -0.08, 0.185], 'wrist'
 # the root in the ear's root where it joins the crown (audit-9 critic: ear1 sat in the air notch under the arch),
 # then the outer shoulder of the arch, along the root tube's center line (audit-12: 1.2 cm low, it pivoted the ear on
 # the tube's lower front edge)
-EAR = [[0.065, -0.085, 0.522], [0.118, -0.08, 0.522], [0.164, -0.059, 0.42], [0.213, -0.009, 0.28], [0.219, 0.038, 0.11]]
+# Sculpt-654: deepest local blade sections, rather than the centroid of the cup.
+EAR = [[0.073, -0.100, 0.526], [0.109, -0.061, 0.515], [0.1655, -0.091, 0.4205],
+       [0.210, -0.038, 0.280], [0.217, 0.040, 0.1105]]
 
 
 def bone(name, head, tail, parent=None, chain='core', mirror=False, connect=True):
@@ -66,11 +68,13 @@ def bones():
         bone('spine', [0, 0.075, 0.25996], [0, -0.05, 0.272], 'pelvis'),
         bone('chest', [0, -0.05, 0.272], [0, -0.085, 0.295], 'spine'),
         bone('neck', [0, -0.085, 0.295], [0, -0.12, 0.37], 'chest'),
-        bone('head', [0, -0.12, 0.37], [0, -0.255, 0.405], 'neck'),
+        # A standard quarter-turn roll stabilizes the almost touching oral-roof
+        # quads under the same world-axis poses, without moving either joint.
+        dict(bone('head', [0, -0.12, 0.37], [0, -0.245, 0.400], 'neck'), rollDegrees=90),
         bone('skull', [0, -0.13, 0.40], [0, -0.13, 0.52], 'head', connect=False),
         # the back of the cranium (to y -0.05) is 5 to 8 cm behind the skull bone; without a core bone there the ear
         # chains owned it and creased it when the ears moved (audit-9)
-        bone('occiput', [0, -0.12, 0.44], [0, -0.07, 0.455], 'head', connect=False),
+        bone('occiput', [0, -0.12, 0.44], [0, -0.085, 0.4505], 'head', connect=False),
         # the jaw carries only what lies below the lip line: the gap's midline at the front, the mouth corner (kept
         # under the opening's roof, 0.375 to 0.381 there), then back along the cheek to below the hinge (sculpt-18
         # mouth; heat weights put jaw weight in the upper lip); the fade is 7 mm either side, so the mouth's back wall
@@ -79,16 +83,16 @@ def bones():
         # The hinge sits higher and further back, behind and above the mouth corners (audit-9 critic); the tip in the
         # chin, under the deeper mouth of sculpt-37
         # (lines and tip moved by sculpt.py's lower-face map with the sculpt, sculpt-48)
-        dict(bone('jaw', [0, -0.172, 0.385], [0, -0.235, 0.338], 'head', chain='jaw', connect=False),
+        dict(bone('jaw', [0, -0.172, 0.385], [0, -0.2365, 0.3455], 'head', chain='jaw', connect=False),
              # The separator keeps the lower lip and tongue on the jaw and the upper lip on the head.
-             weightBelow=[[-0.40, 0.360], [-0.255, 0.362], [-0.237, 0.370], [-0.226, 0.382], [-0.212, 0.374],
+             weightBelow=[[-0.40, 0.360], [-0.255, 0.362], [-0.237, 0.370], [-0.226, 0.370], [-0.212, 0.370],
                           [-0.200, 0.367], [-0.150, 0.3604], [0.20, 0.355]],
              weightAbove=[[-0.40, 0.295], [-0.235, 0.312], [-0.200, 0.3278], [-0.160, 0.3428], [0.20, 0.35]],
              weightRamp=0.007, weightFloor=0.005),
         # Sculpt-292 tongue labels keep these weights off the upper lip and nose.
-        dict(bone('tongue1', [0, -0.213, 0.364], [0, -0.229, 0.356],
+        dict(bone('tongue1', [0, -0.224, 0.350], [0, -0.237, 0.351],
                   'jaw', chain='jaw', connect=False), weightPart='tongue'),
-        dict(bone('tongue2', [0, -0.229, 0.356], [0, -0.243, 0.351],
+        dict(bone('tongue2', [0, -0.237, 0.351], [0, -0.248, 0.351],
                   'tongue1', chain='jaw'), weightPart='tongue'),
         bone('thigh', H['hip'], H['knee'], 'pelvis', 'hind', True, connect=False),
         bone('shin', H['knee'], H['hock'], 'thigh', 'hind', True),
@@ -203,18 +207,18 @@ def poses_and_limits():
     bs = mirrored(bones())
     rest = fk(bs, [])
     def plant_hind(s):
-        # Flex the short tarsus 15 degrees about the fixed metatarsal root. The
+        # Flex the short tarsus 18 degrees about the fixed metatarsal root. The
         # hock lowers while the metatarsals and toes keep their rest frame.
         pivot = rest[f'foot_{s}'][0]
-        hock = pivot+rot([1, 0, 0], -15)@(rest[f'ankle_{s}'][0]-pivot)
+        hock = pivot+rot([1, 0, 0], -18)@(rest[f'ankle_{s}'][0]-pivot)
         return [(f'ankle_{s}', 'head', hock), (f'foot_{s}', 'head', pivot),
                 (f'foot_{s}', 'tail', rest[f'foot_{s}'][1])]
     plant_fore = lambda s: [(f'hand_{s}', 'head', rest[f'hand_{s}'][0]), (f'paw_{s}', 'tail', rest[f'paw_{s}'][1])]  # noqa: E731
     report = {}
-    # crouch: the body down 3.5 cm and back 2 cm, level, with all four feet planted, so the
+    # crouch: the body down 3.5 cm and back 2.5 cm, level, with all four feet planted, so the
     # elbows flex as the chest lowers (audit-9 critic: tipping the hips 10 degrees nose-up made a sit-back on locked
     # forelegs; tipping it nose-down took the shoulder past its limit)
-    base = [['pelvis', 'move', [0, 0.020, -0.035]], ['neck', 'x', -3], ['tail1', 'x', -25], ['tail2', 'x', -15]]
+    base = [['pelvis', 'move', [0, 0.025, -0.035]], ['neck', 'x', -3], ['tail1', 'x', -25], ['tail2', 'x', -15]]
     crouch = list(base)
     for s in ('L', 'R'):
         # The foot counter-rotates at the tarsus so the lowered hock cannot rock the sole.
@@ -305,6 +309,10 @@ def poses_and_limits():
 def root_weight_fields():
     """Keep local tail, elbow and ventral trunk ownership continuous."""
     fields = []
+    # Head-family bones have the same pose. Consolidate their root skin so
+    # surface diffusion can soften the new ear attachment against one parent.
+    fields.append({'chain': ['skull', 'occiput'], 'parent': 'head',
+                   'blend': [{'axis': 2, 'range': [.44, .48]}]})
     # Keep the nub's underside on the rump until its broad attachment begins to turn.
     fields.append({'chain': ['tail1', 'tail2'], 'parent': 'pelvis', 'root': 'tail1', 'preserveChain': True,
                    'blend': [{'axis': 0, 'absolute': True, 'range': [.06, .035]},
@@ -313,9 +321,15 @@ def root_weight_fields():
     for s in ('L', 'R'):
         fields.append({'chain': [f'{b}_{s}' for b in ('forearm', 'hand', 'paw')],
                        'parent': f'upperarm_{s}', 'root': f'forearm_{s}',
-                       'blend': [{'axis': 2, 'range': [.11, .14]}, {'axis': 2, 'range': [.25, .22]},
+                       'blend': [{'axis': 2, 'range': [.09, .12]}, {'axis': 2, 'range': [.28, .25]},
                                  {'axis': 1, 'range': [-.03, -.065]}],
-                       'field': [{'axis': 2, 'range': [.225, .12]}]})
+                       'field': [{'axis': 2, 'range': [.25, .10]}]})
+        # Dense pair localization places the remaining extreme forelimb contacts
+        # at the wrist, below the elbow field. Keep the planted sole outside it.
+        fields.append({'chain': [f'hand_{s}', f'paw_{s}'], 'parent': f'forearm_{s}', 'root': f'hand_{s}',
+                       'blend': [{'axis': 2, 'range': [.025, .045]}, {'axis': 2, 'range': [.14, .115]},
+                                 {'axis': 1, 'range': [-.02, -.05]}],
+                       'field': [{'axis': 2, 'range': [.12, .025]}]})
     # The ventral midline must follow the trunk, without stray forelimb influences.
     fields.append({'chain': [b['name'] for b in mirrored(bones()) if b['name'] != 'pelvis'],
                    'parent': 'pelvis',
@@ -327,19 +341,44 @@ def root_weight_fields():
 
 def skeleton():
     poses, limits, report = poses_and_limits()
-    return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-315 refit over skin sections, carrying the rump warp; rabbit '
+    poses['look-blink'] = list(poses['look'])
+    for side, sign in [('left', 1), ('right', -1)]:
+        poses['head-turn-'+side] = [['neck', 'z', 45*sign], ['head', 'pz', 30*sign],
+                                   ['head', 'px', -18],
+                                   ['ear1_'+('L' if sign == 1 else 'R'), 'py', -25*sign],
+                                   ['ear2_'+('L' if sign == 1 else 'R'), 'py', -30*sign],
+                                   ['ear1_'+('R' if sign == 1 else 'L'), 'py', 10*sign]]
+    return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-654 refit over skin sections, carrying the rump warp; rabbit '
             'skeleton reference, revised after the audit-2 critic', 'bones': bones(),
             'separate': {name: 'head' for name in ['eye-left', 'eye-right',
                 'lid-upper-left', 'lid-upper-right', 'lid-lower-left', 'lid-lower-right']},
             'poses': poses, 'limits': limits,
+            'blinkAmounts': {'look-blink': 1.0},
+            'rigidHeadRegion': {'z': [.378, .395], 'y': [-.105, -.145], 'x': [.125, .095]},
+            'jawWeightRegion': [[-.08, .08], [-.4, -.165], [.29, .415]],
+            'jawWeightConfig': {'jawHalfWidth': .045, 'jawSideFade': .025, 'jawRamp': .028},
+            'orbitalAuditBox': [[-.09, .09], [-.30, -.15], [.399, .48]],
             'facialPoses': facial_poses(),
             'skinning': 'dual-quaternion', 'solve': report, 'stanceOffsets': {'stride': {'fore_R': [0, 0.01, 0]}},
             'rootWeightFields': root_weight_fields(),
             'surfaceWeightSmoothing': [{'chain': ['thigh_L', 'thigh_R'], 'parent': 'pelvis',
-                'box': [[-.15, .15], [.035, .27], [.155, .31]], 'fade': .025, 'iterations': 900,
+                'box': [[-.15, .15], [.035, .27], [.155, .31]], 'fade': .025, 'iterations': 4000,
                 'sideFade': {'width': .03, 'signs': {'thigh_L': 1, 'thigh_R': -1}}},
                 {'chain': ['tail1', 'tail2'], 'parent': 'pelvis',
-                 'box': [[-.045, .045], [.175, .265], [.205, .295]], 'fade': .012, 'iterations': 200}],
+                 'box': [[-.045, .045], [.175, .265], [.205, .295]], 'fade': .012, 'iterations': 450},
+                *[{'chain': [f'{b}_{s}' for b in ('forearm', 'hand', 'paw')], 'parent': f'upperarm_{s}',
+                   'box': [[-.11, .11], [-.16, -.03], [.12, .255]], 'fade': .025, 'iterations': 500,
+                   'sideFade': {'width': .03, 'signs': {f'{b}_{s}': (1 if s == 'L' else -1)
+                                                        for b in ('forearm', 'hand', 'paw')}}}
+                  for s in ('L', 'R')],
+                *[{'chain': [f'hand_{s}', f'paw_{s}'], 'parent': f'forearm_{s}',
+                   'box': [[.01, .10] if s == 'L' else [-.10, -.01], [-.155, -.04], [.025, .14]],
+                   'fade': .02, 'iterations': 700}
+                  for s in ('L', 'R')],
+                *[{'chain': [f'ear{i}_{s}' for i in range(1, 5)], 'parent': 'head',
+                   'box': [[.025, .165] if s == 'L' else [-.165, -.025], [-.165, -.005], [.47, .575]],
+                   'fade': .025, 'iterations': 1200}
+                  for s in ('L', 'R')]],
             'stanceContacts': {'stride': ['hind_L', 'fore_R'], 'crouch': ['hind_L', 'hind_R', 'fore_L', 'fore_R']},
             'weightAuditRegions': {'nose': {'part': 'nose'}, 'tongue': {'part': 'tongue'},
                 'frontUpperLip': {'part': 'mouth', 'box': [[None, None], [None, -0.235], [0.378, 0.403]]}},
