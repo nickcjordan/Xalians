@@ -39,11 +39,14 @@ class HypnopetRecipeTests(unittest.TestCase):
                    for e in sculpt._INPUTS.values() if 'file' in e}
         stable = Path('C:/dev/art-data/studio/blockout/hypnopet/recipe-639').resolve()
         targets = stable.parent/'targets'
+        stable_roots = {p.parent for p in entries
+                        if p.parent.parent == stable.parent
+                        and re.fullmatch(r'recipe-\d+', p.parent.name)}
         runtime = [Path(p).resolve() for p in (sys.base_prefix, site.getusersitepackages(), *site.getsitepackages())]
 
         def allowed(path):
             self.assertNotIn('/codex-runs/', path.as_posix().lower())
-            self.assertTrue(path.is_relative_to(ROOT) or path.is_relative_to(stable)
+            self.assertTrue(path.is_relative_to(ROOT) or any(path.is_relative_to(r) for r in stable_roots)
                             or path.is_relative_to(targets), str(path))
             return path
 
@@ -69,7 +72,11 @@ class HypnopetRecipeTests(unittest.TestCase):
                 patch('io.open', guarded(original_io_open)):
             result = sculpt.build(self.base, self.repairs)
         self.assertTrue(reads)
-        self.assertEqual(self.repairs[-1], 'eyeseat')
+        self.assertEqual(self.repairs[-1], 'earback')
+        self.assertEqual(result['posteriorSkinPatch']['sourceVerticesSha256'],
+                         '9135702634c77f31be12ee6f6f702f34c0fb416915ab4e9037723bd8787814e8')
+        self.assertEqual(result['posteriorSkinPatch']['sourceFacesSha256'],
+                         'f8df81e5a38d702a92e21a9f7eacdc9b052258b2eb1c0b751b7f48ea36f75a26')
         self.assertIn('skinPatch', result['orbitalVariant'])
         self.assertEqual(result['orbitalVariant']['sourceVerticesSha256'],
                          '2cf2b6d38fbdf808866f7f178489cfed49e3897d99c4f33097c0853b00823a53')

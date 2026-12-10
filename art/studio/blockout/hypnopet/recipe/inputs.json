@@ -271,5 +271,13 @@
   "art/studio/blockout/hypnopet/warps/fit1-selected.json": {
     "file": "art/studio/blockout/hypnopet/warps/fit1-selected.json",
     "sha256": "994fc70ac84a7d36c26f1217a3e811d8d70b048c1172fd6845dd88c3248fb07d"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-654/posterior-root.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-654/posterior-root.npz",
+    "sha256": "6ccfa1bc8d024fbcd1c116042c892e3e62032855ade1ceea519096fb1a3516a2"
+  },
+  "art/studio/blockout/hypnopet/recipe/earback-selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/earback-selected.json",
+    "sha256": "c1f1a977a7c4c4100a72ef5cec3daa7ec20fd2456d8978c012855156e10b74b9"
   }
 }

@@ -1261,6 +1261,17 @@ def earroots(spec):
 REPAIRS['earroots'] = earroots
 
 
+def earback(spec):
+    """Round only the posterior roots after applying the approved orbital skin."""
+    import os
+    config = Path(os.environ.get('HYPNOPET_POSTERIOR_CONFIG', RECIPE/'earback-selected.json'))
+    spec['posteriorSkinPatch'] = json.loads(config.read_text())
+    return spec
+
+
+REPAIRS['earback'] = earback
+
+
 def closedmouth(spec):
     """Mouth1: independently judge the closed target before transferring it."""
     import sys

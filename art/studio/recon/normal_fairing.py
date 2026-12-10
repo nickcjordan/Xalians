@@ -75,8 +75,8 @@ class NormalVariationObjective:
 
 def bounded_normal_fairing(points_mm, faces, normals, support, cells, baseline,
                           maximum_mm=.5, allowance_deg=.45, iterations=150, callback=None,
-                          smoothing_steps=32):
-    """Optimize a small normal displacement with exact zero support outside."""
+                          smoothing_steps=32, fine=8, coarse=128, additional_scales=()):
+    """Optimize bounded normal relief, optionally against several scales together."""
     from scipy.optimize import minimize
     p = np.asarray(points_mm, float)
     n = np.array(normals, float, copy=True)
@@ -86,7 +86,13 @@ def bounded_normal_fairing(points_mm, faces, normals, support, cells, baseline,
     if not len(ids):
         return p.copy(), dict(iterations=0, success=True, message='Exact held domain',
                               objective=0., maximumCorrectionMm=0.)
-    objective = NormalVariationObjective(faces, len(p), cells, baseline, allowance_deg)
+    objective = NormalVariationObjective(faces, len(p), cells, baseline, allowance_deg,
+                                         fine=fine, coarse=coarse)
+    objectives = [objective]+[
+        NormalVariationObjective(faces, len(p), cells, scale['baseline'],
+                                 scale.get('allowance_deg', allowance_deg),
+                                 fine=scale['fine'], coarse=scale['coarse'])
+        for scale in additional_scales]
     def field(value):
         full = np.zeros(len(p))
         full[ids] = value
@@ -97,6 +103,10 @@ def bounded_normal_fairing(points_mm, faces, normals, support, cells, baseline,
         amount = field(value)
         q = p+n*amount[:, None]
         loss, gradient = objective.value_gradient(q)
+        for other in objectives[1:]:
+            other_loss, derivative = other.value_gradient(q)
+            loss += other_loss
+            gradient += derivative
         # This tiny motion cost selects a small correction among smooth fits.
         loss += 1e-8*np.mean(value**2)
         gradient = np.sum(gradient*n, axis=1)*support
