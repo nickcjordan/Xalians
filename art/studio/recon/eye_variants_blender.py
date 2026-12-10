@@ -122,6 +122,11 @@ def apply_combo(spec, config, out):
         obj = bpy.data.objects[lid['object']]
         obj['lidRig'] = json.dumps(lid)
         obj['pivot'] = lid['pivot']
+    if config.get('skinPatch'):
+        from recon.subtractive_fairing import apply_bound_patch
+        # Solve the approved rest pose against the approved 620 surface first.
+        # Then replace only skin, retaining identical eyes, lids and blink.
+        install(skin, apply_bound_patch(dict(subtractiveFacePatch=config['skinPatch']), original))
     changed = np.linalg.norm(coords(skin)-original, axis=1)
     report = dict(order=['B2', 'A2', 'C1'], scale=scale, setbackMm=2,
                   bridgeTrial=config.get('bridgeFair', False),
