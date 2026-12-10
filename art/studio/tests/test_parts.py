@@ -585,6 +585,18 @@ class SeparateTests(unittest.TestCase):
         unnamed = separate_objects([Instance({k: v for k, v in self.EYE.items() if k not in ('name', 'mirrorName')})])
         self.assertEqual([o['name'] for o in unnamed], ['eye-0', 'eye-0-mirror'])
 
+    def test_mesh_refinement_preserves_geometry_and_mirror_sampling(self):
+        from parts import separate_voxel
+        original = separate_objects([Instance(self.EYE)])[0]
+        refined = separate_objects([Instance({**self.EYE, 'meshVoxel': .0005})])
+        probes = np.array([[.1, -.2, 0.], [.14, -.2, 0.]])
+        for obj in refined:
+            self.assertEqual(separate_voxel(obj, .001), .0005)
+            np.testing.assert_array_equal(obj['instance'].sdf(probes), original['instance'].sdf(probes))
+        self.assertEqual(separate_voxel(original, .001), .001)
+        coarse = separate_objects([Instance({**self.EYE, 'meshVoxel': .002})])[0]
+        self.assertEqual(separate_voxel(coarse, .001), .001)
+
 
 class SpiralTests(unittest.TestCase):
     P = {'base': [0, 0, 0], 'tip': [0, 0, 0.1], 'profile': [[0, 0.02], [1, 0.003]], 'turns': 3, 'depth': 0.15}

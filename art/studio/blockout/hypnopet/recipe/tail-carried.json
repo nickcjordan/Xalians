@@ -1,0 +1,54 @@
+[
+  {
+    "index": 7,
+    "part": {
+      "part": "tail",
+      "kind": "grid",
+      "blend": 0.008,
+      "params": {
+        "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-7.npz",
+        "sha256": "2554b69d3f3727ddb31fe8d7644686bafc311a16667ddf262c03d20a24da9671",
+        "clip": {
+          "center": [
+            0.0,
+            0.225,
+            0.267
+          ],
+          "radii": [
+            0.168,
+            0.18000000000000005,
+            0.16799999999999998
+          ],
+          "blend": 0
+        }
+      },
+      "op": "add-after"
+    }
+  },
+  {
+    "index": 41,
+    "part": {
+      "part": "tail",
+      "kind": "grid",
+      "op": "carve",
+      "blend": 0.005,
+      "params": {
+        "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-41.npz",
+        "sha256": "96e30d0b644670787c134512605b7701c906ce06e5c5847ccfa5697bacb2a6f1",
+        "clip": {
+          "center": [
+            0.0,
+            0.249,
+            0.264
+          ],
+          "radii": [
+            0.21,
+            0.24,
+            0.23399999999999999
+          ],
+          "blend": 0
+        }
+      }
+    }
+  }
+]

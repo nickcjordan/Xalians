@@ -13,6 +13,62 @@ import json
 from pathlib import Path
 
 
+RECIPE = Path(__file__).with_name('recipe')
+_INPUTS = json.loads((RECIPE/'inputs.json').read_text())
+
+
+def _grid_hash(path):
+    """Defer superseded field reads; final fields are verified in bind_inputs."""
+    import hashlib
+    entry = _INPUTS.get(str(path).replace('\\', '/').lower())
+    return entry['sha256'] if entry else hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def verify_input(entry):
+    """Fail with the path and expected binding before using a recipe input."""
+    import hashlib
+    path = Path(entry['file'])
+    expected = entry['sha256']
+    try:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    except FileNotFoundError as error:
+        raise FileNotFoundError(f'Recipe dependency missing: {path}; expected SHA-256 {expected}') from error
+    if digest != expected:
+        raise ValueError(f'Recipe dependency changed: {path}; expected SHA-256 {expected}; actual {digest}')
+    return path
+
+
+def verify_inputs():
+    """Check active geometric and review inputs, including direct config reads."""
+    checked = set()
+    for entry in _INPUTS.values():
+        if 'file' in entry and entry['file'] not in checked:
+            verify_input(entry)
+            checked.add(entry['file'])
+
+
+def bind_inputs(value):
+    """Bind historical names to hash-pinned repository or stable art-data inputs."""
+    if isinstance(value, list):
+        return [bind_inputs(item) for item in value]
+    if not isinstance(value, dict):
+        return value
+    result = {key: bind_inputs(item) for key, item in value.items()}
+    for key, item in value.items():
+        if not isinstance(item, str):
+            continue
+        entry = _INPUTS.get(item.replace('\\', '/').lower())
+        if not entry or 'file' not in entry:
+            continue
+        path = verify_input(entry)
+        digest = entry['sha256']
+        result[key] = path.as_posix()
+        hash_key = 'sourceSha256' if key == 'sourceSpec' else key+'Sha256'
+        if hash_key in result:
+            result[hash_key] = digest
+    return result
+
+
 def horn(spec):
     """Horn: the sheet's spiral unicorn horn (flesh-front, closeup-horn, pick-horn) in place of v5's smooth cone.
 
@@ -83,7 +139,7 @@ def crown(spec):
     for p in spec['parts']:
         if p['part'] == 'body' and p['kind'] == 'grid':
             p['params']['file'] = CROWN_GRID
-            p['params']['sha256'] = hashlib.sha256(open(CROWN_GRID, 'rb').read()).hexdigest()
+            p['params']['sha256'] = _grid_hash(CROWN_GRID)
             p['params']['cuts'] = []
     return spec
 
@@ -101,7 +157,7 @@ def skin(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = SKIN_GRID
-    body['params']['sha256'] = hashlib.sha256(open(SKIN_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(SKIN_GRID)
     body['params']['cuts'] = []
     spec['parts'] = [p for p in spec['parts'] if not (p['part'] == 'head' and p['kind'] == 'grid')]
     return spec
@@ -116,7 +172,7 @@ def face(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = FACE_GRID
-    body['params']['sha256'] = hashlib.sha256(open(FACE_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(FACE_GRID)
     return spec
 
 
@@ -498,7 +554,7 @@ def headrebuild(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = HEAD_GRID
-    body['params']['sha256'] = hashlib.sha256(open(HEAD_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(HEAD_GRID)
     P = spec['parts']
     # cranium: the dome, 8.6 cm each side at z 0.46 (the sheet's head between the ear roots)
     P.append({'part': 'head', 'kind': 'mass', 'blend': 0.028, 'params': {
@@ -628,7 +684,7 @@ def proportions(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = PROPORTION_GRID
-    body['params']['sha256'] = hashlib.sha256(open(PROPORTION_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(PROPORTION_GRID)
     body['params']['clip'] = {'center': [0, 0.02, 0.33], 'radii': [0.33, 0.40, 0.42], 'blend': 0.0}
     return spec
 
@@ -643,7 +699,7 @@ def details(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = DETAIL_GRID
-    body['params']['sha256'] = hashlib.sha256(open(DETAIL_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(DETAIL_GRID)
     return spec
 
 
@@ -668,7 +724,7 @@ def smooth(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = SMOOTH_GRID
-    body['params']['sha256'] = hashlib.sha256(open(SMOOTH_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(SMOOTH_GRID)
     return spec
 
 
@@ -707,7 +763,7 @@ def lowerface(spec):
     import hashlib
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = FACE_GRID
-    body['params']['sha256'] = hashlib.sha256(open(FACE_GRID, 'rb').read()).hexdigest()
+    body['params']['sha256'] = _grid_hash(FACE_GRID)
     for part in spec['parts']:
         if part['part'] not in ('mouth', 'tongue', 'chin'):
             continue
@@ -761,7 +817,7 @@ def sheetdepth(spec):
     for tag, op in [('add', 'add-after'), ('cut', 'carve-after')]:
         path = DEPTH_GRID+'-'+tag+'.npz'
         spec['parts'].append({'part': 'mouth', 'kind': 'grid', 'op': op, 'blend': 0.0,
-            'params': {'file': path, 'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest(),
+            'params': {'file': path, 'sha256': _grid_hash(path),
                 'clip': {'center': [0, -0.2475, 0.3645], 'radii': [0.15, 0.18, 0.15], 'blend': 0.0}}})
     return spec
 
@@ -855,7 +911,7 @@ def bodychest(spec):
     path = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/chest-287.npz')
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = path.as_posix()
-    body['params']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    body['params']['sha256'] = _grid_hash(path)
     spec['parts'].append({'part': 'chest', 'kind': 'mass', 'op': 'carve', 'blend': .007,
                           'params': {'center': [0, .015, .112],
                                      'radii': [.025, .26, .065], 'exponent': 2.0}})
@@ -871,9 +927,9 @@ def bodyrump(spec):
     path = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/rump-288.npz')
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params']['file'] = path.as_posix()
-    body['params']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+    body['params']['sha256'] = _grid_hash(path)
     # The tail addition and its cavity follow the same map as the skin around them.
-    carried = json.loads(path.with_name('tail-carried.json').read_text())
+    carried = json.loads((RECIPE/'tail-carried.json').read_text())
     for item in carried:
         if spec['parts'][item['index']]['part'] != 'tail':
             raise ValueError('Carried tail index no longer identifies the tail')
@@ -932,7 +988,7 @@ def softfeet(spec):
     import hashlib
     path = Path(__file__).with_name('warps')/'fix1-feet.npz'
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
-    body['params'].update(file=path.as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    body['params'].update(file=path.as_posix(), sha256=_grid_hash(path))
     return spec
 
 
@@ -943,7 +999,7 @@ def _fix1_body_grid(spec, name):
     import hashlib
     path = Path(__file__).with_name('warps')/('fix1-'+name+'.npz')
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
-    body['params'].update(file=path.as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    body['params'].update(file=path.as_posix(), sha256=_grid_hash(path))
     return spec
 
 
@@ -1030,7 +1086,7 @@ def picks(spec):
     import hashlib
     path = Path('C:/dev/art-data/studio/blockout/hypnopet/grids/picks-torso.npz')
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
-    body['params'].update(file=path.as_posix(), sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    body['params'].update(file=path.as_posix(), sha256=_grid_hash(path))
     return spec
 
 
@@ -1043,9 +1099,9 @@ def eyesockets(spec):
     Replace only the bounded orbital field after the original cuts. A thin
     concentric wrap and contour-matched roll meet the fixed balls; local fairing
     rounds the bridge and brow. The original eye and protected face parts remain.
-    The selected patch and its hash are recorded in the external eyes1 run.
+    The selected patch and its hash are pinned in the repository recipe.
     """
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyes1/selected.json')
+    config = Path(str(RECIPE/'eyes1-selected.json'))
     spec['parts'].extend(copy.deepcopy(json.loads(config.read_text())))
     return spec
 
@@ -1055,7 +1111,7 @@ REPAIRS['eyesockets'] = eyesockets
 
 def eyelids(spec):
     """Lids1: separate rounded spherical lids with reusable rigid blink metadata."""
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/lids1/selected.json')
+    config = Path(str(RECIPE/'lids1-selected.json'))
     selected = json.loads(config.read_text())
     def permitted(part):
         if part.get('part') != 'lids':
@@ -1078,6 +1134,100 @@ def eyelids(spec):
 REPAIRS['eyelids'] = eyelids
 
 
+def eyeseat(spec):
+    """Apply selected build 639: seated 620 eyes and lids with the smoothed skin ring."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.eye_seat import translate_eyes, tuck_lids, taper_lid_poles
+    config = Path(str(RECIPE/'eyefwd7-selected.json'))
+    selected = json.loads(config.read_text())
+    if selected.get('dropLegacyEyeField'):
+        spec['parts'] = [p for p in spec['parts'] if not (p.get('part') == 'lids' and p.get('op') == 'replace-after')]
+    # New cuts are baked into the bounded regenerated field. Native source cuts
+    # stay fixed so the repair cannot alter protected skin outside its coverage.
+    if selected.get('separateParts'):
+        spec['parts'] = [p for p in spec['parts'] if not (p.get('separate') and p['part'] in ('eyes', 'lids'))]
+        spec['parts'].extend(copy.deepcopy(selected['separateParts']))
+        spec['eyelids'] = copy.deepcopy(selected['geometry'])
+    else:
+        spec = translate_eyes(spec, selected['offset'], move_cuts=False)
+        spec = tuck_lids(spec, selected.get('lidTuckDegrees', 0.))
+        if selected.get('taperLidPoles'): spec = taper_lid_poles(spec)
+    if not spec.get('faceConstruction'):
+        spec['parts'].append(copy.deepcopy(selected['replacement']))
+    import os
+    variant = os.environ.get('HYPNOPET_EYE_VARIANT_CONFIG', RECIPE/'eyes-639.json')
+    if variant:
+        spec['orbitalVariant'] = json.loads(Path(variant).read_text())
+    return spec
+
+
+REPAIRS['eyeseat'] = eyeseat
+
+
+def subtractiveface(spec):
+    """Bind a previewed local retraction to the unchanged native 603 source."""
+    import os
+    import hashlib
+    config = Path(os.environ['HYPNOPET_SUBTRACTIVE_CONFIG'])
+    selected = json.loads(config.read_text())
+    if selected.get('replacement'):
+        source_hash = hashlib.sha256(json.dumps(spec['parts'], sort_keys=True).encode()).hexdigest()
+        if source_hash != selected['sourcePartsSha256']:
+            raise ValueError('Subtractive field requires unchanged native 603 source parts')
+        spec['parts'].append(copy.deepcopy(selected['replacement']))
+    else:
+        spec['subtractiveFacePatch'] = copy.deepcopy(selected)
+    return spec
+
+
+REPAIRS['subtractiveface'] = subtractiveface
+
+
+def faceblend(spec):
+    """Soften authored lower-face source unions before regenerating eye surfacing."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.face_blend import soften_face_sources, apply_source_edits
+    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd7/source-config.json')
+    selected = json.loads(config.read_text())
+    result = soften_face_sources(spec, selected.get('blendFactor', 2.5), selected.get('reshape', False),
+                                 selected.get('padBlendFactor'), selected.get('supportBlendFactor'), selected.get('cheekBlendFactor'))
+    result = apply_source_edits(result, selected.get('sourceEdits', []))
+    if selected.get('fieldBounds'):
+        result['fieldBounds'] = copy.deepcopy(selected['fieldBounds'])
+    if selected.get('dropLegacyEyeField'):
+        result['parts'] = [p for p in result['parts'] if not (p.get('part') == 'lids' and p.get('op') == 'replace-after')]
+    if selected.get('mouthGrids'):
+        result['parts'] = [p for p in result['parts'] if not (p.get('part') == 'mouth' and p.get('kind') == 'grid'
+                            and p.get('op') in ('add-after', 'carve-after'))]
+        for tag, op in [('add', 'add-after'), ('cut', 'carve-after')]:
+            result['parts'].append({'part': 'mouth', 'kind': 'grid', 'op': op, 'blend': 0.,
+                                    'params': copy.deepcopy(selected['mouthGrids'][tag])})
+    if selected.get('oralReview'):
+        result['oralReview'] = copy.deepcopy(selected['oralReview'])
+    return result
+
+
+REPAIRS['faceblend'] = faceblend
+
+
+def faceconstruction(spec):
+    """Rebuild the support, aperture, orbital skin and fairings together."""
+    import os
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from recon.face_construction import regenerate
+    folder = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd8')
+    config_path = Path(os.environ.get('HYPNOPET_FACE_CONFIG', folder/'construction-config.json'))
+    folder = config_path.parent
+    selected = json.loads(config_path.read_text())
+    return regenerate(spec, selected, folder/selected['label'])
+
+
+REPAIRS['faceconstruction'] = faceconstruction
+
+
 def smoothears(spec):
     """Ears2: smooth the measured blade while retaining the original skull join.
 
@@ -1085,7 +1235,7 @@ def smoothears(spec):
     offsets it to uniform thickness, and fades back to the held root field.
     Non-ear surfaces and all other parts remain the selected baseline.
     """
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears2/selected.json')
+    config = Path(str(RECIPE/'ears2-selected.json'))
     body = next(p for p in spec['parts'] if p['part'] == 'body' and p['kind'] == 'grid')
     body['params'].update(json.loads(config.read_text()))
     return spec
@@ -1102,7 +1252,7 @@ def earroots(spec):
     which otherwise overwrites a portion of the rebuilt ear root. Coverage holds
     the lower blades and remote head field. Apply after eyesockets.
     """
-    config = Path('C:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears3/selected.json')
+    config = Path(str(RECIPE/'ears3-selected.json'))
     selected = json.loads(config.read_text())
     spec['parts'].append(copy.deepcopy(selected['replaceAfter']))
     return spec
@@ -1128,6 +1278,7 @@ REPAIRS['closedmouth'] = closedmouth
 
 
 def build(base, names):
+    verify_inputs()
     spec = copy.deepcopy(base)
     for n in names:
         if n not in REPAIRS:
@@ -1135,7 +1286,7 @@ def build(base, names):
         spec = REPAIRS[n](spec)
     spec['version'] = 'sculpt-'+'-'.join(names)
     spec['note'] = (base.get('note', '')+' Sculpt repairs (sculpt.py, experiment X33): '+', '.join(names)+'.').strip()
-    return spec
+    return bind_inputs(spec)
 
 
 if __name__ == '__main__':

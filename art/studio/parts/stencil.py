@@ -12,6 +12,12 @@ params:
               the outline by a smooth maximum of this radius
     smooth    when set, the outline points are control points of a closed centripetal Catmull-Rom spline sampled
               this many times, so the opening has no corners (a polygon's corners carved spikes at a mouth's ends)
+    depthProfile optional [[v, low, high], ...] caps along the outline's second coordinate. A C2 taper
+              lets a cavity widen toward its roof without widening the lower lip or using another cut.
+    depthLift optional [[depth, lift], ...] moves the whole cross section along its second coordinate.
+              A smooth rising cavity can follow a jaw without a second intersecting opening.
+    depthLiftRange optional [low, high] fades that lift along the second coordinate, leaving a cavity
+              floor fixed while its roof rises. The fade must be wide enough to stay monotone.
 
 The distance is exact inside the outline's plane (distance to the nearest segment, negative inside, by the even-odd
 rule) and combined with the depth slab by a smooth maximum, which is a bound, close near the side walls.
@@ -67,6 +73,56 @@ def _depth(params):
     return a, b
 
 
+def _depth_profile(params):
+    if 'depthProfile' not in params:
+        return None
+    profile = np.asarray(params['depthProfile'], float)
+    if (profile.ndim != 2 or profile.shape[1] != 3 or len(profile) < 2
+            or not np.isfinite(profile).all() or np.any(np.diff(profile[:, 0]) <= 0)
+            or np.any(profile[:, 1] >= profile[:, 2])):
+        raise ValueError('depthProfile needs increasing finite [v, low, high] rows with low < high')
+    return profile
+
+
+def _caps(params, v):
+    a, b = _depth(params)
+    profile = _depth_profile(params)
+    if profile is None:
+        return a, b
+    i = np.clip(np.searchsorted(profile[:, 0], v)-1, 0, len(profile)-2)
+    t = np.clip((v-profile[i, 0])/(profile[i+1, 0]-profile[i, 0]), 0., 1.)
+    t = t**3*(10-15*t+6*t*t)
+    caps = profile[i, 1:]+(profile[i+1, 1:]-profile[i, 1:])*t[:, None]
+    return caps[:, 0], caps[:, 1]
+
+
+def _lift_profile(params):
+    if 'depthLift' not in params:
+        if 'depthLiftRange' in params:
+            raise ValueError('depthLiftRange requires a depthLift profile')
+        return None
+    profile = np.asarray(params['depthLift'], float)
+    if (profile.ndim != 2 or profile.shape[1] != 2 or len(profile) < 2
+            or not np.isfinite(profile).all() or np.any(np.diff(profile[:, 0]) <= 0)):
+        raise ValueError('depthLift needs increasing finite [depth, lift] rows')
+    if 'depthLiftRange' in params:
+        band = np.asarray(params['depthLiftRange'], float)
+        if (band.shape != (2,) or not np.isfinite(band).all() or band[0] >= band[1]
+                or np.max(np.abs(profile[:, 1]))*1.875 >= band[1]-band[0]):
+            raise ValueError('depthLiftRange must keep the vertical coordinate map monotone')
+    return profile
+
+
+def _lift(params, depth):
+    profile = _lift_profile(params)
+    if profile is None:
+        return np.zeros_like(depth)
+    i = np.clip(np.searchsorted(profile[:, 0], depth)-1, 0, len(profile)-2)
+    t = np.clip((depth-profile[i, 0])/(profile[i+1, 0]-profile[i, 0]), 0., 1.)
+    t = t**3*(10-15*t+6*t*t)
+    return profile[i, 1]+(profile[i+1, 1]-profile[i, 1])*t
+
+
 def polygon_sdf(poly, uv, chunk=60000):
     """Signed distance from points uv (N, 2) to a closed polygon, negative inside (even-odd rule)."""
     if len(uv) > chunk:
@@ -90,8 +146,15 @@ def sdf(params, pts):
     pts = np.asarray(pts, float)
     iu, iv, iw = _plane(params)
     poly = _outline(params)
-    a, b = _depth(params)
-    d2 = polygon_sdf(poly, pts[:, [iu, iv]])
+    uv = pts[:, [iu, iv]].copy()
+    lift = _lift(params, pts[:, iw])
+    if 'depthLiftRange' in params:
+        low, high = params['depthLiftRange']
+        t = np.clip((uv[:, 1]-low)/(high-low), 0., 1.)
+        lift *= t**3*(10-15*t+6*t*t)
+    uv[:, 1] -= lift
+    a, b = _caps(params, uv[:, 1])
+    d2 = polygon_sdf(poly, uv)
     w = pts[:, iw]
     dz = np.maximum(a-w, w-b)
     return smax(d2, dz, float(params.get('round', 0.003)))
@@ -101,8 +164,15 @@ def bounds(params):
     iu, iv, iw = _plane(params)
     poly = _outline(params)
     a, b = _depth(params)
+    profile = _depth_profile(params)
+    if profile is not None:
+        a, b = profile[:, 1].min(), profile[:, 2].max()
     lo, hi = np.zeros(3), np.zeros(3)
     lo[iu], hi[iu] = poly[:, 0].min(), poly[:, 0].max()
     lo[iv], hi[iv] = poly[:, 1].min(), poly[:, 1].max()
+    lift = _lift_profile(params)
+    if lift is not None:
+        lo[iv] += min(0., lift[:, 1].min()) if 'depthLiftRange' in params else lift[:, 1].min()
+        hi[iv] += max(0., lift[:, 1].max()) if 'depthLiftRange' in params else lift[:, 1].max()
     lo[iw], hi[iw] = a, b
     return lo, hi

@@ -14,7 +14,9 @@ def interior_faces(points, source, config):
                       [-.250, -.248, -.242, -.230, -.213])
     aperture = np.interp(z, [.342, .347, .353, .365, .377, .387],
                          [0, .017, .024, .029, .033, .034])
-    mask = ((abs(q[:, 0]) < aperture-.0007) & (z > .340) & (z < .392)
+    inside = (parts.stencil.sdf(aperture_params(source), q) < .0015
+              if config.get('sourceApertureMask') else abs(q[:, 0]) < aperture-.0007)
+    mask = (inside & (z > .340) & (z < .392)
             & (q[:, 1] > lip_y+.0015) & (q[:, 1] < -.193))
     ix = np.flatnonzero(mask)
     sub = q[ix]
@@ -27,7 +29,8 @@ def interior_faces(points, source, config):
     # The visible tongue, pads and actual roll retain the skin review material.
     protected = [p for p in source['parts'] if
                  (p['part'] in ('tongue', 'nose') and p.get('op') != 'carve-after')
-                 or (p['part'] == 'mouth' and p.get('op') == 'add-after')
+                 or (p['part'] == 'mouth' and (p.get('op') == 'add-after'
+                     or p.get('role') == 'aperture-roof-support'))
                  or (p['part'] == 'chin' and p['kind'] == 'sweep'
                      and p.get('mirror') == 'x')]
     if config.get('innerWalls'):

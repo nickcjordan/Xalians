@@ -1,0 +1,12 @@
+{
+  "sourceVerticesSha256": "2cf2b6d38fbdf808866f7f178489cfed49e3897d99c4f33097c0853b00823a53",
+  "bridgeFair": false,
+  "protection": "art/studio/blockout/hypnopet/recipe/anatomy-protection.npz",
+  "protectionSha256": "2047c5de065ef66de814d73712255e865f62c79c9bf8972e4d55386eb07cbcef",
+  "reference": "art/studio/blockout/hypnopet/recipe/single5-section-reference.json",
+  "referenceSha256": "5d76be77e76c53a538586ecf32e8a32a2ef96e07504433beb79976c880dde7a2",
+  "skinPatch": {
+    "file": "art/studio/blockout/hypnopet/recipe/639-skin-patch.npz",
+    "sha256": "1535ece344d47569e4e05f8d95429ae4b7eabf853518b30a7d9bc5610a6fd366"
+  }
+}

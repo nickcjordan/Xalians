@@ -1,0 +1,25 @@
+{
+  "replaceAfter": {
+    "part": "body",
+    "kind": "grid",
+    "op": "replace-after",
+    "blend": 0.0,
+    "params": {
+      "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/final-ear-420.npz",
+      "sha256": "92d4467c39a28a13978a0a899922957417742fa71e4b9acdd4bc3e2a6bb1a17a",
+      "clip": {
+        "center": [
+          0,
+          -0.07050000000000001,
+          0.51275
+        ],
+        "radii": [
+          0.6,
+          0.6,
+          0.6
+        ],
+        "blend": 0.0
+      }
+    }
+  }
+}

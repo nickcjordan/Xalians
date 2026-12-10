@@ -45,6 +45,10 @@ def bounds(params):
     if not 0. < params['lengthRadians'] < np.pi:
         raise ValueError('A lid cap must span less than half a revolution')
     extent = radius+clearance+thickness+2*max(p['r'] for p in params['rim'])
+    if params.get('surfaceRibbon'):
+        extent = max(extent, params.get('ribbonExtent', .065))
+    elif params.get('surfaceRoll'):
+        extent = max(extent, radius+clearance+params['surfaceRoll']['height']+.002)
     if params.get('outerProfile'):
         extent = max(extent, np.max(params['outerProfile']['radii'])+.003)
     return center-extent, center+extent
@@ -84,7 +88,31 @@ def sdf(params, points):
         outer = np.minimum(outer, sweep_limit)
     shell = smax(radius-outer, inner-radius, .0002)
     shell = smax(shell, edge, .0004)
-    roll = sweep_sdf({'points': params['rim'], 'samples': 3}, points)
+    if 'sectionMaximum' in params:
+        # End the hidden shell at its authored contour. The rounded lip below
+        # owns the terminal cap and remains intact beyond this section plane.
+        shell = smax(shell, horizontal-params['sectionMaximum'], .0002)
+    sweep = {'points': params.get('sharedRim', params['rim']), 'samples': 3}
+    if params.get('sharedRim'):
+        sweep.update(closed=True, segmentRange=params['rimSegments'])
+    if params.get('surfaceRibbon'):
+        from parts.grid import sdf as grid_sdf
+        from recon.lid_roll import coordinates, tube_distance
+        roll = grid_sdf(params['surfaceRibbon'], points)
+        arc, radial, section = coordinates(points, params['center'], params['sharedRim'], inner)
+        phase = section*2*np.pi/len(params['sharedRim'])
+        cap = (-1. if params['upper'] else 1.)*np.sin(phase)*inner-.00025
+        tube = max(p['r'] for p in params['sharedRim'])
+        contact = tube_distance(arc, radial, inner, tube)
+        roll = smax(smin(roll, contact, .0004), cap, .0001)
+        if params.get('surfaceRoll'):
+            from recon.lid_roll import field
+            roll = smin(roll, field(params, points), params.get('ribbonBlend', .0012))
+    elif params.get('surfaceRoll'):
+        from recon.lid_roll import field
+        roll = field(params, points)
+    else:
+        roll = sweep_sdf(sweep, points)
     surface = smin(shell, roll, .0006)
     # The complete inner surface retains its spherical clearance after blending.
     surface = smax(surface, inner-radius, 0.)

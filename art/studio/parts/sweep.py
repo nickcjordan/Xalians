@@ -199,6 +199,13 @@ def sdf(params, pts):
     crease where the cones meet). A cross-section ratio other than 1 uses a nearest-spine-point ellipse
     approximation instead. `closed` loops the spine into a ring (see `spine`)."""
     S, r, q, e1, e2 = spine(params)
+    if 'segmentRange' in params:
+        # Sample a shared closed spine before assigning segments to separate
+        # moving parts. Both halves retain the same corner tangents and profile.
+        start, stop = params['segmentRange']
+        per_segment = int(params.get('samples', DEFAULTS['samples']))
+        section = slice(int(start)*per_segment, int(stop)*per_segment+1)
+        S, r, q, e1, e2 = [value[section] for value in (S, r, q, e1, e2)]
     n = len(S)-1
     if not np.any(np.abs(q-1.0) > 1e-6):
         best = np.full(len(pts), np.inf)

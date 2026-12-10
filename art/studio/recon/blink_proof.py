@@ -1,8 +1,8 @@
-"""Render open, half-closed, and closed poses of independent rigid eyelids.
+"""Render open, half-closed, and closed poses of independent spherical eyelids.
 
 Run through runner.py blender with --build, --config, --out and --cameras.
-The config records each lid pivot, horizontal axis and closed angle. Face and
-ball meshes stay fixed. Every complete lid triangle is checked for clearance.
+The config records rigid rotation or a latitude profile for each section of
+the lid. Face and balls stay fixed. Complete triangles are checked for clearance.
 """
 import argparse
 import json
@@ -12,11 +12,11 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from recon.eyelids import triangle_radii, rotate_lid
+from recon.eyelids import triangle_radii, rotate_lid, section_lid_motion
 
 
 def rigid_proof(args, geometry):
-    """Render three rigid poses while the face and eye objects remain fixed."""
+    """Check configured lid motion while the face and eye objects remain fixed."""
     import bpy
     import hashlib
     import runpy
@@ -25,13 +25,17 @@ def rigid_proof(args, geometry):
     lids = geometry['rig']['lids']
     names = [lid['object'] for lid in lids]
     originals = {name: bpy.data.objects[name].matrix_world.copy() for name in names}
+    original_coordinates = {}
+    for name in names:
+        obj = bpy.data.objects[name]; co = np.empty(len(obj.data.vertices)*3)
+        obj.data.vertices.foreach_get('co', co); original_coordinates[name] = co.reshape(-1, 3)
     fixed = {}
     for obj in bpy.data.objects:
         if obj.type == 'MESH' and obj.name not in names:
             co = np.empty(len(obj.data.vertices)*3, np.float32)
             obj.data.vertices.foreach_get('co', co)
             fixed[obj.name] = hashlib.sha256(co.tobytes()+np.asarray(obj.matrix_world).tobytes()).hexdigest()
-    report = {'construction': 'separate closed spherical caps, rigid rotations',
+    report = {'construction': geometry['rig']['mode'],
               'rig': geometry['rig'], 'fixedObjectHashes': fixed, 'stages': {},
               'inputSceneSha256': hashlib.sha256((args.build/'blockout.blend').read_bytes()).hexdigest(),
               'configSha256': hashlib.sha256(args.config.read_bytes()).hexdigest()}
@@ -63,14 +67,24 @@ def rigid_proof(args, geometry):
             obj.matrix_world = Matrix.Translation(pivot)@rotation@Matrix.Translation(-pivot)@originals[obj.name]
             obj['lidRig'] = json.dumps(lid)
             obj.data.calc_loop_triangles()
-            local = np.empty(len(obj.data.vertices)*3, np.float64)
-            obj.data.vertices.foreach_get('co', local)
-            local = local.reshape(-1, 3)
+            local = original_coordinates[obj.name]
             original = np.asarray(originals[obj.name])
             before = local@original[:3, :3].T+original[:3, 3]
             matrix = np.asarray(obj.matrix_world)
             after = local@matrix[:3, :3].T+matrix[:3, 3]
-            expected = rotate_lid(before, lid['pivot'], lid['axis'], lid['closedDegrees'], amount)
+            if lid.get('profileMotion'):
+                after = section_lid_motion(before, lid['pivot'], lid['profileMotion'], amount)
+                obj.matrix_world = originals[obj.name]
+                inv = np.linalg.inv(original)
+                transformed = after@inv[:3, :3].T+inv[:3, 3]
+                obj.data.vertices.foreach_set('co', transformed.ravel()); obj.data.update()
+                expected = section_lid_motion(before, lid['pivot'], lid['profileMotion'], amount)
+                actual = np.empty(len(obj.data.vertices)*3)
+                obj.data.vertices.foreach_get('co', actual)
+                after = actual.reshape(-1, 3)@original[:3, :3].T+original[:3, 3]
+                obj.data.calc_loop_triangles()
+            else:
+                expected = rotate_lid(before, lid['pivot'], lid['axis'], lid['closedDegrees'], amount)
             indices = np.empty(len(obj.data.loop_triangles)*3, np.int32)
             obj.data.loop_triangles.foreach_get('vertices', indices)
             radii = triangle_radii(after[indices.reshape(-1, 3)], lid['pivot'])
@@ -142,8 +156,8 @@ def main():
     parser.add_argument('--check-only', action='store_true')
     args = parser.parse_args(sys.argv[sys.argv.index('--')+1:])
     geometry = json.loads(args.config.read_text())['geometry']
-    if geometry.get('rig', {}).get('mode') != 'rigid':
-        parser.error('The proof requires separate lids with rigid rig definitions')
+    if geometry.get('rig', {}).get('mode') not in ('rigid', 'spherical-sections'):
+        parser.error('The proof requires independent spherical lid definitions')
     cameras = args.cameras or args.build.parents[1]/'board/cameras.json'
     if not cameras.is_file():
         parser.error('Provide --cameras for the front and three-quarter views')

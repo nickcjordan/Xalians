@@ -107,6 +107,14 @@ def skin_instances(insts):
     return [i for i in insts if not i.separate]
 
 
+def separate_voxel(obj, nominal):
+    """Allow a thin independent part to refine its mesh without changing skin."""
+    requested = float(obj['instance'].spec.get('meshVoxel', nominal))
+    if not np.isfinite(requested) or requested <= 0:
+        raise ValueError('Separate mesh voxel must be finite and positive')
+    return min(nominal, requested)
+
+
 def separate_objects(insts):
     """The closed objects that separate instances become, in spec order: one per instance, two for a mirrored
     one (the authored side, then its reflection through x = 0). Each is a dict with name, part, material,

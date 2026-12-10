@@ -91,9 +91,15 @@ def mesh_separate(obj_spec, voxel):
     """Mesh one separate object on its own: (points relative to its pivot, faces). A reflected object is the
     authored side's mesh reflected through x = 0 with its faces reversed, so both sides are exact mirrors."""
     solo = obj_spec['instance']
+    voxel = parts.separate_voxel(obj_spec, voxel)
     origin, field, _ = parts.build_field([solo], voxel)
     points, faces = mesh_level_set(origin, field, voxel)
     points = parts.project_to_surface([solo], points, h=voxel*0.25, max_step=voxel)
+    if solo.spec.get('meshCleanup'):
+        from parts.mesh_cleanup import prune_closed_slivers
+        cleanup = solo.spec['meshCleanup']
+        points, faces, report = prune_closed_slivers(points, faces, cleanup['maxVertices'], cleanup['maxSpan'])
+        obj_spec['meshCleanupReport'] = report
     if obj_spec['mirrored']:
         points = points*np.array([-1.0, 1.0, 1.0])
         faces = [tuple(reversed(f)) for f in faces]
@@ -117,11 +123,17 @@ def main():
     keys = parts.part_keys(spec)
     separates = parts.separate_objects(insts)
 
-    origin, field, info = parts.build_field(insts, voxel)
+    origin, field, info = parts.build_field(insts, voxel, fixed_bounds=spec.get('fieldBounds'))
     t_field = time.time()
     points, faces = mesh_level_set(origin, field, voxel)
     del field
     points = parts.project_to_surface(insts, points, h=voxel*0.25, max_step=voxel)
+    if spec.get('faceConstruction', {}).get('surfaceFairing'):
+        from recon.face_mesh_fairing import apply_native_fairing
+        points = apply_native_fairing(spec, points, faces, args.out)
+    if spec.get('subtractiveFacePatch'):
+        from recon.subtractive_fairing import apply_bound_patch
+        points = apply_bound_patch(spec, points)
 
     for o in list(bpy.data.objects):                    # the factory scene's cube, light and camera
         bpy.data.objects.remove(o, do_unlink=True)
@@ -157,10 +169,13 @@ def main():
         m.shade_smooth()
         sep_objects.append((o, m))
         sep_records.append({'name': o['name'], 'part': o['part'], 'material': o['material'],
+                            'voxel': parts.separate_voxel(o, voxel),
                             'pivot': [round(float(x), 5) for x in o['pivot']],
                             'gaze': None if o['gaze'] is None else [round(float(x), 5) for x in o['gaze']],
                             'mirrored': o['mirrored'], 'vertices': len(m.vertices), 'faces': len(m.polygons),
                             'components': c, 'nonManifoldEdges': nm, 'boundaryEdges': bd})
+        if 'meshCleanupReport' in o:
+            sep_records[-1]['meshCleanup'] = o['meshCleanupReport']
 
     record = {'creature': spec.get('creature'), 'specSha256': hashlib.sha256(raw).hexdigest(), 'voxel': voxel,
               'partKeys': keys, 'vertices': len(mesh.vertices), 'faces': len(mesh.polygons),
@@ -224,6 +239,15 @@ def main():
             so['shading'] = json.dumps(o['shading'])
         exported.append(so)
 
+    if spec.get('orbitalVariant'):
+        from recon.eye_variants_blender import apply_combo
+        record['orbitalVariant'] = apply_combo(spec, spec['orbitalVariant'], args.out)
+        record['orbitalConfigFile'] = 'orbital-config.json'
+        record['orbitalConfigSha256'] = hashlib.sha256((args.out/'orbital-config.json').read_bytes()).hexdigest()
+        mesh.vertices.foreach_get('co', co.reshape(-1))
+        for separate in record['separate']:
+            actual = bpy.data.objects[separate['name']]
+            separate['pivot'] = list(actual['pivot'])
     record.update(ok=True, bounds={'min': [round(float(x), 5) for x in co.min(axis=0)],
                                    'max': [round(float(x), 5) for x in co.max(axis=0)]},
                   vertsPerPart={k: int((part_id == i).sum()) for i, k in enumerate(keys)})

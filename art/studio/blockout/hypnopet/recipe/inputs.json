@@ -1,0 +1,275 @@
+{
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears2/ear-362.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/ear-362.npz",
+    "sha256": "2ccb34bbb3adcd4a3fa143e949ae018306b00a9444a35401290546cefa1f23bf"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/tail-carried-7.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-7.npz",
+    "sha256": "2554b69d3f3727ddb31fe8d7644686bafc311a16667ddf262c03d20a24da9671"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/tail-carried-41.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-41.npz",
+    "sha256": "96e30d0b644670787c134512605b7701c906ce06e5c5847ccfa5697bacb2a6f1"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyes3/eye-394-patch.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/eye-394-patch.npz",
+    "sha256": "dacb6d2738b04f5e665721bcfd2d637d7de91f291b916eabe8f379ddbe38962a"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears3/final-ear-420.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/final-ear-420.npz",
+    "sha256": "92d4467c39a28a13978a0a899922957417742fa71e4b9acdd4bc3e2a6bb1a17a"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd7/floor603-patch.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/floor603-patch.npz",
+    "sha256": "2780a648d7017c29e380c042a4c24eb4b655691a6834c403d912838044f37fc9"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/sculpt-236/spec.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/oral-source-236.json",
+    "sha256": "ca0673e76370ff0d5aacc0d41b37952781fca5ba3796f665836269d996470701"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd5/outer1-profiles-override.npz": {
+    "file": "art/studio/blockout/hypnopet/recipe/outer1-profiles-override.npz",
+    "sha256": "6fb98e12e00f20f3b886684125c998c593dc17e48ec288b20dc57279487d6add"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd5/outer1-section-reference.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/outer1-section-reference.json",
+    "sha256": "a13fbbcb3253132795573fe8833dbe511e587884d191b874b1613a3d4f555855"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd11/anatomy-protection.npz": {
+    "file": "art/studio/blockout/hypnopet/recipe/anatomy-protection.npz",
+    "sha256": "2047c5de065ef66de814d73712255e865f62c79c9bf8972e4d55386eb07cbcef"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd5/single5-section-reference.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/single5-section-reference.json",
+    "sha256": "5d76be77e76c53a538586ecf32e8a32a2ef96e07504433beb79976c880dde7a2"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd13/639-skin-patch.npz": {
+    "file": "art/studio/blockout/hypnopet/recipe/639-skin-patch.npz",
+    "sha256": "1535ece344d47569e4e05f8d95429ae4b7eabf853518b30a7d9bc5610a6fd366"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyes1/selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/eyes1-selected.json",
+    "sha256": "a3160bbb64ef5e97094c806911bbdef7a44275ac96b63824defe7a99c13e18c6"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/lids1/selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/lids1-selected.json",
+    "sha256": "991e1ec58b1ac1b756ea22777e282934a1b026e2264940ed8d172725cfedc1e1"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/eyefwd7/selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/eyefwd7-selected.json",
+    "sha256": "f5771aa7ce6bd0eb671cc5a906c31a931b59dd0484f7d5ea3b8fe71e75fee828"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears2/selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/ears2-selected.json",
+    "sha256": "74c8fa5d3128050e59492906fbaea23fc1ab387cf46a4c7b77cfd8ad36d4da2e"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/ears3/selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/ears3-selected.json",
+    "sha256": "ef1001165359b921070b8843fed592ece0316e68739e5ddbf2e495e5ea938053"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/tail-carried.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/tail-carried.json",
+    "sha256": "5ea7de87a2b2509d1e8aeb6a2d4347820e93b2bc4922a148ae95c1e8f45f7420"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-body-5-crown.npz": {
+    "sha256": "f59f1eef678eddf4642a0d1074aa52bd254908cf4fee74c135aac3fb1f9569d6"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-1.npz": {
+    "sha256": "1b9e5aeeeee4e350bd2145304da7cc43b4c3f7a96bfb7d21adc26355d5d8d8bc"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-2.npz": {
+    "sha256": "fef8d1a610dff5422e03ff51c62f61e9676d02e7c479fa377358d1cb5b10444b"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-6h.npz": {
+    "sha256": "d8b8e0a7e1843be6e6c006af9429f59b2d8e21000866f4edb8bd8a19ed7165e4"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-3.npz": {
+    "sha256": "7950d8eaf63ff2914fad333627c48f7c7f6b246cee82108abc80562dfbdd74df"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-4.npz": {
+    "sha256": "1e587991567881d4b72ae56ce66b8e72182b7a7417e6fa79598dc17f4dd0e599"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-5f.npz": {
+    "sha256": "48597331c3a92fe830f3a5920a8be56e14ad2af200c5ee7c096b88dfbb30e218"
+  },
+  "c:/dev/art-data/studio/recon/hypnopet/r10-mv-oct512/grid-skin-9d.npz": {
+    "sha256": "67204d2ecaa56d3b69fcc2087753a09622b36677134b7edcb4aedae4a10c9bcf"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/chest-287.npz": {
+    "sha256": "e6536179dfca0382d1d957543c525846e41f268d5c28a221c341f55bdff7d623"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/codex-runs/body1/rump-288.npz": {
+    "sha256": "0b986664b38b8b0ee083b2b7a11d2836038dbbfcb31b5f7ae236671d824a47b0"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/grids/picks-torso.npz": {
+    "sha256": "7cf6db69318cf9f76dafafa809439ab46612950faee475f69f4f9fa18eee0096"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/body-recon-5/spec.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/body-recon-5.json",
+    "sha256": "625532e79f7d1455e923d1dbca5f02ddeb5e1290d2f43e3ad15b5ea5556bba79"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/targets/flesh-front.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-front.png",
+    "sha256": "beb76514df66fc0ad3efe5c77bd9b248889323fbac041186a231d63877d7cf8b"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/targets/flesh-side.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-side.png",
+    "sha256": "8cb26a478be33ab59fddadc54d79bcccb91741f178763e5a095002cfd07ac579"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/targets/flesh-back.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/flesh-back.png",
+    "sha256": "897b1c52fcbac9a4f9333e89239a3b6d16e4ba68a37e5ed0c1b465bba44b9963"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/targets/turnaround.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/turnaround.png",
+    "sha256": "447b50aaa0b92122ebb8c3cdacad85cc482f67bef025292f1b8b8d837dbd1c3c"
+  },
+  "c:/dev/art-data/studio/hypnopet-sheet/pick-horn.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/pick-horn.png",
+    "sha256": "261e5d93afe87a1bf07797bb0274ff8065edf1ef7cdba96befa4561847ce5219"
+  },
+  "c:/dev/art-data/studio/hypnopet-sheet/pick-face.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/pick-face.png",
+    "sha256": "b89c96644910382c3e8e077600b79651819ac95e6094f2211b6c4652334c6e80"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/targets/closeup-horn.png": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/targets/closeup-horn.png",
+    "sha256": "7807bb1a3e21e61670e18c86d5cd68edf3f2bb2d2f126984fc19db0ab68b2377"
+  },
+  "art/studio/blockout/hypnopet/recipe/639-skin-patch.npz": {
+    "file": "art/studio/blockout/hypnopet/recipe/639-skin-patch.npz",
+    "sha256": "1535ece344d47569e4e05f8d95429ae4b7eabf853518b30a7d9bc5610a6fd366"
+  },
+  "art/studio/blockout/hypnopet/recipe/anatomy-protection.npz": {
+    "file": "art/studio/blockout/hypnopet/recipe/anatomy-protection.npz",
+    "sha256": "2047c5de065ef66de814d73712255e865f62c79c9bf8972e4d55386eb07cbcef"
+  },
+  "art/studio/blockout/hypnopet/recipe/body-recon-5.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/body-recon-5.json",
+    "sha256": "625532e79f7d1455e923d1dbca5f02ddeb5e1290d2f43e3ad15b5ea5556bba79"
+  },
+  "art/studio/blockout/hypnopet/recipe/cameras.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/cameras.json",
+    "sha256": "feaa0fa559ba980ba85b35d8b7eeca73b08152bbe0e041689795c0029aa9c577"
+  },
+  "art/studio/blockout/hypnopet/recipe/ears2-selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/ears2-selected.json",
+    "sha256": "74c8fa5d3128050e59492906fbaea23fc1ab387cf46a4c7b77cfd8ad36d4da2e"
+  },
+  "art/studio/blockout/hypnopet/recipe/ears3-selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/ears3-selected.json",
+    "sha256": "ef1001165359b921070b8843fed592ece0316e68739e5ddbf2e495e5ea938053"
+  },
+  "art/studio/blockout/hypnopet/recipe/eyefwd7-selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/eyefwd7-selected.json",
+    "sha256": "f5771aa7ce6bd0eb671cc5a906c31a931b59dd0484f7d5ea3b8fe71e75fee828"
+  },
+  "art/studio/blockout/hypnopet/recipe/eyes-639.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/eyes-639.json",
+    "sha256": "66c894f3faab505a032a2691c55860b78fa462aca3c5f287bb321d94e8a33680"
+  },
+  "art/studio/blockout/hypnopet/recipe/eyes1-selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/eyes1-selected.json",
+    "sha256": "a3160bbb64ef5e97094c806911bbdef7a44275ac96b63824defe7a99c13e18c6"
+  },
+  "art/studio/blockout/hypnopet/recipe/lids1-selected.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/lids1-selected.json",
+    "sha256": "991e1ec58b1ac1b756ea22777e282934a1b026e2264940ed8d172725cfedc1e1"
+  },
+  "art/studio/blockout/hypnopet/recipe/oral-source-236.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/oral-source-236.json",
+    "sha256": "ca0673e76370ff0d5aacc0d41b37952781fca5ba3796f665836269d996470701"
+  },
+  "art/studio/blockout/hypnopet/recipe/outer1-profiles-override.npz": {
+    "file": "art/studio/blockout/hypnopet/recipe/outer1-profiles-override.npz",
+    "sha256": "6fb98e12e00f20f3b886684125c998c593dc17e48ec288b20dc57279487d6add"
+  },
+  "art/studio/blockout/hypnopet/recipe/outer1-section-reference.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/outer1-section-reference.json",
+    "sha256": "a13fbbcb3253132795573fe8833dbe511e587884d191b874b1613a3d4f555855"
+  },
+  "art/studio/blockout/hypnopet/recipe/refs.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/refs.json",
+    "sha256": "3cbb85573ee1241939f37a31a632ab6b21a3310d1800fe73ff730bd29e5749b3"
+  },
+  "art/studio/blockout/hypnopet/recipe/sheet_scale.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/sheet_scale.json",
+    "sha256": "d14df0cd0fc0dfd71229d681cd4c8c2dc1bdf03d27b6e688aa28651dc2fd9b4a"
+  },
+  "art/studio/blockout/hypnopet/recipe/single5-section-reference.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/single5-section-reference.json",
+    "sha256": "5d76be77e76c53a538586ecf32e8a32a2ef96e07504433beb79976c880dde7a2"
+  },
+  "art/studio/blockout/hypnopet/recipe/tail-carried.json": {
+    "file": "art/studio/blockout/hypnopet/recipe/tail-carried.json",
+    "sha256": "5ea7de87a2b2509d1e8aeb6a2d4347820e93b2bc4922a148ae95c1e8f45f7420"
+  },
+  "art/studio/blockout/hypnopet/warps/fix1-feet.npz": {
+    "file": "art/studio/blockout/hypnopet/warps/fix1-feet.npz",
+    "sha256": "5068b241ebe0fcef63e38083d050f0fac2747f628541c7f2c0290d8837336c00"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-639/ear-362.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/ear-362.npz",
+    "sha256": "2ccb34bbb3adcd4a3fa143e949ae018306b00a9444a35401290546cefa1f23bf"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-7.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-7.npz",
+    "sha256": "2554b69d3f3727ddb31fe8d7644686bafc311a16667ddf262c03d20a24da9671"
+  },
+  "art/studio/blockout/hypnopet/warps/fit2-nose-236.npz": {
+    "file": "art/studio/blockout/hypnopet/warps/fit2-nose-236.npz",
+    "sha256": "534da5ce5a0ef7e0026b8323e443af3115ec177e8d83d1b1ad0c54ba5506d40d"
+  },
+  "art/studio/blockout/hypnopet/warps/fit3-254-add.npz": {
+    "file": "art/studio/blockout/hypnopet/warps/fit3-254-add.npz",
+    "sha256": "cf7220b555422db19efc77063a589771a3ebba4edf67fddb86de5f431f103221"
+  },
+  "art/studio/blockout/hypnopet/warps/fit3-254-cut.npz": {
+    "file": "art/studio/blockout/hypnopet/warps/fit3-254-cut.npz",
+    "sha256": "206c5eb67816366562e1084bb4f37d793e81c81c70fecc010373df8bc196e743"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-41.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/tail-carried-41.npz",
+    "sha256": "96e30d0b644670787c134512605b7701c906ce06e5c5847ccfa5697bacb2a6f1"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-639/eye-394-patch.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/eye-394-patch.npz",
+    "sha256": "dacb6d2738b04f5e665721bcfd2d637d7de91f291b916eabe8f379ddbe38962a"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-639/final-ear-420.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/final-ear-420.npz",
+    "sha256": "92d4467c39a28a13978a0a899922957417742fa71e4b9acdd4bc3e2a6bb1a17a"
+  },
+  "c:/dev/art-data/studio/blockout/hypnopet/recipe-639/floor603-patch.npz": {
+    "file": "C:/dev/art-data/studio/blockout/hypnopet/recipe-639/floor603-patch.npz",
+    "sha256": "2780a648d7017c29e380c042a4c24eb4b655691a6834c403d912838044f37fc9"
+  },
+  "art/studio/blockout/hypnopet/warps/fit3-selected.json": {
+    "file": "art/studio/blockout/hypnopet/warps/fit3-selected.json",
+    "sha256": "248e24b2a022172dce95f391b0b0ee79d45b0dc81b1718c90ae9fb0ed5e80fdb"
+  },
+  "art/studio/blockout/hypnopet/warps/side2-jaw-117.json": {
+    "file": "art/studio/blockout/hypnopet/warps/side2-jaw-117.json",
+    "sha256": "a1ad8c1cb10ed6c6ee8b1763249ff4cbdff2c318916f82b50f769c3c21d06ef1"
+  },
+  "art/studio/blockout/hypnopet/warps/fix1-torso.npz": {
+    "file": "art/studio/blockout/hypnopet/warps/fix1-torso.npz",
+    "sha256": "1a9a6b976c777d2f22dff73ee039c920fd83113b1622cb399f9141b522d843ab"
+  },
+  "art/studio/blockout/hypnopet/warps/fit2-selected.json": {
+    "file": "art/studio/blockout/hypnopet/warps/fit2-selected.json",
+    "sha256": "d2d60d6eacb2f67ca8ec1096a679809298f332f3adc9aa40f45d6c0130eabd65"
+  },
+  "art/studio/blockout/hypnopet/warps/fix1-ears.npz": {
+    "file": "art/studio/blockout/hypnopet/warps/fix1-ears.npz",
+    "sha256": "56b6c8da3b175511628c81490fbc68ceb3331759e00ad28e95a70b502320856b"
+  },
+  "art/studio/blockout/hypnopet/warps/side1-muzzle-100.json": {
+    "file": "art/studio/blockout/hypnopet/warps/side1-muzzle-100.json",
+    "sha256": "f4d5aaa97d69abb22bb3163ae0b48ffff185a2c0b15e96378ca8fec8768b6b1c"
+  },
+  "art/studio/blockout/hypnopet/warps/fit1-selected.json": {
+    "file": "art/studio/blockout/hypnopet/warps/fit1-selected.json",
+    "sha256": "994fc70ac84a7d36c26f1217a3e811d8d70b048c1172fd6845dd88c3248fb07d"
+  }
+}
