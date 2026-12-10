@@ -4,14 +4,14 @@
 # usage: build_sculpt.sh <n> <before build name> [views]
 #   builds sculpt-<n> from body-recon-5 with $REPAIRS (default: the current list), renders the head board in clay
 #   against <before>, and writes front and side sheet overlays and the side profile chart into board/s<n>-head/
-# Selected build 639: Nick approved the 620 eyes and smoothed orbital skin on 2026-12-10.
+# Selected build 654: posterior root rounding on Nick's approved 639 skin and eyes.
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 B=C:/dev/art-data/studio/blockout/hypnopet
 R=art/studio/blockout/hypnopet/recipe
 N=$1; PREV=${2:-sculpt-87}
 V=${3:-head-front,head-threequarter-left,head-side-left,side-left}
-REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,bodyhorn,softhorn,bodytail,bodyrump,bodyhindtoes,softfeet,softears,softtorso,picks,smoothears,eyesockets,earroots,eyelids,eyeseat}
+REPAIRS=${REPAIRS:-skin,face,proportions,details,smooth,horn,mouth,nose,eyes,lids,tail,bridge,toes,chest,lowerface,mouthrebuild,muzzlefit,profilefit,snoutfit,bodyhorn,softhorn,bodytail,bodyrump,bodyhindtoes,softfeet,softears,softtorso,picks,smoothears,eyesockets,earroots,eyelids,eyeseat,earback}
 VOXEL=${VOXEL:-0.001}
 python art/studio/blockout/hypnopet/sculpt.py --base $R/body-recon-5.json --repairs $REPAIRS --out $B/sculpt-$N/spec.json >/dev/null
 python -c "import json;p='$B/sculpt-$N/spec.json';s=json.load(open(p));s['voxel']=$VOXEL;json.dump(s,open(p,'w'),indent=1)"

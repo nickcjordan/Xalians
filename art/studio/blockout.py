@@ -248,6 +248,15 @@ def main():
         for separate in record['separate']:
             actual = bpy.data.objects[separate['name']]
             separate['pivot'] = list(actual['pivot'])
+    if spec.get('posteriorSkinPatch'):
+        from recon.posterior_fairing import apply_patch
+        from recon.eye_variants_blender import coords, install
+        mesh.calc_loop_triangles()
+        triangles = np.empty(len(mesh.loop_triangles)*3, np.int32)
+        mesh.loop_triangles.foreach_get('vertices', triangles)
+        install(obj, apply_patch(coords(obj), triangles.reshape(-1, 3), spec['posteriorSkinPatch']))
+        mesh.vertices.foreach_get('co', co.reshape(-1))
+        record['posteriorSkinPatch'] = spec['posteriorSkinPatch']
     record.update(ok=True, bounds={'min': [round(float(x), 5) for x in co.min(axis=0)],
                                    'max': [round(float(x), 5) for x in co.max(axis=0)]},
                   vertsPerPart={k: int((part_id == i).sum()) for i, k in enumerate(keys)})
