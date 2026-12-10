@@ -13,15 +13,46 @@ from readiness import rig_test as rt
 from readiness.blink_rig import set_blink
 
 
+def array_hash(value):
+    return hashlib.sha256(np.asarray(value).tobytes()).hexdigest()
+
+
+def binding_hashes(body, rig, names):
+    """Fingerprint raw geometry, weights and separate approved construction."""
+    return {'skin': array_hash(rt.mesh_arrays(body.data)),
+            'topology': array_hash(np.asarray([list(p.vertices) for p in body.data.polygons], np.int32)),
+            'weights': array_hash(rt.weight_matrix(body, names)),
+            'boneRestFrames': array_hash([np.asarray(rig.data.bones[name].matrix_local) for name in names]),
+            'separate': {o.name: {'basis': array_hash(rt.mesh_arrays(o.data)),
+                                  'lidRig': o.get('lidRig'), 'parentBone': o.parent_bone}
+                         for o in bpy.data.objects if o.type == 'MESH' and o != body}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--audit', type=Path, required=True)
     ap.add_argument('--skeleton', type=Path, required=True)
     ap.add_argument('--build', type=Path, required=True)
     ap.add_argument('--contacts', type=Path, help='additional explicit stance chains per pose')
+    ap.add_argument('--binding-baseline', type=Path, help='compare exact construction and unaffected posed skin')
+    ap.add_argument('--baseline-skeleton', type=Path)
     a = ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     spec = json.loads(a.skeleton.read_text())
     recorded = json.loads((a.audit/'metrics.json').read_text())
+    baseline_hashes, baseline_poses = None, {}
+    if a.binding_baseline:
+        if not a.baseline_skeleton:
+            raise ValueError('--binding-baseline requires --baseline-skeleton')
+        before = json.loads(a.baseline_skeleton.read_text())
+        baseline_bones = rt.mirrored(before['bones'])
+        bpy.ops.wm.open_mainfile(filepath=str(a.binding_baseline/'rigged.blend'))
+        body, rig = bpy.data.objects['body'], bpy.data.objects['rig']
+        baseline_hashes = binding_hashes(body, rig, [b['name'] for b in baseline_bones])
+        for name, steps in {'rest': [], **before['poses']}.items():
+            if steps == spec['poses'].get(name, []):
+                rt.pose(rig, baseline_bones, steps)
+                set_blink(rig, before.get('blinkAmounts', {}).get(name, 0.))
+                baseline_poses[name] = array_hash(rt.evaluated(body)[0])
     bpy.ops.wm.open_mainfile(filepath=str(a.build/'blockout.blend'))
     original = bpy.data.objects['skin']
     original_points = rt.mesh_arrays(original.data)
@@ -44,6 +75,11 @@ def main():
               'skinExactlyEqual': np.array_equal(rt.mesh_arrays(body.data), original_points),
               'topologyExactlyEqual': np.array_equal(np.asarray(polygons, np.int32), original_polygons),
               'poses': {}, 'jointCoordinateMaximumErrorMeters': 0.}
+    if baseline_hashes is not None:
+        current_hashes = binding_hashes(body, rig, names)
+        report['bindingBaseline'] = {'path': str(a.binding_baseline), 'baseline': baseline_hashes,
+                                     'current': current_hashes, 'exactlyEqual': current_hashes == baseline_hashes,
+                                     'unchangedPoseSkin': {}}
     for bone in bones:
         actual = rig.data.bones[bone['name']]
         error = max(np.linalg.norm(np.array(actual.head_local)-bone['head']),
@@ -58,6 +94,10 @@ def main():
     for name, steps in {'rest': [], **spec['poses']}.items():
         rt.pose(rig, bones, steps); set_blink(rig, spec.get('blinkAmounts', {}).get(name, 0.))
         points = rt.evaluated(body)[0]
+        if name in baseline_poses:
+            report['bindingBaseline']['unchangedPoseSkin'][name] = {
+                'baselineSha256': baseline_poses[name], 'currentSha256': array_hash(points),
+                'exactlyEqual': baseline_poses[name] == array_hash(points)}
         pairs = rt.overlaps(points, polygons)-baseline
         limits = rt.check_limits(spec, steps)
         stance_masks = {c: contact_masks[c] for c in contacts.get(name, []) if c in contact_masks}
@@ -72,6 +112,9 @@ def main():
                             and all(p['countMatches'] and not p['limitViolations']
                                     and all(v <= .001 for v in p['plantedContactMaxErrorMeters'].values())
                                     for p in report['poses'].values()))
+    if baseline_hashes is not None:
+        report['reproduces'] = (report['reproduces'] and report['bindingBaseline']['exactlyEqual']
+                                and all(p['exactlyEqual'] for p in report['bindingBaseline']['unchangedPoseSkin'].values()))
     (a.audit/'saved-rig-verification.json').write_text(json.dumps(report, indent=2))
     if not report['reproduces']:
         raise ValueError('The delivered rig did not reproduce the recorded result')

@@ -14,6 +14,35 @@ from readiness.weight_rules import (attachment_fade, contact_masks, ownership_su
 
 
 class RigSculptTests(unittest.TestCase):
+    def test_turn_blades_descend_and_reflect_without_moving_root(self):
+        skeleton = rig.skeleton()
+        bones = rig.mirrored(skeleton['bones'])
+        rest = rig.fk(bones, [])
+        poses = {side: rig.fk(bones, skeleton['poses']['head-turn-'+side]) for side in ['left', 'right']}
+        for side in ['L', 'R']:
+            opposite = 'R' if side == 'L' else 'L'
+            for i in range(1, 5):
+                left = np.asarray(poses['left'][f'ear{i}_{side}'])
+                right = np.asarray(poses['right'][f'ear{i}_{opposite}'])
+                np.testing.assert_allclose(left*[-1, 1, 1], right, atol=1e-9)
+                self.assertLess(left[1, 2], left[0, 2])
+            head_only = rig.fk(bones, skeleton['poses']['head-turn-left'][:3])
+            np.testing.assert_allclose(poses['left'][f'ear1_{side}'][0], head_only[f'ear1_{side}'][0])
+            distal = np.asarray(poses['left'][f'ear4_{side}'])
+            direction = distal[1]-distal[0]
+            native = np.asarray(rest[f'ear4_{side}'])
+            native_direction = native[1]-native[0]
+            # Audit-6 rest is unchanged. Allow five degrees beyond its tilt.
+            native_tilt = np.arccos(-native_direction[2]/np.linalg.norm(native_direction))
+            self.assertLess(np.arccos(-direction[2]/np.linalg.norm(direction)), native_tilt+np.deg2rad(5))
+        for steps in skeleton['poses'].values():
+            for bone, axis, angle in steps:
+                if axis == 'move':
+                    continue
+                bounds = skeleton['limits'][bone.removesuffix('_L').removesuffix('_R')].get(axis[-1])
+                if bounds:
+                    self.assertTrue(bounds[0] <= angle <= bounds[1], (bone, axis, angle))
+
     def test_sided_surface_diffusion_releases_opposite_thigh_weight(self):
         points = np.array([[x, 0, 0] for x in [-.04, -.02, 0, .02, .04]])
         weights = np.tile([.3, .3, .4], (5, 1))

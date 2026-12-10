@@ -339,15 +339,27 @@ def root_weight_fields():
     return fields
 
 
+def hanging_turn_ears(sign):
+    """Drape the rear blade around the flank and the forward blade beside the chest.
+
+    World-axis bends return the lower chain toward gravity after the head turns.
+    Reflect x rotations evenly and y rotations oddly for the opposite turn.
+    The crown attachment and the original binding remain unchanged.
+    """
+    bends = {'L': [(-.03, -25), (-10.98, -.08), (7.91, -18.22), (18.95, 22.27)],
+             'R': [(9.86, 17.92), (25.48, 22.31), (4.03, -40), (-15.63, -10.77)]}
+    return [[f'ear{i}_{side if sign == 1 else ("R" if side == "L" else "L")}', axis, value]
+            for side, chain in bends.items() for i, (x, y) in enumerate(chain, 1)
+            for axis, value in [('x', x), ('y', y*sign)]]
+
+
 def skeleton():
     poses, limits, report = poses_and_limits()
     poses['look-blink'] = list(poses['look'])
     for side, sign in [('left', 1), ('right', -1)]:
         poses['head-turn-'+side] = [['neck', 'z', 45*sign], ['head', 'pz', 30*sign],
                                    ['head', 'px', -18],
-                                   ['ear1_'+('L' if sign == 1 else 'R'), 'py', -25*sign],
-                                   ['ear2_'+('L' if sign == 1 else 'R'), 'py', -30*sign],
-                                   ['ear1_'+('R' if sign == 1 else 'L'), 'py', 10*sign]]
+                                   *hanging_turn_ears(sign)]
     return {'creature': 'hypnopet', 'source': 'rig_sculpt.py: sculpt-654 refit over skin sections, carrying the rump warp; rabbit '
             'skeleton reference, revised after the audit-2 critic', 'bones': bones(),
             'separate': {name: 'head' for name in ['eye-left', 'eye-right',
