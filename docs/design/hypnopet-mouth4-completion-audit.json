@@ -8,7 +8,11 @@
   "evidence": {
     "work": {
       "path": "docs/design/hypnopet-mouth4-active-work.md",
-      "sha256": "424259cdf5038822ea1329c852a038fe93e309ade83a5ae46abeb5e01357408e"
+      "sha256": "988e37711caf18883ef6d879403394933d508c2cc746e327b2208be991373263"
+    },
+    "bundle": {
+      "path": "docs/design/hypnopet-mouth4-evidence.json",
+      "sha256": "1102450d8bc34cace028b67e65a097409c9b6c6ed50eea38c1264a2374691d64"
     }
   },
   "criteria": [
@@ -16,81 +20,90 @@
       "id": "appearance",
       "expectation": "Part A original visual target: casually shut relaxed lips, soft level corners, retained chin and no puff.",
       "status": "fail",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "assessment": "Original full visual gate fails: upper shelf, lower-jaw boundary, dark relaxed corners and slight tense lip roll remain. Candidate12 was the final authorized local try, rejected for no visible improvement and two tense pairs; candidate10 retained under the explicit finishing instruction. No owner approval or physical microscopic lip seal is claimed.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "rest",
       "expectation": "Exact approved bound rest, unchanged source inputs and binding.",
       "status": "pass",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "assessment": "Delivered audit14 bitwise bound rest, raw skin/topology, full weights, rest bone frames, separate bases and lid metadata match rig4. All ten approved sculpt654 inputs are unchanged. Regenerated audit15 matches binding/keys/drivers and all204 recorded evaluated surfaces bit for bit.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "collisions",
       "expectation": "Specified facial grid, breath phases and all action keys retain raw rig4 counts.",
       "status": "pass",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "assessment": "Raw original-quad BVH without new epsilon or exemption:126 facial-control states pass with0 new pairs and no outside-halo movement;22 breath checks and172 authored action-key checks pass. Final body stride0 vs rig4 cap1; extreme115 vs115; all other listed body poses0. Finite samples are not a continuous mathematical guarantee.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "eyes",
       "expectation": "All13native eye/lid cases retain their original margins.",
       "status": "pass",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "assessment": "All13 original native eye/lid cases pass their unchanged contact/head-frame/eye-clearance gates on the saved and reopened delivered rig. Corrected action renders independently preserve the actual blink values.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "width",
       "expectation": "No added front muzzle/cheek silhouette width across blends.",
-      "status": "pending",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "status": "pass",
+      "assessment": "Actual head/neck/jaw outer front silhouette has0.0mm maximum gain over17 planes and126 states, with no foreground or lateral clipping and ears excluded by unchanged skinning ownership. The foreground depth crop redistributes up to7.409mm as tissue moves vertically; both diagnostics remain disclosed. Maximum individual outward X is0.131893mm; no constant-volume or continuous-section guarantee. Independent reviewer agrees this is not an additional uncapped silhouette failure.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "breath",
       "expectation": "Calm open-mouth standing breath and chest-only slow closed breathing.",
       "status": "pass",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "assessment": "Native playable 12fps idle has three2.5second cycles, open jaw0..1.5degrees, spine0..-.18 and chest0..-.42degrees through existing bones. Real loose-mouth dog clip inspected before choosing authored amplitudes. Direct and independent decoded-frame review finds calm subtle breathing at192px; closed mouth suppresses jaw breath and sleep has4second chest-only cycle.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "actions",
       "expectation": "All requested pure facial tracks, anticipation, recovery and labeled run option.",
       "status": "pass",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "assessment": "Pure four-control tracks cover every requested action, both head directions,0.20second lead and0.40second recovery, three sniff dips, strike/contact, bark bursts, hard hit blink, yawn, sleep and labeled undecided open-run option. Existing-body poses are preview envelopes, not complete gaits or airborne choreography. Lip lick remains explicitly out of scope.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "artifacts",
       "expectation": "Every requested reviewed comparison, GIF, action sheet, run option, rig and report.",
-      "status": "pending",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "status": "pass",
+      "assessment": "All12 closed candidate sheets and final actual-rig comparison, three-cycle/two-view/two-size breathing.gif,13-row six320px-cell actions.jpg, six480px GIFs, labeled run options, saved/reopened audit14 rig and detailed report are delivered. Corrected full-visible-geometry cache produced212 faithful scene states; independent recheck resolves hit/pounce/yawn eyelid defects with zero provenance/hash mismatches. Old previews retained as superseded.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     },
     {
       "id": "verification",
       "expectation": "Tests, regeneration, scope, code/evidence hashes, independent review and owned-process cleanup.",
-      "status": "pending",
-      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "status": "pass",
+      "assessment": "All370 required studio discovery tests pass, including four render-identity regressions. Recipe key arrays and regenerated audit15 rig/evaluations reproduce exactly.52 final files and all code snapshots hash-match; all owned Blender processes exited. Correct branch/base, no staged changes, commits, pushes, switches, protected sculpt/build or other-creature edits. Repository changes remain below5MB each. Independent whole-result review and correction recheck found no uncapped unfinished defect.",
       "evidence": [
-        "work"
+        "work",
+        "bundle"
       ]
     }
   ],
@@ -100,40 +113,58 @@
       "criterion": "appearance",
       "status": "open",
       "observation": "Closed10 retains a broad upper-muzzle shelf, visible jaw line, dark relaxed corners and slightly rolled tense lip. Independent review fails the original visual gate.",
-      "nextAction": "Honor the explicit After closed10 finish boundary after final local12was rejected; disclose flaws, complete all B/C and verification work, do not claim aesthetic approval."
+      "nextAction": "No further visible endpoint edits authorized in this bounded run after rejected candidate12. Preserve this open original appearance failure and report the actual flaws; owner visual judgment is not implied."
     },
     {
       "id": "F-WIDTH",
       "criterion": "width",
-      "status": "in_progress",
+      "status": "resolved",
       "observation": "A foreground depth-cropped profile redistributes width as lips/chin move vertically; actual front silhouette and outward vertex motion are being checked separately.",
-      "nextAction": "Inspect actual front-silhouette grid and all raw width diagnostics, fix any genuine outward silhouette gain and disclose the distinction."
+      "nextAction": "None; retain actual result and regression evidence.",
+      "resolution": "Measured both depth-cropped and actual outer front profiles across the full control grid;0.0mm sampled outer gain. Retained and disclosed the7.409mm interior redistribution and0.131893mm outward-point diagnostic. Independent whole-result reviewer confirms the interpretation and finite limits.",
+      "resolutionEvidence": [
+        "work",
+        "bundle"
+      ]
     },
     {
       "id": "F-HANDOFF",
       "criterion": "verification",
-      "status": "in_progress",
+      "status": "resolved",
       "observation": "Final artifacts exist and technical gates pass; final independent audit, regeneration/source evidence binding and process cleanup remain.",
-      "nextAction": "Complete those checks, resolve executable findings, update report/work/audit and run the completion gate."
+      "nextAction": "None; retain actual result and regression evidence.",
+      "resolution": "Delivered all corrected previews and report, independent review and recheck, source/binding/regeneration proof,370 passing tests, final append-only ledger and DONE,52-file/code inventory and scoped process cleanup. No executable authorized follow-through remains within the explicit endpoint boundary.",
+      "resolutionEvidence": [
+        "work",
+        "bundle"
+      ]
     },
     {
       "id": "F-RENDER",
       "criterion": "artifacts",
-      "status": "in_progress",
+      "status": "resolved",
       "observation": "Fresh independent final review found cached body-identical frames with incorrect separate eyelids in hit,pounce and yawn.",
-      "nextAction": "Regenerate all previews using evaluated separate-mesh/world-frame cache identity, replace main outputs, decode and inspect them, and obtain independent resolution review."
+      "nextAction": "None; retain actual result and regression evidence.",
+      "resolution": "Replaced body-only render identity with evaluated body plus every separate mesh/world matrix/view. Added four meaningful regression tests, regenerated212states and all main previews, decoded GIFs and directly inspected corrected hit/pounce/yawn. Independent corrected-preview recheck verifies zero provenance/hash mismatches and resolves the image-first defect. Rig bytes and physics proofs remain unchanged.",
+      "resolutionEvidence": [
+        "work",
+        "bundle"
+      ]
     }
   ],
   "audit": {
-    "reviewer": "Primary direct render/data review; fresh visual reviewer10; final whole-result review pending.",
-    "comparison": "Original brief and references retained; closed-look failure remains explicit under delegated finish boundary.",
-    "regressions": "Final14passes raw collision and eye/lid gates; remaining scope/regeneration/width review pending.",
-    "scopeCheck": "No protected source or other creature changes; no commits/pushes/branch switch.",
-    "sessionId": "hypnopet-mouth4",
-    "requestId": "1482ca2a-6e4b-4383-91ff-b7819eaeba89",
-    "performedAt": "2026-12-11T01:35:52.668600+00:00"
+    "reviewer": "Primary direct artifact/data/code inspection; independent fresh candidate10 review; independent whole-result review and corrected-preview recheck in the hashed artifact bundle.",
+    "comparison": "Compared the full original mouth4 brief, prior mouth3/rest visual references and later exact finishing instruction against final actual-rig sheets and decoded GIFs. Original appearance remains failed/open; all uncapped B/C, preservation, sampled technical and delivery criteria pass.",
+    "regressions": "Final audit14 technical gates and eye/lid proofs pass. Regeneration equals204 recorded evaluations. Corrected cache preserves distinct lids for body-identical states and all370tests pass; independent recheck found no new substantive uncapped defect.",
+    "scopeCheck": "Branch studio-mouth4 remains at fc15f0a1b1188ac860fad8263b6f5d32abc73bc7. No staged/committed/pushed/switched changes, protected source changes or other-creature edits. Heavy artifacts external. All ten approved hashes unchanged, all task Blender processes exited.",
+    "sessionId": "01a26284-cc67-7c41-9931-924d82f31dbc",
+    "requestId": "17896c8e-135d-43bf-8a1a-0ff47d53113a",
+    "performedAt": "2026-12-11T01:57:30.346408+00:00"
   },
   "stop": {
-    "kind": "continue"
+    "kind": "user_stop",
+    "userWords": "If that does not visibly soften it, keep closed-10 as it is. List the jaw line and corner darkness as remaining flaws and move on to the full sampled-control proof, then Parts B and C.",
+    "source": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/mouth4/orchestrator-note.md, After closed-10, delegated by the user brief instruction to follow this note. Exact source SHA256 is bound in the repository evidence bundle.",
+    "reason": "Explicit bounded stop on further endpoint reshaping, after the final candidate12 attempt and all requested technical proof, B/C and delivery work have finished. This disposition preserves the original appearance FAIL/open finding; it is not a claim of full aesthetic completion, a blanket early stop, or owner approval."
   }
 }
