@@ -14,33 +14,35 @@ BREATH_JAW_DEGREES = 1.5
 BREATH_SPINE_DEGREES = -.18
 BREATH_CHEST_DEGREES = -.42
 
+RUN_MOUTH = -.25  # 3.75 degrees past the smile.
+
 DEFINITIONS = {
-    'idle': ('Idle stand', 'rest', 2.5, 0.),
-    'alert': ('Alert / listen / notice', 'look', 2.4, 0.),
-    'track-left': ('Head turn to track, left', 'head-turn-left', 2.4, 0.),
-    'track-right': ('Head turn to track, right', 'head-turn-right', 2.4, 0.),
-    'sniff': ('Sniff / investigate', 'sniff', 2.8, 0.),
-    'walk': ('Walk, stride pose', 'stride', 2.4, 0.),
-    'run': ('Run, closed per Nick', 'stride', 1.8, 0.),
-    'stalk': ('Stalk / crouch', 'crouch', 2.8, 1.),
-    'pounce': ('Pounce / bite, extreme pose', 'extreme', 2.2, 1.),
-    'bark': ('Bark / cry', 'look', 2.4, 0.),
-    'hit': ('Hit / flinch', 'crouch', 1.4, 1.),
-    'yawn': ('Yawn', 'rest', 4.2, 0.),
-    'sleep': ('Rest / sleep, rest pose', 'rest', 4.6, 0.),
+    'idle': ('Idle stand', 'rest', 2.5),
+    'alert': ('Alert / listen / notice', 'look', 2.4),
+    'track-left': ('Head turn to track, left', 'head-turn-left', 2.4),
+    'track-right': ('Head turn to track, right', 'head-turn-right', 2.4),
+    'sniff': ('Sniff / investigate', 'sniff', 2.8),
+    'walk': ('Walk, stride pose', 'stride', 2.4),
+    'run': ('Run, open mouth', 'stride', 1.8),
+    'stalk': ('Stalk / crouch', 'crouch', 2.8),
+    'pounce': ('Pounce / bite, extreme pose', 'extreme', 2.2),
+    'bark': ('Bark / cry', 'look', 2.4),
+    'hit': ('Hit / flinch', 'crouch', 1.4),
+    'yawn': ('Yawn', 'rest', 4.2),
+    'sleep': ('Rest / sleep, rest pose', 'rest', 4.6),
 }
 
 CURVES = {
-    'pounce': [(0., 1., 1., 0.), (.35, 1., 1., 0.), (.48, -1., 0., 0.),
-               (.58, -1., 0., 0.), (.66, 1., 1., .2), (1., 1., 1., 0.)],
-    'bark': [(0., 1., 0., 0.), (.10, 1., 0., 0.), (.18, -1., 0., .12),
-             (.27, 1., 0., 0.), (.37, 1., 0., 0.), (.46, -1., 0., .12),
-             (.55, 1., 0., 0.), (.63, 1., 0., 0.), (.72, -1., 0., .12),
-             (.82, 1., 0., 0.), (1., 1., 0., 0.)],
-    'yawn': [(0., 1., 0., .2), (.15, 0., 0., .7), (.40, -1., 0., .92),
-             (.62, -1., 0., .95), (.86, 0., 0., .7), (1., 1., 0., .35)],
-    'hit': [(0., 1., 1., 0.), (.10, 1., 1., 1.), (.55, 1., 1., 1.),
-            (1., 1., 1., 0.)],
+    'pounce': [(0., 1., 0.), (.35, 1., 0.), (.48, -1., 0.),
+               (.58, -1., 0.), (.66, 1., .2), (1., 1., 0.)],
+    'bark': [(0., 1., 0.), (.10, 1., 0.), (.18, -1., .12),
+             (.27, 1., 0.), (.37, 1., 0.), (.46, -1., .12),
+             (.55, 1., 0.), (.63, 1., 0.), (.72, -1., .12),
+             (.82, 1., 0.), (1., 1., 0.)],
+    'yawn': [(0., 1., .2), (.15, 0., .7), (.40, -1., .92),
+             (.62, -1., .95), (.86, 0., .7), (1., 1., .35)],
+    'hit': [(0., 1., 0.), (.10, 1., 1.), (.55, 1., 1.),
+            (1., 1., 0.)],
 }
 
 
@@ -79,31 +81,28 @@ def interpolate(curve, phase):
     for a, b in zip(curve[:-1], curve[1:]):
         if phase <= b[0]:
             weight = smooth((phase-a[0])/(b[0]-a[0]))
-            return [a[i]+(b[i]-a[i])*weight for i in range(1, 4)]
+            return [a[i]+(b[i]-a[i])*weight for i in range(1, len(a))]
     return list(curve[-1][1:])
 
 
-def sample(action, normalized, run_open=False):
-    """Return exactly mouth, mouthTension, blink and cyclic breath controls."""
+def sample(action, normalized):
+    """Return exactly mouth, blink and cyclic breath controls."""
     t = clamp(normalized)
     if action == 'idle':
-        return dict(mouth=0., mouthTension=0., blink=0., breath=t % 1.)
+        return dict(mouth=0., blink=0., breath=t % 1.)
     seconds, phase, closure = timing(action, t)
-    mouth, tension, blink = 1., DEFINITIONS[action][3], 0.
+    mouth, blink = (RUN_MOUTH if action == 'run' else 1.), 0.
     if action in CURVES:
-        mouth, tension, blink = interpolate(CURVES[action], phase)
+        mouth, blink = interpolate(CURVES[action], phase)
     if action == 'sleep':
         blink = 1.
-    if action == 'run' and run_open:
-        mouth = -.45
     mouth *= closure
-    tension *= closure
     blink *= closure
     end = DEFINITIONS[action][2]-REOPEN_SECONDS
     breath = max(0., seconds-end)/BREATH_SECONDS
     if action == 'sleep' and LEAD_SECONDS <= seconds <= end:
         breath = (seconds-LEAD_SECONDS)/4.
-    return dict(mouth=mouth, mouthTension=tension, blink=blink, breath=breath % 1.)
+    return dict(mouth=mouth, blink=blink, breath=breath % 1.)
 
 
 def body_steps(action, normalized, poses):

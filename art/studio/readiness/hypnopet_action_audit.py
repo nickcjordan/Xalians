@@ -6,16 +6,33 @@ from pathlib import Path
 import sys
 import time
 
-import bpy
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from readiness import hypnopet_actions as acts
 from readiness import hypnopet_face as face
-from readiness import rig_test as rt
+
+
+def unexpected_pairs(report):
+    """Only the exact audit-14 extreme can retain its original face pairs."""
+    extreme = report['bodyPoses']['extreme']
+    failures = []
+    # SHA-256 of json.dumps(sorted(pairs)) in mouth4/audit-14/action-audit.json.
+    original = '23307168e2241cc8b7733cf6618fc7b6e0eb8a7fc959a24458d7c361bf5e3910'
+    rows = [('body/extreme', extreme)]
+    rows.extend((f'action/{name}/{t}', row) for name, samples in report['actions'].items()
+                for t, row in samples.items() if row['newPairs'])
+    for label, row in rows:
+        if row['newPairs'] and (row['steps'] != extreme['steps'] or
+                hashlib.sha256(json.dumps(row.get('pairs', [])).encode()).hexdigest() != original):
+            failures.append(label)
+    return failures
 
 
 def main():
+    import bpy
+    from readiness import rig_test as rt
+
     ap = argparse.ArgumentParser()
     for key in ['rig', 'skeleton', 'out']:
         ap.add_argument('--'+key, type=Path, required=True)
@@ -32,7 +49,7 @@ def main():
               'method': 'Unmodified rig4 rig_test.overlaps on all original skin quads; subtract bound rest; no epsilon or exemptions.',
               'boundRestPairs': len(floor), 'baselineSeconds': time.monotonic()-start,
               'bodyPoses': {}, 'breath': {}, 'actions': {}, 'failures': []}
-    cache = {}
+    cache = {hashlib.sha256(rest.tobytes()).hexdigest(): {'newPairs': 0, 'seconds': 0.}}
 
     def measure(steps, controls):
         face.apply(rig, bones, steps, **controls)
@@ -57,7 +74,7 @@ def main():
 
     print('FULL REST', len(floor), report['baselineSeconds'], flush=True)
     for name, original in {'rest': [], **spec['poses']}.items():
-        controls = dict(mouth=1., mouthTension=1. if name in ['crouch', 'extreme'] else 0., blink=0., breath=0.)
+        controls = dict(mouth=1., blink=0., breath=0.)
         steps = [s for s in original if s[0] not in ['jaw', 'tongue1', 'tongue2']]
         if name == 'rest':
             controls['mouth'] = 0.
@@ -66,16 +83,29 @@ def main():
         if name == 'look-blink':
             controls['blink'] = 1.
         row = measure(steps, controls)
-        cap = 115 if name == 'extreme' else 1 if name == 'stride' else 0
+        cap = 115 if name == 'extreme' else 0
         row['cap'] = cap
         report['bodyPoses'][name] = row
         if row['newPairs'] > cap or row['limitViolations']:
             report['failures'].append('body/'+name)
         print('BODY', name, row['newPairs'], row['seconds'], flush=True)
         a.out.write_text(json.dumps(report, indent=2))
+    report['grid'] = {}
+    for name in ['rest', 'look', 'head-turn-left', 'head-turn-right', 'crouch', 'stride']:
+        steps = [s for s in spec['poses'].get(name, []) if s[0] not in ('jaw', 'tongue1', 'tongue2')]
+        mouths = [-1., -.5, 0., .25, .5, .75, 1.] if name == 'rest' else [.5, 1.]
+        for mouth in mouths:
+            for blink in ([0., .5, 1.] if name == 'rest' else [0.]):
+                key = f'{name}/{mouth}/{blink}'
+                row = measure(steps, dict(mouth=mouth, blink=blink, breath=0.))
+                report['grid'][key] = row
+                if row['newPairs'] or row['limitViolations']:
+                    report['failures'].append('grid/'+key)
+                print('GRID', key, row['newPairs'], flush=True)
+                a.out.write_text(json.dumps(report, indent=2))
     for phase in np.linspace(0., 1., 11):
         for mouth in [0., 1.]:
-            row = measure([], dict(mouth=mouth, mouthTension=0., blink=0., breath=float(phase)))
+            row = measure([], dict(mouth=mouth, blink=0., breath=float(phase)))
             row['jawDegrees'] = float(np.degrees(rig.pose.bones['jaw'].rotation_axis_angle[0]))
             key = f'{phase:.1f}/mouth{mouth:.0f}'
             report['breath'][key] = row
@@ -84,23 +114,22 @@ def main():
             print('BREATH', key, row['newPairs'], row['seconds'], flush=True)
         a.out.write_text(json.dumps(report, indent=2))
     for action in acts.DEFINITIONS:
-        variants = [False, True] if action == 'run' else [False]
-        for alternative in variants:
-            label = action+('-open-option' if alternative else '')
-            report['actions'][label] = {}
-            for t in acts.key_times(action):
-                controls = acts.sample(action, t, run_open=alternative)
-                steps = acts.body_steps(action, t, spec['poses'])
-                row = measure(steps, controls)
-                pose = acts.DEFINITIONS[action][1]
-                cap = 115 if pose == 'extreme' else 1 if pose == 'stride' else 0
-                row['cap'] = cap
-                key = f'{t:.9f}'
-                report['actions'][label][key] = row
-                if row['newPairs'] > cap or row['limitViolations']:
-                    report['failures'].append('action/'+label+'/'+key)
-                print('ACTION', label, key, row['newPairs'], row['seconds'], flush=True)
-                a.out.write_text(json.dumps(report, indent=2))
+        report['actions'][action] = {}
+        for t in acts.key_times(action):
+            controls = acts.sample(action, t)
+            steps = acts.body_steps(action, t, spec['poses'])
+            row = measure(steps, controls)
+            pose = acts.DEFINITIONS[action][1]
+            cap = 115 if pose == 'extreme' and steps == report['bodyPoses']['extreme']['steps'] else 0
+            row['cap'] = cap
+            key = f'{t:.9f}'
+            report['actions'][action][key] = row
+            if row['newPairs'] > cap or row['limitViolations']:
+                report['failures'].append('action/'+action+'/'+key)
+            print('ACTION', action, key, row['newPairs'], row['seconds'], flush=True)
+            a.out.write_text(json.dumps(report, indent=2))
+    report['unexpectedPairs'] = unexpected_pairs(report)
+    report['failures'].extend(report['unexpectedPairs'])
     report['passes'] = not report['failures'] and not floor
     report['uniqueSurfacesAudited'] = len(cache)
     report['seconds'] = time.monotonic()-start

@@ -38,11 +38,11 @@ def main():
     report = {'rigSha256': hashlib.sha256(a.rig.read_bytes()).hexdigest(),
               'rendererSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               'actionModuleSha256': hashlib.sha256(Path(acts.__file__).read_bytes()).hexdigest(),
-              'states': {}, 'breathing': [], 'sheet': {}, 'gifs': {}, 'runOptions': {}}
+              'states': {}, 'breathing': [], 'sheet': {}, 'gifs': {}}
     cache = {}
 
-    def render(action, normalized, view='threequarter', alternative=False):
-        controls = acts.sample(action, normalized, run_open=alternative)
+    def render(action, normalized, view='threequarter'):
+        controls = acts.sample(action, normalized)
         steps = acts.body_steps(action, normalized, spec['poses'])
         face.apply(rig, bones, steps, **controls)
         vertices = rt.evaluated(body)[0]
@@ -81,9 +81,6 @@ def main():
         report['gifs'][action] = [render(action, frame/count) for frame in range(count)]
         (a.out/'render-manifest.json').write_text(json.dumps(report, indent=2))
         print('ACTION GIF FRAMES', action, count, flush=True)
-    for alternative in [False, True]:
-        name = 'open-alternative' if alternative else 'closed-primary'
-        report['runOptions'][name] = render('run', .5, alternative=alternative)
     (a.out/'render-manifest.json').write_text(json.dumps(report, indent=2))
     print('ALL ACTUAL RIG RENDERS COMPLETE', len(report['states']), flush=True)
 

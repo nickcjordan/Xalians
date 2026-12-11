@@ -1,15 +1,15 @@
 """Invisible oral-roof separation while the head or mouth moves.
 
 The approved mesh contains nearly touching opposing roof quads at its center
-plane. Their graph-faired closed targets need a small clearance under float32
-head rotation. The key is exactly zero at approved neutral rest.
+plane. The open run, bark and recovery breath contact the split near z=383 mm.
+Separate only the center strip under motion, fading out toward V39.
 """
 import numpy as np
 
 from recon.mouth_relaxed import curvature_fade as fade
 
 
-def roof_delta(rest, edges, distance=.00005):
+def roof_delta(rest, edges, distance=.000001):
     p, e = np.asarray(rest), np.asarray(edges)
     degree = np.maximum(np.bincount(e.ravel(), minlength=len(p)), 1)
     neighbor_x = (np.bincount(e[:, 0], weights=p[e[:, 1], 0], minlength=len(p))
@@ -18,14 +18,14 @@ def roof_delta(rest, edges, distance=.00005):
     side = np.sign(x)
     center = abs(x) < 1e-7
     side[center] = np.sign(neighbor_x[center])
-    support = (fade((.004-abs(x))/.003)*fade((y+.226)/.006)
-               *fade((-.203-y)/.006)*fade((z-.376)/.004)*fade((.390-z)/.004))
+    support = (fade((.00025-abs(x))/.0002)*fade((y+.222)/.003)
+               *fade((-.208-y)/.003)*fade((.001-abs(z-.383))/.0005))
     delta = np.zeros_like(p)
     delta[:, 0] = distance*side*support
     return delta
 
 
-def install(body, rig, distance=.00005):
+def install(body, rig, distance=.000001):
     from readiness.rig_test import mesh_arrays
     rest = mesh_arrays(body.data)
     edges = np.array([list(e.vertices) for e in body.data.edges], np.int32)
@@ -39,7 +39,7 @@ def install(body, rig, distance=.00005):
         var = driver.variables.new(); var.name = name; var.type = 'SINGLE_PROP'
         var.targets[0].id, var.targets[0].data_path = rig, path
     rotation = '+'.join(f'{bone}{i}*{bone}{i}' for bone in ['head', 'neck'] for i in [1, 2, 3])
-    driver.expression = ('min(1,100*max(0,mouth,0.5*(1-cos(6.283185307179586*phase)),'
+    driver.expression = ('max(0,1-max(0,mouth))*min(1,100*max(0.5*(1-cos(6.283185307179586*phase)),'
                          f'sqrt({rotation})))')
     rig['mouth4RoofClearanceMeters'] = distance
     return {'maximumRawOffsetMeters': float(abs(delta).max()),

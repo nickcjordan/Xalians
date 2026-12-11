@@ -35,18 +35,18 @@ For a saved Hypnopet head rig, run `rig_details.py` through the Blender runner w
 For pose-only changes, `rig_repose.py --baseline <audit> --baseline-skeleton <json> --skeleton <json> --out <audit>` reopens the exact saved binding and rejects changes to any setting except poses. It measures all raw pose counts and renders side, three-quarter, front and back views. Binding metrics and tool hashes retain explicit baseline provenance. Run through the shared Blender runner. Add `--binding-baseline <audit> --baseline-skeleton <json>` to `rig_verify.py` to compare exact skin, topology, weights, bone rest frames, separate bases and lid metadata, plus evaluated skin for every unaffected pose.
 
 
-## Hypnopet sculpt-654 mouth and acting preview
+## Hypnopet sculpt-654 motion rig with V39
 
-`hypnopet_mouth_build.py` installs regenerating closed targets on the exact saved rig4 binding, preserving its weights, separate eyes and approved blink nodes. Use `blockout/hypnopet/mouth654_recipe.json`, the approved sculpt-654 build, rig4 skeleton, and packet cameras. It saves and reopens before measuring. Heavy outputs belong outside the repository.
+From the repository root, run the builder against a fresh output folder outside Git.
 
-`hypnopet_action_build.py --rig <closed rig> --skeleton <rig4 skeleton> --out <audit>` adds native breath phase drivers and a playable idle cycle. The current default includes a 0.05 mm internal oral-roof motion clearance that is zero at approved neutral rest. This is required by full posed BVH checks. No new bones or topology are added. The earlier audit-13 setup without clearance can be reproduced with `--roof-clearance 0`; it fails posed roof checks and is not the delivered rig.
+```powershell
+python art/studio/runner.py blender art/studio/readiness/hypnopet_action_build.py -- --out <folder>
+```
 
-`hypnopet_actions.sample(action, normalized)` returns mouth, mouthTension, blink and breath. Normalized time includes a 0.20-second mouth lead and 0.40-second reopen after settling. `body_steps` pairs these tracks with existing body poses and a small nose-down sniff. These are facial acting examples, not complete locomotion or attack-body animations. The run alternative remains an owner option.
+Defaults use the exact mouth4 audit-14 rig, closedface5 V39 standalone face and rig4 skeleton under the Hypnopet art-data folder. Use `--rig`, `--target` and `--skeleton` to relocate those inputs. The builder checks both blend hashes and indexed topology. It transfers V39's displacement from evaluated rest to the pre-armature basis, preserves the native idle, then saves, reopens and checks 21 blend positions. The older `hypnopet_mouth_build.py` and two-expression candidate tools are historical experiments.
 
-Use `hypnopet_face.apply` for direct posing. It detaches this tool's native idle demonstration, resets the body, restores driven axis-angle axes, and synchronizes blink evaluation. The serialized idle remains playable when the saved blend is opened normally. Tongue bones retain their original weights and jaw parenting.
+`hypnopet_actions.sample(action, normalized)` returns mouth, blink and breath. Run widens the smile to -0.25. Other non-idle tracks close over the 0.20 s lead and return over 0.40 s after settling. Pounce, bark and yawn retain their wide beats. `body_steps` illustrates each track with an existing pose envelope or sniff dips.
 
-Run `hypnopet_face_audit.py` for the 126-state mouth/tension/blink grid and exact binding/rest comparison. Its static halo includes the original jaw's throat weights. `hypnopet_action_audit.py` uses the unchanged full-body raw quad BVH test at every authored action key and eleven breath phases in open and closed states. `rig_details.py --measure-only` retains the 13 native eye/lid cases. No contact exemption or relaxed BVH tolerance is used.
+Use `hypnopet_face.apply(rig, bones, steps, **controls)` for direct posing. It detaches the native idle, resets the body, excludes legacy jaw and tongue steps, restores driven axes and synchronizes blink. Use zero breath for the resting linear blend. The shape key supplies all positive mouth displacement. The jaw opens for negative mouth and for breathing, with breath amplitude fading to zero at either endpoint. The tongue follows its jaw parent. A 0.001 mm center-roof split on 20 vertices clears open run, bark and recovery breath. Head, neck or breathing motion enables it. It vanishes at full closure.
 
-`hypnopet_action_render.py` renders the actual saved rig. Run `python -m readiness.hypnopet_action_sheet` from `art/studio` to compose the required GIFs and sheets. `hypnopet_closed_proof.py` and `hypnopet_mouth_sheet` make the final measured close-up comparison from the delivered motion rig.
-
-The mouth4 run retains closed-10 under the orchestrator's explicit finishing boundary. Its jaw line, corner darkness, and upper-muzzle shelf remain disclosed appearance flaws. Quantitative gates and unit tests do not turn that bounded handoff into owner approval.
+Run `hypnopet_action_audit.py --rig <blend> --skeleton <json> --out <report.json>` through the same runner for the full-body raw quad BVH grid, body poses, eleven breath phases at each endpoint and every action key. Use `rig_details.py --measure-only` with the original build, audit directory and skeleton for the 13 native eye and lid cases. The motion preview tools are `hypnopet_action_render.py` and `python -m readiness.hypnopet_action_sheet` from `art/studio`.

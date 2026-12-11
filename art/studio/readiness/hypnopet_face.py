@@ -190,7 +190,7 @@ def idle_cycle(rig):
     scene.frame_set(1)
 
 
-def apply(rig, bones, steps=(), mouth=0., mouthTension=0., blink=0., breath=0., **unused):
+def apply(rig, bones, steps=(), *, mouth=0., blink=0., breath=0., **legacy):
     """Pose with the driven axis restored after matrix_basis resets."""
     import bpy
     from mathutils import Vector
@@ -205,13 +205,37 @@ def apply(rig, bones, steps=(), mouth=0., mouthTension=0., blink=0., breath=0., 
     if rig.get('mouth4BreathInstalled'):
         rig['breath'] = 0.
     rig.update_tag(); bpy.context.view_layer.update()
-    rt.pose(rig, bones, [s for s in steps if s[0] != 'jaw'])
+    rt.pose(rig, bones, [s for s in steps if s[0] not in ('jaw', 'tongue1', 'tongue2')])
     for name in ['jaw', *(['spine', 'chest'] if rig.get('mouth4BreathInstalled') else [])]:
         bone = rig.pose.bones[name]
         axis = bone.bone.matrix_local.to_3x3().inverted()@Vector((1., 0., 0.))
         bone.rotation_axis_angle[1:] = axis
-    rig['mouth'], rig['mouthTension'] = float(mouth), float(mouthTension)
+    rig['mouth'] = float(mouth)
+    if 'mouthTension' in rig:  # Historical two-key candidate scenes only.
+        rig['mouthTension'] = float(legacy.get('mouthTension', 0.))
     if rig.get('mouth4BreathInstalled'):
         rig['breath'] = float(breath)
     set_blink(rig, blink)
     bpy.context.view_layer.update()
+
+
+LOOK_CONTROLS = {
+    'fur_glow': (1., 'Fur glow intensity when the look is applied.'),
+    'horn_glow': (0., 'Horn glow intensity when the look is applied.'),
+    'horn_phase': (0., 'Normalized horn effect phase when the look is applied.'),
+}
+
+
+def install_look_controls(rig):
+    """Reserve float channels for look development without adding drivers."""
+    for name, (value, description) in LOOK_CONTROLS.items():
+        rig[name] = value
+        rig.id_properties_ui(name).update(min=0., max=1., soft_min=0., soft_max=1.,
+                                          default=value, description=description)
+
+
+def v39_key(raw, bound, target):
+    """Transfer the evaluated displacement into the pre-armature basis."""
+    if raw.shape != bound.shape or bound.shape != target.shape:
+        raise ValueError('V39 and both rest surfaces must share vertex IDs')
+    return (raw+(target-bound)).astype(np.float32)
