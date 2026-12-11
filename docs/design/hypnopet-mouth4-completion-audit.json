@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 1,
+  "id": "hypnopet-mouth4",
+  "outcome": "Follow the full mouth4 brief: closed expressions on rig4/sculpt654, calm open-mouth idle breathing, dog-inspired action tracks and all requested visual and quantitative evidence, preserving explicit finishing boundaries.",
+  "authorizedScope": "This worktree Hypnopet only; no commits/pushes/branch switches/protected sculpt or build edits/other creatures. Heavy artifacts remain in the external mouth4 folder.",
+  "workRecord": "docs/design/hypnopet-mouth4-active-work.md",
+  "artifactRoot": "C:/dev/art-data/studio/blockout/hypnopet/codex-runs/mouth4",
+  "evidence": {
+    "work": {
+      "path": "docs/design/hypnopet-mouth4-active-work.md",
+      "sha256": "424259cdf5038822ea1329c852a038fe93e309ade83a5ae46abeb5e01357408e"
+    }
+  },
+  "criteria": [
+    {
+      "id": "appearance",
+      "expectation": "Part A original visual target: casually shut relaxed lips, soft level corners, retained chin and no puff.",
+      "status": "fail",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "rest",
+      "expectation": "Exact approved bound rest, unchanged source inputs and binding.",
+      "status": "pass",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "collisions",
+      "expectation": "Specified facial grid, breath phases and all action keys retain raw rig4 counts.",
+      "status": "pass",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "eyes",
+      "expectation": "All13native eye/lid cases retain their original margins.",
+      "status": "pass",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "width",
+      "expectation": "No added front muzzle/cheek silhouette width across blends.",
+      "status": "pending",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "breath",
+      "expectation": "Calm open-mouth standing breath and chest-only slow closed breathing.",
+      "status": "pass",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "actions",
+      "expectation": "All requested pure facial tracks, anticipation, recovery and labeled run option.",
+      "status": "pass",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "artifacts",
+      "expectation": "Every requested reviewed comparison, GIF, action sheet, run option, rig and report.",
+      "status": "pending",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    },
+    {
+      "id": "verification",
+      "expectation": "Tests, regeneration, scope, code/evidence hashes, independent review and owned-process cleanup.",
+      "status": "pending",
+      "assessment": "Current measured status and remaining obligations are retained in the work record.",
+      "evidence": [
+        "work"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-APPEARANCE",
+      "criterion": "appearance",
+      "status": "open",
+      "observation": "Closed10 retains a broad upper-muzzle shelf, visible jaw line, dark relaxed corners and slightly rolled tense lip. Independent review fails the original visual gate.",
+      "nextAction": "Honor the explicit After closed10 finish boundary after final local12was rejected; disclose flaws, complete all B/C and verification work, do not claim aesthetic approval."
+    },
+    {
+      "id": "F-WIDTH",
+      "criterion": "width",
+      "status": "in_progress",
+      "observation": "A foreground depth-cropped profile redistributes width as lips/chin move vertically; actual front silhouette and outward vertex motion are being checked separately.",
+      "nextAction": "Inspect actual front-silhouette grid and all raw width diagnostics, fix any genuine outward silhouette gain and disclose the distinction."
+    },
+    {
+      "id": "F-HANDOFF",
+      "criterion": "verification",
+      "status": "in_progress",
+      "observation": "Final artifacts exist and technical gates pass; final independent audit, regeneration/source evidence binding and process cleanup remain.",
+      "nextAction": "Complete those checks, resolve executable findings, update report/work/audit and run the completion gate."
+    },
+    {
+      "id": "F-RENDER",
+      "criterion": "artifacts",
+      "status": "in_progress",
+      "observation": "Fresh independent final review found cached body-identical frames with incorrect separate eyelids in hit,pounce and yawn.",
+      "nextAction": "Regenerate all previews using evaluated separate-mesh/world-frame cache identity, replace main outputs, decode and inspect them, and obtain independent resolution review."
+    }
+  ],
+  "audit": {
+    "reviewer": "Primary direct render/data review; fresh visual reviewer10; final whole-result review pending.",
+    "comparison": "Original brief and references retained; closed-look failure remains explicit under delegated finish boundary.",
+    "regressions": "Final14passes raw collision and eye/lid gates; remaining scope/regeneration/width review pending.",
+    "scopeCheck": "No protected source or other creature changes; no commits/pushes/branch switch.",
+    "sessionId": "hypnopet-mouth4",
+    "requestId": "1482ca2a-6e4b-4383-91ff-b7819eaeba89",
+    "performedAt": "2026-12-11T01:35:52.668600+00:00"
+  },
+  "stop": {
+    "kind": "continue"
+  }
+}

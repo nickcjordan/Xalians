@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 1,
+  "task": "hypnopet-mouth4",
+  "artifactRoot": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4",
+  "recordedAt": "2026-12-11T01:56:33.072159+00:00",
+  "keptClosedCandidate": 10,
+  "deliveredRig": "audit-14/rigged.blend",
+  "artifacts": {
+    "brief.md": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\brief.md",
+      "sha256": "01082e621ffbfc4ecfd52f32db04cee0856e4a7c6ece81a7017a68ceb8cf2bf4",
+      "bytes": 9023
+    },
+    "orchestrator-note.md": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\orchestrator-note.md",
+      "sha256": "32785fbc4ff3e356406b23bd2830f53068e5248799167b5203dd0a8745335d60",
+      "bytes": 3267
+    },
+    "selected.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\selected.json",
+      "sha256": "f6a6e77624fada84593edafc2a63ac0229e92c06f79165a7bb149b2d8e9ef366",
+      "bytes": 1503
+    },
+    "closed-10-final.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-10-final.jpg",
+      "sha256": "702d453c12c0f712fb2c4c093ed0ac706aa8d1acaa69e6f1d9b85d2246e4b6e2",
+      "bytes": 764035
+    },
+    "breathing.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\breathing.gif",
+      "sha256": "af5e370015f4075ffbc86748620b2df95eb1ce50e2d84d835b6c4ca0d192d714",
+      "bytes": 8871399
+    },
+    "actions.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions.jpg",
+      "sha256": "0c57d3a1e5fb1f09bf3c023b701acf7a1f4284a504b6752381e34a4feabe3d56",
+      "bytes": 1496106
+    },
+    "run-mouth-options.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\run-mouth-options.jpg",
+      "sha256": "e23c463357fca6878116572c870bbb6b348b48a1f2b044ddb66846b45a9300b2",
+      "bytes": 64559
+    },
+    "breathing-contact.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\breathing-contact.jpg",
+      "sha256": "cbfb10a366ba968779d174dd9cae78e33285c8f7de178afea31468c92d0c11a2",
+      "bytes": 262726
+    },
+    "gif-contact.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\gif-contact.jpg",
+      "sha256": "31c27c450fb88177cb1d2413b6e055bc3bdf92cf16bd85207c50b9ad5576a257",
+      "bytes": 465968
+    },
+    "gif-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\gif-verification.json",
+      "sha256": "05c38d1b9bfe41cd9fced28a32de67f27b69f6a5c88dd607b411a00e8ac11dbe",
+      "bytes": 1171
+    },
+    "report.md": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\report.md",
+      "sha256": "24f2dd83ea2f875dae1065020e253bf1fe9adcbefbb5f765ff4176a4e2ddc411",
+      "bytes": 11389
+    },
+    "progress.txt": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\progress.txt",
+      "sha256": "bcd7bb5f7ad23af115dfe48bf1bf69b9dc6b13c966962557ea1f9a7ddbf977d8",
+      "bytes": 5379
+    },
+    "unit-tests.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\unit-tests.json",
+      "sha256": "8c73a463348b099c78a6925e464b7cbdcd44fdcaf3e32d2f371a76b34604309a",
+      "bytes": 120
+    },
+    "unit-tests.txt": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\unit-tests.txt",
+      "sha256": "118d375427b6a4b31f750f03ad40d41f5026d73f6f44f8998a91e9cb8dfbdc7a",
+      "bytes": 660
+    },
+    "scope-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\scope-verification.json",
+      "sha256": "ca9e8b6e393e099680e3713f265824bcdbea986625f064ed3debf8eb18ed0840",
+      "bytes": 3151
+    },
+    "source-binding-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\source-binding-verification.json",
+      "sha256": "0763045ca7d2e91f6bb6b642d8b0fe231f5f5e322c752e7d442743e3eea35b5a",
+      "bytes": 58689
+    },
+    "reproduction-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\reproduction-verification.json",
+      "sha256": "5b08207eddab05e2db18b15b7df7468836da1761cf39c0a3491f0622f5bdd1f8",
+      "bytes": 83349
+    },
+    "front-width-grid.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\front-width-grid.json",
+      "sha256": "3d9a7deb29c681e01ac3f582cf261570813e9b43c3458f028903e841997f7002",
+      "bytes": 75341
+    },
+    "front-silhouette-grid.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\front-silhouette-grid.json",
+      "sha256": "797cc8fbfc951723b67b3fae5692da7f5cb79b147554b2e3f8064b1a1ef75fe4",
+      "bytes": 81035
+    },
+    "render-correction-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\render-correction-verification.json",
+      "sha256": "6a29e350d26e42b14468a4ea53424ebabd7db92e355d087148a4b303d4e77b0e",
+      "bytes": 1027
+    },
+    "independent-review-10.md": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\independent-review-10.md",
+      "sha256": "47526fab5705a3b2ebe29c947aa32f5fd75cdbee01805651dd2d8bcae1c913e8",
+      "bytes": 4760
+    },
+    "independent-final-review.md": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\independent-final-review.md",
+      "sha256": "13964d2f5c258938f808e2c09d2e5615740cecc3d18988a320eef137e57d7247",
+      "bytes": 17453
+    },
+    "process-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\process-verification.json",
+      "sha256": "505586a3db90ad3a45f65f28df6aadd2ef80ee1ccfbf0d9e2bd98c88c9557acb",
+      "bytes": 297
+    },
+    "final-code/manifest.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\final-code\\manifest.json",
+      "sha256": "c78ecafbcd82b4bfb7e30c3cf5d22b2773c26303f8fd76b8d730ae1fe5f53042",
+      "bytes": 11852
+    },
+    "audit-14/rigged.blend": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\rigged.blend",
+      "sha256": "fda5da0eddf7772f027a41dfb63ff857afa325455c59ee8a4fc32965710c4d44",
+      "bytes": 144728865
+    },
+    "audit-14/clearance-installation.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\clearance-installation.json",
+      "sha256": "dbb0b0c1c2680892b50ecd96110d6ea8461ce2018edbae08d9a0c9437d11359e",
+      "bytes": 264
+    },
+    "audit-14/control-grid.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\control-grid.json",
+      "sha256": "89069b7c404454f3162a1f45b15f99e847ef3aed293cad92251f3cb29e256b00",
+      "bytes": 11937
+    },
+    "audit-14/action-audit.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\action-audit.json",
+      "sha256": "37f79fc41d44f76aee4c9280d730ccd190eaf8ff383792f21e0fdd5f75448e61",
+      "bytes": 316463
+    },
+    "audit-14/detail-verification.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\detail-verification.json",
+      "sha256": "ce85f8af7bcf4dd8c38cb4d039765274d71ac9f9ae5a8cdfd99906eabdc47e16",
+      "bytes": 98038
+    },
+    "audit-14/closed-proof/candidate.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\closed-proof\\candidate.json",
+      "sha256": "378c8430cd22239b1cab27d4840f5198da73d48aeddbcc327013fe8bb18f4e0b",
+      "bytes": 1528
+    },
+    "audit-14/motion-renders-corrected/render-manifest.json": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\motion-renders-corrected\\render-manifest.json",
+      "sha256": "755266556028dcb174e48cfd2b4ea0d9777fc874c41cb7ad004edc0c442b896e",
+      "bytes": 259484
+    },
+    "audit-14/closed-proof/rest-surface.npz": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\closed-proof\\rest-surface.npz",
+      "sha256": "06dc539e3273e47fb4187ad2e85d93325e6d959806a2db872dec81d4eaa5d48b",
+      "bytes": 2507153
+    },
+    "audit-14/closed-proof/relaxed-surface.npz": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\closed-proof\\relaxed-surface.npz",
+      "sha256": "f02a08e67699fbe1c8266721d4db91db3ea153f1e7a324dd23c19bd577bb38cd",
+      "bytes": 2538469
+    },
+    "audit-14/closed-proof/tense-surface.npz": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\audit-14\\closed-proof\\tense-surface.npz",
+      "sha256": "6c05f9b0da804c7c79e058964bc3646f076404cc2bfa3c6d779695dd808c407c",
+      "bytes": 2539583
+    },
+    "closed-1.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-1.jpg",
+      "sha256": "915540876110083cd3010940708f6db83a0353ef016fb4fcffd818a58eda71b9",
+      "bytes": 762767
+    },
+    "closed-2.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-2.jpg",
+      "sha256": "bfbcd30512c773194e125710d1cb37206418e83de698c8b2cf14844fae72f270",
+      "bytes": 765449
+    },
+    "closed-3.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-3.jpg",
+      "sha256": "607c35d854ff5eac64461d2027638a8a9d926534532ee6f4ed7573199d6794f1",
+      "bytes": 757555
+    },
+    "closed-4.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-4.jpg",
+      "sha256": "931b0c8528fd671ceb162c0e7be8d5a25e2756fb4664e109431a9fdf69d3b409",
+      "bytes": 761715
+    },
+    "closed-5.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-5.jpg",
+      "sha256": "be05c36c746fb9a26f7a472b481edf31e054b057a016b7308a3e9b3ba4026e5f",
+      "bytes": 763734
+    },
+    "closed-6.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-6.jpg",
+      "sha256": "8c8687d39dab787c97e4d03bc742eb89af6fb2cef6ed2c067c0a9cf6906ed4db",
+      "bytes": 765011
+    },
+    "closed-7.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-7.jpg",
+      "sha256": "0f5718d58348a412507356477499cda1eba876100ee978149f445d1e054a47cb",
+      "bytes": 763262
+    },
+    "closed-8.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-8.jpg",
+      "sha256": "c07f13b40bf48a7f189184cc0eb581ec0506d6735ecee00f3fe8bcc19edaec3b",
+      "bytes": 763121
+    },
+    "closed-9.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-9.jpg",
+      "sha256": "e3a7467867422775bad89ce234e90452214ce9365f58ebe535f1748e8635282f",
+      "bytes": 763186
+    },
+    "closed-10.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-10.jpg",
+      "sha256": "9be969185895d12fe3fa72ee846574dd9af46c173b3caecd78e767b0ed9f4ae2",
+      "bytes": 763335
+    },
+    "closed-11.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-11.jpg",
+      "sha256": "485ef6a1b8e5eb9b23e943bd23bbb06ecd8c27ae74b6ddf076441319bfd93df8",
+      "bytes": 763103
+    },
+    "closed-12.jpg": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\closed-12.jpg",
+      "sha256": "b2e9c51864db79b05339a4a2587062bc0e6999eab58436f0e06798adf2a8d442",
+      "bytes": 763726
+    },
+    "actions-idle.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions-idle.gif",
+      "sha256": "dd3d297c8acc952a5c3488a729ce560301227ca7734d19218ba164db75e434e2",
+      "bytes": 1096295
+    },
+    "actions-alert.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions-alert.gif",
+      "sha256": "131a3b73ab87972a16aadd4cebca61eab351bebc70a8d42ac5ad822f4c56b4ec",
+      "bytes": 659204
+    },
+    "actions-sniff.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions-sniff.gif",
+      "sha256": "d7552b3652ae418a3ad937b6d3b738ac9dc7e7a9c75f84a746573cbe3c71d03c",
+      "bytes": 1219656
+    },
+    "actions-pounce.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions-pounce.gif",
+      "sha256": "a6f1705346d97c8e815e95e8d47697d12132b19266f70468c425447c5ca9f0fe",
+      "bytes": 1014040
+    },
+    "actions-bark.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions-bark.gif",
+      "sha256": "c526fc47745d9bbc0128acadf4e5352558c0b816348fab6257fe4d9d60e3b1cb",
+      "bytes": 1088326
+    },
+    "actions-yawn.gif": {
+      "path": "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\codex-runs\\mouth4\\actions-yawn.gif",
+      "sha256": "4f407230d233ab9dab664f35c63722393168196a8cf93431a6dd2cebdf6d0af4",
+      "bytes": 1795090
+    }
+  },
+  "code": {
+    "art/studio/blockout/hypnopet/mouth654_recipe.json": {
+      "sha256": "f6a6e77624fada84593edafc2a63ac0229e92c06f79165a7bb149b2d8e9ef366",
+      "bytes": 1503,
+      "snapshot": "final-code\\repository\\art\\studio\\blockout\\hypnopet\\mouth654_recipe.json"
+    },
+    "art/studio/blockout/hypnopet/recipe/cameras.json": {
+      "sha256": "feaa0fa559ba980ba85b35d8b7eeca73b08152bbe0e041689795c0029aa9c577",
+      "bytes": 8132,
+      "snapshot": "final-code\\repository\\art\\studio\\blockout\\hypnopet\\recipe\\cameras.json"
+    },
+    "art/studio/blockout/hypnopet/rig_sculpt.py": {
+      "sha256": "d4dca381250f956fa2ece566ffa3ceed2ec179edd387b522c850408e1cbe8378",
+      "bytes": 28633,
+      "snapshot": "final-code\\repository\\art\\studio\\blockout\\hypnopet\\rig_sculpt.py"
+    },
+    "art/studio/packet_render.py": {
+      "sha256": "bf88456c0990496d51de88373787954554e97a8cb7ac40b9d8683b61968a9126",
+      "bytes": 12965,
+      "snapshot": "final-code\\repository\\art\\studio\\packet_render.py"
+    },
+    "art/studio/readiness/README.md": {
+      "sha256": "282053bc5f49607d12c1826b5292e1159e448407c61be0326064f5efbfd73c46",
+      "bytes": 9462,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\README.md"
+    },
+    "art/studio/readiness/blink_rig.py": {
+      "sha256": "7e91cba611496234a3ae2f1201ff4ec27fd400d0f785fd338d20f4e7050fa88e",
+      "bytes": 7124,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\blink_rig.py"
+    },
+    "art/studio/readiness/hypnopet_action_audit.py": {
+      "sha256": "2a989fd3dcb21c5e58c1a31f88b1ad898149bde8eaf3f60744e8c9584812b29b",
+      "bytes": 5214,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_action_audit.py"
+    },
+    "art/studio/readiness/hypnopet_action_build.py": {
+      "sha256": "4690a37e04c06a82d8baf189edb236a619a4c77c4bc4d1c7be9d98dc8eda7d77",
+      "bytes": 3083,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_action_build.py"
+    },
+    "art/studio/readiness/hypnopet_action_render.py": {
+      "sha256": "00f46fe7eebc5a092f13028ea94ba0ebb8e9dac2fb3a4a4d83e1bf83b0a81c01",
+      "bytes": 4658,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_action_render.py"
+    },
+    "art/studio/readiness/hypnopet_action_sheet.py": {
+      "sha256": "a1e54b1f2c2db96000e617478b25bf3caa9d79e9bdbd71bdfaaca645de8396ba",
+      "bytes": 4314,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_action_sheet.py"
+    },
+    "art/studio/readiness/hypnopet_actions.py": {
+      "sha256": "63b71ebb4f6cc768fc84fd1fbb8583d5bdbc923f66d6b7f5529477858d39f0dd",
+      "bytes": 5658,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_actions.py"
+    },
+    "art/studio/readiness/hypnopet_closed_proof.py": {
+      "sha256": "c8df6553bbf0679a1825fcdc5561a1e1960d8c53272e3089a643900b9c27f64e",
+      "bytes": 2771,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_closed_proof.py"
+    },
+    "art/studio/readiness/hypnopet_face.py": {
+      "sha256": "00666106d5a73c5b4bf8a9bab5c3c863f50f68bb5723dde2734298d6a50412cd",
+      "bytes": 11158,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_face.py"
+    },
+    "art/studio/readiness/hypnopet_face_audit.py": {
+      "sha256": "a0c42bfeee5213e51bf16e5722ed1825a76471e4f7fc851707fee03c6d959810",
+      "bytes": 3513,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_face_audit.py"
+    },
+    "art/studio/readiness/hypnopet_motion_clearance.py": {
+      "sha256": "772bc1f136447fd45fb7d1fac4c855818ddc2386312cd89a35711ccf61ba41b5",
+      "bytes": 2465,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_motion_clearance.py"
+    },
+    "art/studio/readiness/hypnopet_mouth_build.py": {
+      "sha256": "0b4d72341614a888c3f32992902c9debc447447366943d0f0792beaef362f7a8",
+      "bytes": 6471,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_mouth_build.py"
+    },
+    "art/studio/readiness/hypnopet_mouth_sheet.py": {
+      "sha256": "9b2125cd66422a677909034b329721b2bbbb37d5e5a4c1f23a650ab5e800c912",
+      "bytes": 3287,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_mouth_sheet.py"
+    },
+    "art/studio/readiness/hypnopet_render_identity.py": {
+      "sha256": "c386975e9eeeee87522d09f348896cf06ddbf200f98f25479dd27b7ea247b1fd",
+      "bytes": 542,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\hypnopet_render_identity.py"
+    },
+    "art/studio/readiness/mouth_chin_sheet.py": {
+      "sha256": "85afe4f92d706349a7d227daa88d92b4de17633134f91b2381e20d433b3787ac",
+      "bytes": 5537,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\mouth_chin_sheet.py"
+    },
+    "art/studio/readiness/mouth_rig.py": {
+      "sha256": "5b652ba64e6861026a0afe0affe71206b4f09db5ef0db9931d3287c4f1f09471",
+      "bytes": 7598,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\mouth_rig.py"
+    },
+    "art/studio/readiness/rig_details.py": {
+      "sha256": "ad5cd8baf99360fb6a63af207a864a20bca71757d359c12ff67f99aa5f02e931",
+      "bytes": 11387,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\rig_details.py"
+    },
+    "art/studio/readiness/rig_test.py": {
+      "sha256": "3ab78524eda55fea5e305c59d4a3ed4388d371531356cb4159440afd3eba2f4d",
+      "bytes": 48328,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\rig_test.py"
+    },
+    "art/studio/readiness/rig_verify.py": {
+      "sha256": "8a3698a70168a38376a605e8a0f7de9901abce0a8c993ca6fb305106520ac759",
+      "bytes": 7532,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\rig_verify.py"
+    },
+    "art/studio/readiness/weight_rules.py": {
+      "sha256": "802b5f2abd8988ee3633d7ae1eecaca8ef3d1a32414376362400961ea4893f95",
+      "bytes": 12443,
+      "snapshot": "final-code\\repository\\art\\studio\\readiness\\weight_rules.py"
+    },
+    "art/studio/recon/eyelids.py": {
+      "sha256": "b5519f04441f339ad8804eabf782ea26052f5b41bee0c8bd07c16b3bc9f2f492",
+      "bytes": 3304,
+      "snapshot": "final-code\\repository\\art\\studio\\recon\\eyelids.py"
+    },
+    "art/studio/recon/mouth_corrective.py": {
+      "sha256": "35dd7550ee5f14961f92aa0d908d4c98adc1e90c2f31b1a5f5c1fbb60f59efe2",
+      "bytes": 9472,
+      "snapshot": "final-code\\repository\\art\\studio\\recon\\mouth_corrective.py"
+    },
+    "art/studio/recon/mouth_relaxed.py": {
+      "sha256": "a40c9801e369bda4cd23f07e441806ed29b7c42ca66dc93395f3c8bea78281ca",
+      "bytes": 1731,
+      "snapshot": "final-code\\repository\\art\\studio\\recon\\mouth_relaxed.py"
+    },
+    "art/studio/recon/mouth_seal.py": {
+      "sha256": "0ad44263f7afff85b2b650c57dc9201af8a0b2bfc8cc2dedf919cee7293824a5",
+      "bytes": 1457,
+      "snapshot": "final-code\\repository\\art\\studio\\recon\\mouth_seal.py"
+    },
+    "art/studio/recon/mouth_surface.py": {
+      "sha256": "47ccb330cc7cf0e7b6d7aded805893577fc1e8eecf5a7aee2f28ee2db27b06d2",
+      "bytes": 6326,
+      "snapshot": "final-code\\repository\\art\\studio\\recon\\mouth_surface.py"
+    },
+    "art/studio/recon/mouth_tongue.py": {
+      "sha256": "f63c4e3423b3709bb284333199a035faa30415673fdf9381954fc32e207cf686",
+      "bytes": 1851,
+      "snapshot": "final-code\\repository\\art\\studio\\recon\\mouth_tongue.py"
+    },
+    "art/studio/runner.json": {
+      "sha256": "7ecc1f9c3370d82beed9ce98eb4f05811dab9cb300266ec2b098c19a6c45f91f",
+      "bytes": 1284,
+      "snapshot": "final-code\\repository\\art\\studio\\runner.json"
+    },
+    "art/studio/runner.py": {
+      "sha256": "857e8dfaf21b599922709d1acaeff8a1ff5f7ef0ae946a94f490fcc16bd99acc",
+      "bytes": 9237,
+      "snapshot": "final-code\\repository\\art\\studio\\runner.py"
+    },
+    "art/studio/tests/test_hypnopet_actions.py": {
+      "sha256": "63277e68a3d50fa37827d587abdaca8c760c9ee4faa2ac98e9d750adcd1a3ed2",
+      "bytes": 4001,
+      "snapshot": "final-code\\repository\\art\\studio\\tests\\test_hypnopet_actions.py"
+    },
+    "art/studio/tests/test_hypnopet_motion_clearance.py": {
+      "sha256": "627f4236d7581ed9d43f09c980475640097124224c8bf0210fc3bdbceae87ce6",
+      "bytes": 873,
+      "snapshot": "final-code\\repository\\art\\studio\\tests\\test_hypnopet_motion_clearance.py"
+    },
+    "art/studio/tests/test_hypnopet_render_identity.py": {
+      "sha256": "0a668c05a97a420d312265c7a49900d5b868c8a75fbfad761d3b3d60cb5e5e8b",
+      "bytes": 1370,
+      "snapshot": "final-code\\repository\\art\\studio\\tests\\test_hypnopet_render_identity.py"
+    },
+    "art/studio/tests/test_mouth_seal.py": {
+      "sha256": "43752e9dc5ee10c21516d5cf393cd8779b9b6897c71176553a82964053528112",
+      "bytes": 1352,
+      "snapshot": "final-code\\repository\\art\\studio\\tests\\test_mouth_seal.py"
+    },
+    "run-tools/extract_source.py": {
+      "sha256": "889c00c3f209af5e8d59c3df6bc9338b6144e541708d886ca53e74c36aab32b4",
+      "bytes": 1641,
+      "snapshot": "final-code\\run-tools\\extract_source.py"
+    },
+    "run-tools/finalize_evidence.py": {
+      "sha256": "5e96c7e1a7c66408d4ecaaa2497d682ffa044d0661af6a8638688a1802b1cb77",
+      "bytes": 6267,
+      "snapshot": "final-code\\run-tools\\finalize_evidence.py"
+    },
+    "run-tools/install_clearance.py": {
+      "sha256": "463943293f12da80e0426b8baf4ddb2616f57dc0200f90c9322efe79d07d816d",
+      "bytes": 1074,
+      "snapshot": "final-code\\run-tools\\install_clearance.py"
+    },
+    "run-tools/measure_silhouette_grid.py": {
+      "sha256": "94ecc2472a9a1d0913246174032c8d73cd893bcb690c628d7c29b8ff997dbeb8",
+      "bytes": 2995,
+      "snapshot": "final-code\\run-tools\\measure_silhouette_grid.py"
+    },
+    "run-tools/measure_width_grid.py": {
+      "sha256": "e0416965ec1ae538a61c315e0173523498e58dce3f2a45abe55e1ac11e6ade2c",
+      "bytes": 2191,
+      "snapshot": "final-code\\run-tools\\measure_width_grid.py"
+    },
+    "run-tools/probe_corner_seal.py": {
+      "sha256": "51cfa0d73b723f1b0235a656084b34022c3d3b5698abe6524e13ab17fb71ccbb",
+      "bytes": 1200,
+      "snapshot": "final-code\\run-tools\\probe_corner_seal.py"
+    },
+    "run-tools/probe_diffusion.py": {
+      "sha256": "841b569f6c8c35991f3b1df5764d29335c5f22bd960ab8741fe01565ef47f811",
+      "bytes": 1953,
+      "snapshot": "final-code\\run-tools\\probe_diffusion.py"
+    },
+    "run-tools/probe_inner_corner.py": {
+      "sha256": "4d303a4cae812b4d19cdf3307b30d19e81d951423e0308cb0036199fc8efd333",
+      "bytes": 1855,
+      "snapshot": "final-code\\run-tools\\probe_inner_corner.py"
+    },
+    "run-tools/probe_targets.py": {
+      "sha256": "1ffd57b716e7162a8567e68f0769a83404f4d618c889232fe2d1db59839eb323",
+      "bytes": 1545,
+      "snapshot": "final-code\\run-tools\\probe_targets.py"
+    },
+    "run-tools/verify_gifs.py": {
+      "sha256": "92b9017b5178215e778bd5aaa070e092716022a3d16d8c5a40d54c3308cbfded",
+      "bytes": 1506,
+      "snapshot": "final-code\\run-tools\\verify_gifs.py"
+    },
+    "run-tools/verify_previews.py": {
+      "sha256": "b98544051eb3e2207937e6b7711e5a63e7e4f7c337d6414e15bb55272695e9db",
+      "bytes": 2681,
+      "snapshot": "final-code\\run-tools\\verify_previews.py"
+    },
+    "run-tools/verify_reproduction.py": {
+      "sha256": "b80baa5eb250dbd4f41b3ea6e2dcfc57c8b5f7648b8fe9c6d68af27b23e6e789",
+      "bytes": 3222,
+      "snapshot": "final-code\\run-tools\\verify_reproduction.py"
+    },
+    "run-tools/verify_source_binding.py": {
+      "sha256": "34ef3f74a8121d84a75d209f18cda32ae5ea6c3f29f618731e5c89f969624b6c",
+      "bytes": 868,
+      "snapshot": "final-code\\run-tools\\verify_source_binding.py"
+    },
+    "run-tools/write_report.py": {
+      "sha256": "ab2be99fd42aac45ae60c46d582718b5bb8f8623625e156476c225261f55af20",
+      "bytes": 14054,
+      "snapshot": "final-code\\run-tools\\write_report.py"
+    },
+    "input/rig4-skeleton-kept.json": {
+      "sha256": "74fcb0a0079efa0c07e10a30839e51b99f7d60934c35271906c291312db57d4c",
+      "bytes": 24329,
+      "snapshot": "final-code\\input\\rig4-skeleton-kept.json"
+    }
+  },
+  "gitDiffCheckPassed": true,
+  "changedFiles": {
+    "art/studio/blockout/hypnopet/mouth654_recipe.json": 1503,
+    "art/studio/readiness/README.md": 9462,
+    "art/studio/readiness/hypnopet_action_audit.py": 5214,
+    "art/studio/readiness/hypnopet_action_build.py": 3083,
+    "art/studio/readiness/hypnopet_action_render.py": 4658,
+    "art/studio/readiness/hypnopet_action_sheet.py": 4314,
+    "art/studio/readiness/hypnopet_actions.py": 5658,
+    "art/studio/readiness/hypnopet_closed_proof.py": 2771,
+    "art/studio/readiness/hypnopet_face.py": 11158,
+    "art/studio/readiness/hypnopet_face_audit.py": 3513,
+    "art/studio/readiness/hypnopet_motion_clearance.py": 2465,
+    "art/studio/readiness/hypnopet_mouth_build.py": 6471,
+    "art/studio/readiness/hypnopet_mouth_sheet.py": 3287,
+    "art/studio/readiness/hypnopet_render_identity.py": 542,
+    "art/studio/readiness/mouth_chin_sheet.py": 5537,
+    "art/studio/recon/mouth_corrective.py": 9472,
+    "art/studio/recon/mouth_seal.py": 1457,
+    "art/studio/tests/test_hypnopet_actions.py": 4001,
+    "art/studio/tests/test_hypnopet_motion_clearance.py": 873,
+    "art/studio/tests/test_hypnopet_render_identity.py": 1370,
+    "art/studio/tests/test_mouth_seal.py": 1352,
+    "docs/design/hypnopet-mouth4-active-work.md": 21785,
+    "docs/design/hypnopet-mouth4-completion-audit.json": 6223,
+    "docs/design/hypnopet-mouth4-evidence.json": 30912
+  },
+  "largestChangedFileBytes": 30912,
+  "scope": {
+    "branch": "studio-mouth4",
+    "head": "fc15f0a1b1188ac860fad8263b6f5d32abc73bc7",
+    "approved654Inputs": {
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\blockout.blend": {
+        "before": "f1ddeaaf38e54d1fefc14089dcf04bed7123165b34bb5d0de8d49b3d4f9a6c47",
+        "after": "f1ddeaaf38e54d1fefc14089dcf04bed7123165b34bb5d0de8d49b3d4f9a6c47",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\blockout.blend1": {
+        "before": "7329f673c9e1bf6bda04d1907c35d730adea1b95b62324bfdd649c4f45ba096d",
+        "after": "7329f673c9e1bf6bda04d1907c35d730adea1b95b62324bfdd649c4f45ba096d",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\blockout.glb": {
+        "before": "d4187665d187939d36344647da9023bf0d658ef9b377b6d05a9864beb1675d42",
+        "after": "d4187665d187939d36344647da9023bf0d658ef9b377b6d05a9864beb1675d42",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\blockout.npz": {
+        "before": "f6963bb5baefbeb0f4ed17b858a6020b59d40053058089cf3199bae827b03a8e",
+        "after": "f6963bb5baefbeb0f4ed17b858a6020b59d40053058089cf3199bae827b03a8e",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\oral-material.json": {
+        "before": "ac6a78b6e466c6a318df44aa38cf218b7c2ce7b4e9e186b91e03b0fdefeb06bc",
+        "after": "ac6a78b6e466c6a318df44aa38cf218b7c2ce7b4e9e186b91e03b0fdefeb06bc",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\orbital-config.json": {
+        "before": "c754618e38ac2ea7733e0ecb1024385ab4d4d907e6dd50d779b67650dd4574ba",
+        "after": "c754618e38ac2ea7733e0ecb1024385ab4d4d907e6dd50d779b67650dd4574ba",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\orbital-construction.json": {
+        "before": "89ace7815ae8f5280f54ddbafcd7cc3e85b97eb92008fcb3585d8d22968d2f1d",
+        "after": "89ace7815ae8f5280f54ddbafcd7cc3e85b97eb92008fcb3585d8d22968d2f1d",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\orbital-reference.json": {
+        "before": "d64b50aa502f130afef96856c80c32a562880988d24e6932e702431e8d30f9b7",
+        "after": "d64b50aa502f130afef96856c80c32a562880988d24e6932e702431e8d30f9b7",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\build\\record.json": {
+        "before": "3e81c85310860c67a2558de8f12b7972fad0614c0311d4d43b22e48dbd816ec0",
+        "after": "3e81c85310860c67a2558de8f12b7972fad0614c0311d4d43b22e48dbd816ec0",
+        "unchanged": true
+      },
+      "C:\\dev\\art-data\\studio\\blockout\\hypnopet\\sculpt-654\\spec.json": {
+        "before": "e28e2d6103c633eba81da085d46d1335bbb1e51b4ae41e247440f735ecc5f91d",
+        "after": "e28e2d6103c633eba81da085d46d1335bbb1e51b4ae41e247440f735ecc5f91d",
+        "unchanged": true
+      }
+    },
+    "allTenUnchanged": true,
+    "recipeExactlySelected": true,
+    "protectedSourceDiff": ""
+  },
+  "allOwnedBlendersExited": true,
+  "appearanceStatus": "Original visual gate remains failed under the explicit delegated endpoint finishing boundary. No owner approval claimed.",
+  "renderStatus": "Corrected full-visible-geometry render identity; 212 states regenerated, directly inspected and independently rechecked. Incorrect eyelid preview finding resolved."
+}

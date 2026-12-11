@@ -4,9 +4,6 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
-
-from readiness.mouth_sheet import font
 
 
 def section(points, triangles, labels, tongue):
@@ -39,6 +36,8 @@ def landmarks(segments, crossing_labels, mouth, tongue):
 
 
 def compose(run, candidate, preview, baseline, build, reference, rig=None):
+    from PIL import Image, ImageDraw
+    from readiness.mouth_sheet import font
     source = np.load(build/'blockout.npz')
     keys = list(source['partKeys'])
     cols = [('Standby', baseline, 'standby-planning'),

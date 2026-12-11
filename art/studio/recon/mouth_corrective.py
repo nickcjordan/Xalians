@@ -119,6 +119,9 @@ def contour_target(points, config):
                 targets.append([x*side, y, z])
         sources.append([0., -.236, .325])
         targets.append([0., -.240, .330])
+    for fixed in config.get('fixedLandmarks', []):
+        sources.append(fixed)
+        targets.append(fixed)
     centers = np.array(sources)
     if config.get('jawFirst'):
         p = jaw_transform(p, config.get('jawDegrees', -12.))
