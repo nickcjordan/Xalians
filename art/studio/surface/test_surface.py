@@ -41,6 +41,61 @@ class Coat(unittest.TestCase):
     def test_inverted_falloff(self):
         np.testing.assert_allclose(smooth(np.arange(5), 3.0, 1.0), [1, 1, 0.5, 0, 0])
 
+    def test_inner_lip_return_and_corners(self):
+        from surface.smile import inner_lip
+
+        # V39 rest samples from the bevel, the two points and the back fold,
+        # followed by outer muzzle, cheek, tongue, lower jaw and oral lining.
+        samples = np.array(
+            [
+                [0.2, -244.1, 382],
+                [14.5, -256.5, 373.9],
+                [35.8, -238.2, 376.5],
+                [0.5, -223.8, 385.2],
+                [25.8, -233.8, 358.7],
+                [33.6, -213.6, 383.7],
+                [10, -272, 380],
+                [39, -241, 371],
+                [0, -226, 370],
+                [0, -251, 349.6],
+                [0.5, -217.5, 382.9],
+            ],
+            "f",
+        )
+        for sign in (-1, 1):
+            strength, depth = inner_lip(samples * [sign, 1, 1])
+            np.testing.assert_array_equal(strength, [1] * 6 + [0] * 5)
+            self.assertEqual(depth[1], 0)
+            self.assertGreater(depth[3], 0.98)
+
+    def test_saved_v4b_paint_and_roots(self):
+        override = os.environ.get("HYPNOPET_LOOK_V4B")
+        path = Path(override or "C:/dev/art-data/studio/blockout/hypnopet/look/v4b")
+        if not override and not path.exists():
+            self.skipTest("Set HYPNOPET_LOOK_V4B to the verified v4b package")
+        current = json.loads((path / "integrity.json").read_text())
+        original = Path(os.environ.get("HYPNOPET_LOOK_V4", path.parent / "v4"))
+        before = json.loads((original / "integrity.json").read_text())
+        paint = current["inner_lip"]
+        self.assertEqual(paint["count"], 2_228_114)
+        # SHA-256 of all v4 rest roots as ordered little-endian float32 XYZ.
+        self.assertEqual(
+            paint["roots"],
+            "07fdb951116cb2bd3924db044d4e1f553f4c9be7e9829dbf24c831588976ff13",
+        )
+        self.assertGreater(paint["painted_vertices"], 0)
+        self.assertGreater(paint["recolored_curves"], 0)
+        curves = current["curve_attributes"].copy()
+        curves.pop("inner_lip")
+        self.assertEqual(curves, before["curve_attributes"])
+        self.assertEqual(current["undercoat"], before["undercoat"])
+        self.assertEqual(current["different"], [])
+        manifest = json.loads((path / "manifest.json").read_text())
+        for name in ("furred.blend", "integrity.json"):
+            with (path / name).open("rb") as stream:
+                actual = hashlib.file_digest(stream, "sha256").hexdigest()
+            self.assertEqual(actual, manifest["sha256"][name])
+
     def test_pad_orientation(self):
         u = np.array([46, 46, 46, 46], "f")
         np.testing.assert_allclose(

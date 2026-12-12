@@ -58,6 +58,62 @@ def pigment(distance):
     return 1 - smooth(distance, -0.48, 0.67)
 
 
+def inner_lip(p):
+    """Coverage and depth on V39's upper return, in rest millimeters."""
+    x, y, z = p.T
+    a = abs(x)
+    # Start within the shut band. Its back edge sweeps forward again at
+    # the two points. Stop at the oral lining and taper into the corners.
+    front = np.interp(a, [0, 16, 24, 29, 33, 38], [-257, -260, -257, -257, -252, -250])
+    floor = np.interp(a, [0, 7, 20, 26, 31, 36], [376, 372, 372, 374, 377, 374])
+    roof = (
+        smooth(y - front, -1, 1)
+        * smooth(y, -219, -221)
+        * smooth(z - floor, -1, 0)
+        * smooth(z, 390, 388)
+        * smooth(a, 36, 34)
+    )
+    # Follow the raised far side of the fold and the falling edge at
+    # the jaw. The exposed edge at the front keeps its original taper.
+    fold = smooth(y, -249, -244)
+    corner = (
+        smooth(a, 28, 31)
+        * smooth(a, 38.5, 36 + 0.6 * fold)
+        * smooth(y, -252, -250)
+        * smooth(y, -228, -233)
+        * smooth(z, 368 - 1.5 * fold, 373 - 3.5 * fold)
+        * smooth(z, 385 + 2 * fold, 383 + 2.5 * fold)
+    )
+    # Two small breaks in the oral mask show from across the open mouth.
+    # Stay on the inner wall, away from the cheek and the lower rim.
+    back_corner = (
+        smooth(a, 31, 32.5)
+        * smooth(a, 35, 34)
+        * smooth(y, -221, -218)
+        * smooth(y, -204, -207)
+        * smooth(z, 380, 382)
+        * smooth(z, 387, 385)
+    )
+    lower = (
+        smooth(a, 22, 24)
+        * smooth(a, 29, 27.5)
+        * smooth(y, -242, -239)
+        * smooth(y, -229, -231)
+        * smooth(z, 355, 357)
+        * smooth(z, 364, 362)
+    )
+    coverage = np.maximum.reduce([roof, corner, back_corner, lower])
+    return coverage.astype("f"), smooth(y, -247, -222)
+
+
+def root_digest(points, lengths):
+    """Hash the first XYZ of each stored strand in curve order."""
+    import hashlib
+
+    starts = np.cumsum(lengths, dtype=np.int64) - lengths
+    return hashlib.sha256(points[starts].astype("<f4", copy=False).tobytes()).hexdigest()
+
+
 def cheek_parting(roots, zones, closed):
     # Only the longer nap at the cheek can sweep across the little shadow
     # below the upturn. Keep the short muzzle and orbital cut intact.
