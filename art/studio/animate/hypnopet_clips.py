@@ -25,6 +25,7 @@ class Clip:
 
 EMPATHY = 'sig.empathic-steadying'
 TRANCE = 'sig.chromatic-horn-trance'
+HAPPY = 'emote.happy'
 CLIPS = {
     'idle': Clip(5000, 1700, loop=True),
     'move': Clip(542, 225, loop=True, travel=450),
@@ -38,6 +39,7 @@ CLIPS = {
     'act.heavy': Clip(1417, 485, dict(emit=620, recover=1100)),
     EMPATHY: Clip(1917, 850, dict(emit=850, recover=1500)),
     TRANCE: Clip(2083, 1100, dict(emit=700, recover=1700)),
+    HAPPY: Clip(1750, 375, dict(open=250, close=1500)),
 }
 
 
@@ -96,7 +98,7 @@ class Body:
     spread: float = 0
     flick: float = 0
     wag: float = 0
-    mouth: float = 0
+    mouth: float = 1
     blink: float = 0
     breath: float = 0
     fur_glow: float = 1
@@ -116,7 +118,6 @@ def body(name, t):
         inhale = .5*(1-cos(2*pi*p.breath))
         strength = inhale*(1 if t<2370 else .88)
         nod = track(t,(0,0),(490,0),(1730,1.5),(3050,-.25),(4270,1.35),(end,0))
-        p.mouth = -.115*strength
         p.sweep = 2*track(t,(0,0),(575,0),(1910,1),(3040,-.3),(4460,.83),(end,0))
         p.blink = sum(pulse(t, a, a+65, a+100, a+194) for a in (910, 3410, 3690))
         curious = pulse(t, 680, 1380, 2180, 3080)
@@ -141,7 +142,8 @@ def body(name, t):
         p.sweep = track(t, (0,-8), (94,4), (202,34), (274,28), (371,-32), (442,-38), (end,-8))
         p.spread = track(t, (0,5), (190,8), (306,3), (439,12), (end,5))
         p.flick = track(t, (0,-9), (110,30), (221,16), (397,-18), (end,-9))
-        p.mouth = track(t, (0,-.14), (146,-.23), (311,-.12), (389,-.42), (480,-.1), (end,-.14))
+    elif name==HAPPY:
+        greeting(p,t)
     else:
         acting(p, name, t, end)
     breath = breath_pose(p.breath, p.mouth)
@@ -198,6 +200,33 @@ def brace(p,sign):
     bank = degrees(atan2(3*sign,depth)-atan2(dx+3*sign,s.imag-70))
     a,b = solve(30-75j,-15-115j,complex(-128-s.real,-depth),pitch,-1)
     return (swivel(-pitch,bank,pitch+a),(b,0,0),swivel(-pitch-a-b,-bank,0),(0,0,0)),dx
+
+
+def sway_leg(t,p,hind,sign):
+    """Bank each leg toward its stationary sole as the rump sways laterally."""
+    hip,shoulder,_,pitch = origins(p)
+    ankle = .15*p.lift
+    target = 185+45j+(27+30j)*rot(ankle)-hip if hind else -95+70j-shoulder
+    # The hock and wrist have different rest offsets from their proximal joints.
+    lateral = (5 if hind else 3)*sign
+    depth = (hypot(lateral-p.side,target.imag)**2-lateral**2)**.5
+    bank = degrees(atan2(lateral,depth)-atan2(lateral-p.side,-target.imag))
+    goal = complex(target.real,-depth)
+    if hind:
+        a,b = solve(-57-49.21j,94-73.44j,goal,p.hips,1)
+        return (swivel(-p.hips,bank,p.hips+a),(b,0,0),
+                swivel(-p.hips-a-b,-bank,ankle),(-ankle,0,0),(0,0,0)),True
+    a,b = solve(30-75j,-15-115j,goal,pitch,-1)
+    planted = (swivel(-pitch,bank,pitch+a),(b,0,0),swivel(-pitch-a-b,-bank,0),(0,0,0))
+    dt = -9*sign
+    if t<600:
+        weight = pulse(t,134+dt,268,361,505+dt)
+        up = (14,-37,44,-5)
+    else:
+        weight = pulse(t,646+dt,747,799,922+dt)
+        up = (11,-28,34,-4)
+    angles,_ = lift_paws(tuple(x for x,y,z in planted),up,weight)
+    return tuple((x,y*(1-weight),z*(1-weight)) for x,(_,y,z) in zip(angles,planted)),not weight
 
 
 def slump(p,sign):
@@ -311,6 +340,13 @@ def sample(name,t,*,ear_follow=False):
     for side,sign in [('L',1),('R',-1)]:
         for hind,group in [(True,('thigh','shin','ankle','foot','toes')),
                            (False,('upperarm','forearm','hand','paw'))]:
+            if name==HAPPY:
+                rotations,planted = sway_leg(t,p,hind,sign)
+                if planted:
+                    plants[('hind_' if hind else 'fore_')+side] = complex(0,-p.side)
+                for bone,xyz in zip(group,rotations):
+                    angles[bone+'_'+side] = xyz
+                continue
             if name=='faint' and hind and p.roll:
                 rotations,delta = slump(p,sign)
                 if t>=950:
@@ -357,12 +393,24 @@ def sample(name,t,*,ear_follow=False):
         spread = (p.spread*.6+c*.4)*(1+.045*sign)+abs(p.look)*.81
         if name==TRANCE:
             spread += (.32*y-.81*abs(p.look))
+        if name==HAPPY:
+            spread -= .47*abs(p.look)
+            if sign>0:
+                # Clear the haunch as the near ear falls past the turning cheek.
+                spread += 7*pulse(at,431,579,1146,1310)
         if name=='evade' and sign<0:
             spread -= 18*pulse(t,138,239,267,391)
         root = clamp(-pitch*.39+.11*swing,-20,20)
         fold = clamp(-pitch-root+.64*swing+lag*.5,-30,30)
         blade = clamp(-pitch-root-fold+.74*a+.26*swing+lag,-40,40)
         tip = clamp(-pitch-root-fold-blade+.76*b+.44*distal-.33*(swing-a)+lag,-40,40)
+        if name==HAPPY:
+            perk = 6*pulse(at,135,230,317,484)+9*pulse(at,605,693,751,919)
+            root += perk
+            fold -= perk
+            tip -= 12*pulse(at,645,759,787,913)
+            if sign>0:
+                fold -= 8*pulse(at,456,614,1120,1340)
         if name=='guard':
             # Wrap the middle around the shoulder and let the free tip fall.
             fold += 8+sign
@@ -417,14 +465,48 @@ def contact_boundaries(name):
     return sorted(boundaries)
 
 
+def greeting(p,t):
+    """Two forepaw bounces under three quick, progressively softer pants."""
+    events = CLIPS[HAPPY].events
+    start,stop = events['open'],events['close']
+    p.mouth = track(t,(95,1),(start,0),(300,0),(540,.10),(1210,.10),(stop,1))
+    pant = 0
+    for a,peak,b,depth in ((300,375,540,.25),(635,708,875,.24),(970,1042,1210,.22)):
+        if a<=t<=b:
+            # A quick drop, then a longer exhale back to the small smile.
+            p.breath = .5*((t-a)/(peak-a) if t<peak else (b-t)/(b-peak))
+            pant = .5*(1-cos(2*pi*p.breath))
+            p.mouth = (.0 if a==300 and t<peak else .10)*(1-pant)-depth*pant
+    p.blink = pulse(t,1294,1330,1355,1412)
+    dip = pulse(t,0,96,109,218)
+    spring = pulse(t,141,308,334,512)+.56*pulse(t,633,750,780,925)
+    land = pulse(t,436,537,550,706)+.7*pulse(t,877,958,969,1115)
+    greet = pulse(t,99,270,1160,1530)
+    sway = pulse(t,228,369,1204,1370)
+    phase = 2*pi*(t-297)/296
+    p.side = 13*sway*sin(phase)
+    bob = sway*cos(phase)
+    p.lift = -12*dip-5*spring-9*land-2*pant+4.5*bob
+    p.hips = 1.3*dip-6*spring+land+.9*bob
+    p.bend = -5*spring
+    p.chest = 2*dip-3*spring+2*land+3.8*pant
+    p.neck = 4*dip+9*spring-8*greet-2*land-3*pant
+    p.nod = 2*dip-3*greet+1.8*pant+3*land-.9*bob
+    p.look = track(t,(83,0),(352,5),(790,10),(1220,4),(1550,0))
+    p.tilt = track(t,(145,0),(375,4),(804,-9),(1050,-7),(1480,0))
+    p.sweep = track(t,(0,0),(117,-5),(286,11),(480,-6),(605,1),(758,9),
+                    (924,-5),(1050,3),(1220,-2),(1400,2),(1600,0))
+    p.spread = 9*spring+2*greet
+    p.flick = -10*dip+greet*(16+15*cos(phase+.75))
+    p.wag = -30*pulse(t,176,324,1170,1335)*sin(phase+.92)
+
+
 def acting(p,name,t,end):
-    """Anticipation, impact and recovery accents. The closure leads the voluntary actions."""
-    p.mouth = pulse(t,0,min(190,end*.18),end-min(380,end*.33),end)
+    """Anticipation, impact and recovery accents."""
     if name=='hurt':
         recoil = pulse(t,8,86,105,359)
         squash = pulse(t,3,118,148,460)
         relax = pulse(t,337,458,462,601)
-        p.mouth = pulse(t,0,42,329,end)
         p.blink = pulse(t,21,78,180,347)
         p.lift = -33*squash
         p.hips = -5*recoil+2*squash
@@ -463,7 +545,6 @@ def acting(p,name,t,end):
         p.blink = .46*pulse(t,351,394,414,486)
     elif name=='guard':
         set_pulse = pulse(t,43,250,277,667)
-        p.mouth = 1
         p.breath = .19*(1-cos(4*pi*t/end))
         p.lift = -22-3*set_pulse
         p.hips = 2.6+.55*set_pulse
@@ -476,7 +557,6 @@ def acting(p,name,t,end):
         p.blink = .16+.035*set_pulse
         p.flick = -19-6*set_pulse
     elif name=='displaced':
-        p.mouth = pulse(t,0,54,549,end)
         up = pulse(t,88,216,258,399)
         rock = pulse(t,273,411,448,567)
         land = pulse(t,447,555,564,736)
@@ -491,7 +571,7 @@ def acting(p,name,t,end):
         p.flick = 29*up-21*rock
         p.blink = .84*pulse(t,242,332,466,666)
     else:
-        gestures(p,name,t,end)
+        gestures(p,name,t)
 
 
 def other_legs(name,t,p,hind,side,down):
@@ -522,13 +602,12 @@ def other_legs(name,t,p,hind,side,down):
     return mix(down,air,w),None if w or sliding else 0
 
 
-def gestures(p,name,t,end):
+def gestures(p,name,t):
     if name=='held':
         pull = pulse(t,48,638,651,755)
         recoil = pulse(t,658,754,761,924)
         tremble = sin(2*pi*(t-791)/109)*pulse(t,756,890,1210,1472)
         dart = pulse(t,928,1008,1090,1268)
-        p.mouth = 1
         p.lift = -15-13*pull+6.6*tremble-3*recoil
         p.hips = 2+7*pull
         p.bend = 1-17*pull
@@ -577,7 +656,6 @@ def gestures(p,name,t,end):
     elif name=='faint':
         collapse = smooth((t-461)/489)
         sway = pulse(t,62,287,312,712)
-        p.mouth = smooth(t/175)
         p.blink = track(t,(71,0),(368,.37),(474,.23),(788,1))
         p.look = 13*sway-6*pulse(t,345,548,552,821)
         p.tilt = 10*sway

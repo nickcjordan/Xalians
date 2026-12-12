@@ -4,7 +4,7 @@ from pathlib import Path
 import runpy
 import unittest
 
-from animate.hypnopet_clips import CLIPS, TRANCE, manifest, sample
+from animate.hypnopet_clips import CLIPS, HAPPY, TRANCE, manifest, sample
 
 
 class ClipTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class ClipTests(unittest.TestCase):
                         self.assertEqual(end,home)
 
     def test_manifest(self):
-        self.assertEqual(len(manifest()),12)
+        self.assertEqual(len(manifest()),13)
         self.assertEqual(json.loads(Path(__file__).with_name('clips.json').read_text()),manifest())
         for row in manifest():
             self.assertEqual(row['travelMm'],450 if row['name']=='move' else 0)
@@ -53,8 +53,33 @@ class ClipTests(unittest.TestCase):
                         self.assertTrue(0<=controls[prop]<=1,(name,t,prop))
                     if name==TRANCE:
                         self.assertEqual(controls['blink'],0)
-                    if name in ('idle','move'):
-                        self.assertLessEqual(controls['mouth'],0)
+                    if name!=HAPPY:
+                        self.assertEqual(controls['mouth'],1)
+
+    def test_closed_default(self):
+        for name,c in CLIPS.items():
+            for i in range(c.frames()+1):
+                if name!=HAPPY or i in (0,c.frames()):
+                    pose = sample(name,i*c.ms/c.frames(),ear_follow=True)
+                    self.assertEqual(pose['controls']['mouth'],1,(name,i))
+
+    def test_happy_greeting(self):
+        c = CLIPS[HAPPY]
+        self.assertFalse(c.loop)
+        self.assertEqual(c.events,dict(open=250,close=1500))
+        self.assertEqual(sample(HAPPY,250)['controls']['mouth'],0)
+        self.assertEqual(sample(HAPPY,1500)['controls']['mouth'],1)
+        for t in (310,770):
+            self.assertEqual(set(sample(HAPPY,t)['plants']),{'hind_L','hind_R'})
+        for t in (560,950):
+            self.assertEqual(len(sample(HAPPY,t)['plants']),4)
+        for t,depth in ((375,.25),(708,.24),(1042,.22)):
+            p = sample(HAPPY,t)['controls']
+            self.assertAlmostEqual(p['breath'],.5)
+            self.assertAlmostEqual(p['mouth'],-depth)
+        for t in (540,875,1210):
+            self.assertAlmostEqual(sample(HAPPY,t)['controls']['mouth'],.10)
+        self.assertEqual(sample(HAPPY,1350)['controls']['blink'],1)
 
     def test_hop_and_impulse(self):
         self.assertEqual(sample('move',210)['plants'],{})
@@ -68,7 +93,12 @@ class ClipTests(unittest.TestCase):
             for t in range(0,clip.ms,5):
                 p = sample(name,t)
                 offset = p['side'],p['back']
-                if name!='evade':
+                if name==HAPPY:
+                    self.assertLessEqual(abs(p['side']),13)
+                    self.assertEqual(p['back'],0)
+                    for delta in p['plants'].values():
+                        self.assertEqual(delta,complex(0,-p['side']))
+                elif name!='evade':
                     self.assertEqual(offset,(0,0))
                 elif p['plants']:
                     self.assertIn(offset,[(0,0),(40,130)])
@@ -85,13 +115,6 @@ class ClipTests(unittest.TestCase):
             self.assertEqual(before,sample(name,c.key))
 
     def test_native_controls(self):
-        for name,c in CLIPS.items():
-            t = c.events.get('emit',c.key)
-            m = sample(name,t)['controls']['mouth']
-            if name in ('idle','move'):
-                self.assertLessEqual(m,0)
-            else:
-                self.assertEqual(m,1,name)
         for t in (701,813,999,1199):
             a,b = (sample(TRANCE,t+d)['controls']['horn_phase'] for d in (0,500))
             self.assertAlmostEqual(a,b)
@@ -102,6 +125,7 @@ class ClipTests(unittest.TestCase):
         self.assertEqual(contact_boundaries('evade'),[103,115,391,403,453,465,705,717])
         self.assertEqual(contact_boundaries('move'),[40,46,315,339,401,425,496,502])
         self.assertEqual(contact_boundaries('act.heavy'),[135,153,606.6,617.4])
+        self.assertEqual(contact_boundaries(HAPPY),[125,143,496,514,637,655,913,931])
 
 
     def test_focus(self):

@@ -10,6 +10,12 @@ from readiness.hypnopet_actions import smooth
 
 # Each row is a segment, from root to tip. Pairs are fold, whip, rebound.
 WAVES = {
+    'emote.happy': (287, (
+        ((1.5, -1.0), (5.0, -6.0), (2.0, -1.0)),
+        ((1.0, 0.5), (3.0, -2.0), (3.0, 1.0)),
+        ((-3.0, 2.0), (2.0, 3.0), (1.0, 1.0)),
+        ((-30.0, 8.0), (-7.0, 11.0), (-9.0, 7.0)),
+    )),
     'act.heavy': (583, (
         ((3.6, -2.5), (3.2, -4.4), (-9.0, 3.0)),
         ((6.3, 1.6), (9.7, -6.0), (16.4, 6.5)),
