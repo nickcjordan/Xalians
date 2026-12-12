@@ -176,5 +176,23 @@
     "travelMm": 0,
     "travelMeters": 0.0,
     "frames24": 50
+  },
+  {
+    "name": "emote.happy",
+    "durationMs": 1750,
+    "loop": false,
+    "events": [
+      {
+        "name": "open",
+        "timeMs": 250
+      },
+      {
+        "name": "close",
+        "timeMs": 1500
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 42
   }
 ]
