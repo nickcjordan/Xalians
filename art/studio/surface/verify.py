@@ -23,6 +23,45 @@ def digest(*components):
     return h.hexdigest()
 
 
+def lip_evidence(mesh, coat, lengths):
+    """Check the saved paint against rest coordinates, independently of the build."""
+    from surface.smile import inner_lip, root_digest
+
+    if "inner_lip" not in mesh.attributes and "inner_lip" not in coat.attributes:
+        return {}
+    points = array(coat.attributes["position"].data, "vector")
+    roots = points[np.cumsum(lengths) - lengths] * 1000
+    expected, _ = inner_lip(roots)
+    band = array(coat.attributes["smile_band"].data, "value", 1)
+    expected[expected <= band] = 0
+    paint = array(coat.attributes["inner_lip"].data, "value", 1)
+    np.testing.assert_array_equal(paint, expected)
+    skin = array(mesh.attributes["inner_lip"].data, "value", 1)
+    depth = array(mesh.attributes["lip_depth"].data, "value", 1)
+    mask, blend = inner_lip(array(mesh.vertices, "co") * 1000)
+    for key in ("look_tongue", "look_lining", "look_lips"):
+        mask[array(mesh.attributes[key].data, "value", 1) >= 0.99] = 0
+    np.testing.assert_array_equal(skin, mask)
+    np.testing.assert_array_equal(depth, blend * (mask > 0))
+    assert paint.any() and skin.any() and depth.any()
+    for data in (mesh, coat):
+        assert any(
+            n.type == "ATTRIBUTE" and n.attribute_name == "inner_lip"
+            and n.outputs["Fac"].is_linked
+            for n in data.materials[0].node_tree.nodes
+        )
+    return {
+        "inner_lip": {
+            "count": len(lengths),
+            "roots": root_digest(points, lengths),
+            "painted_vertices": int(np.count_nonzero(skin)),
+            "recolored_curves": int(np.count_nonzero(paint)),
+            "skin_sha256": digest(skin),
+            "depth_sha256": digest(depth),
+        }
+    }
+
+
 def signature(path, *, saved=False):
     bpy.ops.wm.open_mainfile(filepath=str(path.resolve()))
     sc = bpy.context.scene
@@ -177,7 +216,7 @@ if __name__ == "__main__":
         ]
         if a.data_type == typ
         and not a.name.startswith(".")
-        and a.name not in ("guard_lock", "smile_band", "limb_side")
+        and a.name not in ("guard_lock", "smile_band", "limb_side", "inner_lip")
     }
     mismatch = [
         k for k in sorted(set(before) | set(after)) if before.get(k) != after.get(k)
@@ -201,6 +240,7 @@ if __name__ == "__main__":
                 "guard_on_off_on": counts,
                 "lower_face_mm": chin_stats,
                 "forbidden_root_corners": forbidden,
+                **lip_evidence(mesh, coat, lengths),
             },
             indent=2,
         )

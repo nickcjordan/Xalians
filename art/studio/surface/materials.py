@@ -10,6 +10,14 @@ from surface.coat import smooth, unit
 
 
 class Graph:
+    @classmethod
+    def existing(cls, mat):
+        g = cls.__new__(cls)
+        g.mat = mat
+        g.tree = mat.node_tree
+        g.output = next(n for n in g.tree.nodes if n.type == "OUTPUT_MATERIAL")
+        return g
+
     def __init__(self, name):
         self.mat = bpy.data.materials.new(name)
         self.mat.use_nodes = True

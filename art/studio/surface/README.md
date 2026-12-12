@@ -33,6 +33,19 @@ hair.update_tag()
 bpy.context.view_layer.update()
 ~~~
 
+## Inner lip for the v5 yawn
+
+For look v4b, run the separate paint pass on the pinned v4 scene. This pass reads the existing mesh and curves without invoking the groom builder. Use a fresh output directory. Copy groom.json for the integrity check.
+
+~~~powershell
+$out = "$pet\look\work3"
+python "$src\run.py" --script inner_lip.py "$pet\look\v4" "$out"
+Copy-Item "$pet\look\v4\groom.json" "$out\groom.json"
+python "$src\run.py" --script verify.py "$rig" "$out"
+~~~
+
+The rest-space fields in smile.py cover the upper return and small gaps on the inner lower wall and back corners. The existing mouth control reveals the new pigment from 0.62 to 0. Camera rays see the painted skin and velvet while indirect light retains the v4 response. The original smile_band, all strand positions and the attachment attributes stay intact. Verify the result at clips/v5 emote.yawn F28 and compare against v4 idle F1, emote.happy F10 and emote.cheer F13. Override the render thread count in memory for shared production.
+
 ## Controls and film
 
 The armature object's fur_glow ranges from 0 to 3 with 1 at rest. The gold emits softly up to rest. Above 1, the eased pulse (1 minus the normalized remaining fraction raised to 1.9) deepens the amber, brightens the tips and warms ivory. horn_glow is pearl at 0 and fully lit at 1. Higher inputs saturate. horn_phase moves the dominant hue through one turn from 0 to 1. The ridge varies the local hue by about 32 degrees either side of that value. New properties get those defaults. Existing glow properties retain their values. The spiral band travels upward twice during a full hue cycle. The cost4 review pass forces both glows off only in the reopened in-memory scene.
