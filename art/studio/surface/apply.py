@@ -18,7 +18,7 @@ from recon.nose_material import nose_weights
 
 from surface import V4_BODY_SHAG, V4_RUFF_BOOST, binding, coat, light, materials, strands
 from surface.binding import array, attr
-from surface.tufts import PRESETS, gather
+from surface.tufts import K2_TRIM, PRESETS, gather
 
 VIEWS = {
     "side": (70, 5),
@@ -115,7 +115,10 @@ def setup(sc, samples):
     sc.camera = sc.objects["side"]
 
 
-def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SHAG, tufts=()):
+def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SHAG,
+          tufts=(), *, double_coat=False, pile_poses=None):
+    if double_coat and tufts:
+        raise ValueError("The double coat includes its own trim and body groom")
     body = sc.objects["body"]
     rig = sc.objects["rig"]
     mesh = body.data
@@ -139,7 +142,7 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
         if ob.get("gaze") is not None:
             materials.eye(ob)
         if ob.get("lidRig"):
-            materials.lid(ob, rig)
+            materials.lid(ob, rig, double_coat=double_coat)
     v = array(mesh.vertices, "co") * 1000
     n = array(mesh.vertices, "normal")
     part = array(mesh.attributes["part_id"].data, "value", 1, np.int32)
@@ -161,7 +164,10 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
         v[:, 2] / 39
         + np.arctan2(v[:, 1] + 168 + 0.26 * (v[:, 2] - 520), v[:, 0]) / (2 * np.pi),
     )
-    skin = materials.skin(rig)
+    if double_coat:
+        # Blend into the close mask just beyond the bare periorbital ring.
+        attr(mesh, "orbital_mask", coat.smooth(eye, 45, 40))
+    skin = materials.skin(rig, double_coat=double_coat)
     for i in range(len(mesh.materials)):
         mesh.materials[i] = skin
     pale = np.maximum.reduce(
@@ -231,18 +237,79 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
     )
     pom = zones >= coat.ZONES.index("tail_root")
     tuft_stats = {}
-    if tufts:
+    if tufts or double_coat:
         def interpolate(field):
             return np.einsum("ij,ijk->ik", w, field[ids])
 
         tip_gain = np.zeros(len(ids), "f")
         cream = np.einsum("ij,ij->i", pale[ids], w)
         cream[original_count:] = guard_cream
+        if double_coat:
+            pom_points, pom_radii = points[pom], radii[pom]
+
         depth, tuft_stats = gather(
             points, radii, zones, coat.unit(interpolate(n)), interpolate(flow),
-            np.arange(len(ids)) >= original_count, seed, tufts, tip_gain, cream,
+            np.arange(len(ids)) >= original_count, seed,
+            (K2_TRIM,) if double_coat else tufts, tip_gain, cream,
             max(6, round(32 * quality)),
         )
+    if double_coat:
+        from surface.pile import density_mask, double_groom, eligible as pile_zone, extend_edges, ear_pelt, jaw_ruff, crest_locks
+
+        # The thicker rump needs the full radial pom behind the K2 tips.
+        points[pom], radii[pom] = pom_points, pom_radii
+        normal = coat.unit(interpolate(n))
+        pile_stats, shade = double_groom(
+            v, zid, points, radii, tint, zones, normal,
+            interpolate(flow), original_count, seed, quality, interpolate(color),
+        )
+        chin, foot = extend_edges(points, radii, tint, normal, zones, cream, seed)
+        pile_stats.update(chin=int(chin.sum()), hind_foot=int(foot.sum()))
+        crest_locks(points, radii, zones, seed)
+        throat = jaw_ruff(points, radii, normal, zones, seed)
+        pile_stats['throat'] = int(throat.sum())
+        ear_keep = ear_pelt(points, radii, tint, normal, zones, seed)
+        outer = np.isin(zones, [coat.ZONES.index(k) for k in ("outer_ear", "ear_tip")])
+        pile_stats.update(ear_retained=int((outer & ear_keep).sum()), ear_thinned=int((~ear_keep).sum()))
+        if pile_poses:
+            from surface.contact import trim_folds
+
+            pile_stats["fold_trim"] = trim_folds(
+                pile_poses, mesh, v, zid, ids, w, zones, points
+            )
+            pile_stats["sampled_actions"] = list(pile_poses)
+        near = np.flatnonzero((pile_zone(zones) | chin | throat | (outer & ear_keep))
+                              & (points[:, 0, 1] < -112) & (points[:, 0, 2] > 261))
+        keep = clearance(sc, v, ids[near], w[near], zones[near], points[near], pile=True)
+        cut = near[~keep]
+        if len(cut):
+            points[cut, 1:] = points[cut, :1] + .02 * (points[cut, 1:] - points[cut, :1])
+            if not clearance(sc, v, ids[cut], w[cut], zones[cut], points[cut], pile=True).all():
+                raise ValueError("Pile inside an eye, lid or oral surface after clipping")
+        pile_stats["clipped"] = len(cut)
+        shade[np.linalg.norm(points[:, -1] - points[:, 0], axis=1) <= 25] = 0
+        keep = density_mask(zones, strands.point_counts(points), original_count, seed)
+        pile_stats["thinned"] = int((~keep).sum())
+        keep &= ear_keep
+        band = band[keep[:original_count]]
+        guard_cream = guard_cream[keep[original_count:]]
+        original_count = int(keep[:original_count].sum())
+        ids, w, zones, points, tint, radii, shade, pom = (
+            a[keep] for a in (ids, w, zones, points, tint, radii, shade, pom)
+        )
+        # Shape the upper layer after thinning. The packing cutoff must
+        # not change which body or crown roots are retained.
+        from surface.pile import high_crest
+        from surface.contact import trim_crest
+
+        crest = high_crest(points, radii, zones, seed)
+        pile_stats["high_crest"] = trim_crest(
+            pile_poses, mesh, v, zid, ids, w, points, crest
+        )
+        if len(crest) and not clearance(
+            sc, v, ids[crest], w[crest], zones[crest], points[crest], pile=True
+        ).all():
+            raise ValueError("Raised crest touches the eyes, lids or mouth")
     stats = strands.statistics(points, zones, area, n, ids, w)
     (out / "groom.json").write_text(
         json.dumps(
@@ -254,8 +321,9 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
                 "count": len(ids),
                 "trimmed": removed,
                 "undercoat_count": original_count,
-                "guard_locks": guard_stats,
+                ("source_guard_locks" if double_coat else "guard_locks"): guard_stats,
                 **({"tufts": tufts, "tuft_stats": tuft_stats} if tufts else {}),
+                **({"double_coat": pile_stats} if double_coat else {}),
                 "control_points": int(strands.point_counts(points).sum()),
                 "five_point_curves": int((strands.point_counts(points) == 5).sum()),
                 "regions": stats,
@@ -264,8 +332,19 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
         )
     )
     hair = binding.attach(
-        body, materials.fiber(rig, tufts=tufts), v, ids, w, points, tint, radii, zones
+        body, materials.fiber(rig, tufts=tufts, double_coat=double_coat),
+        v, ids, w, points, tint, radii, zones
     )
+    if double_coat:
+        attr(hair.data, "pile_shade", shade, "FLOAT", "CURVE")
+        attr(hair.data, "pile_root_height", points[:, 0, 2] * .001, "FLOAT", "CURVE")
+        cast = np.zeros(len(ids), "f")
+        eligible = (zones <= coat.ZONES.index("foreleg")) & (points[:, 0, 2] > 117)
+        cast[np.flatnonzero(eligible)[::20]] = 1
+        cast[np.flatnonzero(shade > 0)[::11]] = 1
+        ear = np.isin(zones, [coat.ZONES.index(k) for k in ("outer_ear", "ear_tip")])
+        cast[np.flatnonzero(ear)[::17]] = 1
+        binding.tuft_shadows(hair, cast)
     if tufts:
         attr(hair.data, "tuft_depth", depth, "FLOAT", "CURVE")
         attr(hair.data, "tuft_tip", tip_gain, "FLOAT", "CURVE")
@@ -341,6 +420,8 @@ def main():
     p.add_argument("--threads", type=int, default=12)
     p.add_argument("--ruff-boost", type=int, choices=(0, 1), default=int(V4_RUFF_BOOST))
     p.add_argument("--body-shag", type=int, choices=(0, 1, 2), default=V4_BODY_SHAG)
+    p.add_argument("--double-coat", action="store_true", help="Standing pile with split tips and K2 trim")
+    p.add_argument("--pile-clips", type=Path, help="V5 motion library for double coat fold clearance")
     p.add_argument(
         "--tufts", choices=PRESETS, action="append", default=[],
         help="Optional trial preset. Repeat to combine K2 trim with the rejected K3 body.",
@@ -354,12 +435,20 @@ def main():
     if (out / "furred.blend") == args.rig.resolve():
         p.error("output may not overwrite the source rig")
     out.mkdir(exist_ok=True, parents=True)
+    poses = None
+    if args.pile_clips:
+        if not args.double_coat:
+            p.error("--pile-clips requires --double-coat")
+        from surface.contact import pile_samples
+
+        poses = pile_samples(args.rig.resolve(), args.pile_clips.resolve())
     bpy.ops.wm.open_mainfile(filepath=str(args.rig.resolve()))
     sc = bpy.context.scene
     setup(sc, args.samples)
     sc.render.threads = args.threads
     sc.view_settings.exposure = -2.22
-    build(sc, out, args.seed, args.quality, bool(args.ruff_boost), args.body_shag, args.tufts)
+    build(sc, out, args.seed, args.quality, bool(args.ruff_boost), args.body_shag,
+          args.tufts, double_coat=args.double_coat, pile_poses=poses)
     gc.collect()
     print("View", sc.view_settings.look, flush=True)
     bpy.context.view_layer.update()

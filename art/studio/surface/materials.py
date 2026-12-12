@@ -99,7 +99,7 @@ class Graph:
         return n.outputs[0]
 
 
-def fiber(rig, trial="D", *, tufts=()):
+def fiber(rig, trial="D", *, tufts=(), double_coat=False):
     g = Graph("Honey | brushed fibers")
     color = g.attribute("coat_color")
     facing = g.node("VectorMath")
@@ -116,6 +116,19 @@ def fiber(rig, trial="D", *, tufts=()):
     ).outputs[0]
     # Warm ends of ruff locks and toes that face the camera at the root.
     zone = g.attribute("zone", "Fac")
+    if double_coat:
+        # A lifted foreleg clears the shadow of the chest. Limit the
+        # gold return there, easing in beyond the reach of the pile.
+        arm = g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", zone, 5)), .3)
+        height = g.node("SeparateXYZ", Vector=g.node("NewGeometry").outputs["Position"]).outputs["Z"]
+        rise = g.math("SUBTRACT", height, g.attribute("pile_root_height", "Fac"))
+        lifted = g.node("MapRange", Value=rise, From_Min=.028, From_Max=.148).outputs[0]
+        honey = g.node("MixRGB")
+        honey.blend_type = "MULTIPLY"
+        g.put(honey.inputs[0], g.math("MULTIPLY", arm, lifted))
+        g.put(honey.inputs[1], color)
+        honey.inputs[2].default_value = (.76, .69, .72, 1)
+        color = honey.outputs[0]
     edge_zone = g.math(
         "MAXIMUM",
         g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", zone, 8)), 1.5),
@@ -135,6 +148,11 @@ def fiber(rig, trial="D", *, tufts=()):
     # Darken the exposed base of a guard lock without recoloring the plush.
     # Adjacent fibers share one pigment from the center of the patch.
     lock = g.attribute("guard_lock", "Fac")
+    root_shade = lock
+    if double_coat:
+        # Keep the original shading on the pom. Compressed body guards
+        # show their roots when the ears lift, so use full shaft color.
+        root_shade = g.math("MULTIPLY", lock, g.math("GREATER_THAN", zone, 15.5))
     base = g.node(
         "MapRange",
         Value=g.node("HairInfo").outputs["Intercept"],
@@ -145,7 +163,7 @@ def fiber(rig, trial="D", *, tufts=()):
     ).outputs[0]
     depth = g.node("MixRGB")
     depth.blend_type = "MULTIPLY"
-    g.put(depth.inputs[0], g.math("MULTIPLY", lock, base))
+    g.put(depth.inputs[0], g.math("MULTIPLY", root_shade, base))
     g.put(depth.inputs[1], warm.outputs[0])
     depth.inputs[2].default_value = (0.86, 0.81, 0.74, 1)
     color = depth.outputs[0]
@@ -334,6 +352,25 @@ def fiber(rig, trial="D", *, tufts=()):
     g.put(milk.inputs[1], ivory)
     milk.inputs[2].default_value = (0.65, 0.58, 0.53, 1)
     ivory = milk.outputs[0]
+    if double_coat:
+        ruff = g.math("MAXIMUM", bib, cheek)
+        cream_mix = g.node("MixRGB")
+        cream_mix.blend_type = "MULTIPLY"
+        g.put(cream_mix.inputs[0], ruff)
+        g.put(cream_mix.inputs[1], ivory)
+        cream_mix.inputs[2].default_value = (1.015, 1.019, 1.028, 1)
+        ivory = cream_mix.outputs[0]
+        # Only the deeper ruff carries this warm return. Preserve the
+        # original shader at the mouth, mask, ears and paws.
+        shade = g.attribute("pile_shade", "Fac")
+        shaft = g.node("MapRange", Value=t, From_Min=.02, From_Max=.34,
+                       To_Min=1, To_Max=0).outputs[0]
+        cream_tint = g.node("MixRGB")
+        cream_tint.blend_type = "MULTIPLY"
+        g.put(cream_tint.inputs[0], g.math("MULTIPLY", shade, shaft))
+        g.put(cream_tint.inputs[1], ivory)
+        cream_tint.inputs[2].default_value = (.78, .78, .76, 1)
+        ivory = cream_tint.outputs[0]
     if tufts:
         ivory = stain(ivory, root, (0.74, 0.61, 0.48))
     lobe = g.node(
@@ -375,6 +412,13 @@ def fiber(rig, trial="D", *, tufts=()):
     amount = g.math(
         "MULTIPLY", gold, g.math("MULTIPLY", g.math("MINIMUM", level, 1), 1 / 3)
     )
+    if double_coat:
+        pelt = g.math("MAXIMUM", g.math("LESS_THAN", zone, 5.5),
+                      g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", zone, 14.5)), .8))
+        crown = g.math("LESS_THAN", g.math("ABSOLUTE", g.math("SUBTRACT", zone, 10)), .4)
+        pelt = g.math("MAXIMUM", pelt, crown)
+        base_tip = g.math("ADD", .11, g.math("MULTIPLY", rim, .21))
+        tip = g.math("ADD", tip, g.math("MULTIPLY", pelt, g.math("SUBTRACT", base_tip, tip)))
     strength = g.math("MULTIPLY", amount, g.math("ADD", 0.10, tip))
     camera = g.node("LightPath").outputs["Is Camera Ray"]
     glow = g.node("Emission", Strength=3.34, Color=(1.0, 0.495, 0.055, 1))
@@ -433,6 +477,13 @@ def fiber(rig, trial="D", *, tufts=()):
         To_Max=0.127,
     ).outputs[0]
     heat = g.math("SUBTRACT", g.math("ADD", heat, grain), elevation)
+    if double_coat:
+        # Carry the silhouette rim through the pulse. The exposed ends
+        # now inherit almost the same heat as the core of each lock.
+        heat = g.math("SUBTRACT", heat, g.math("MULTIPLY", grain, g.math("MULTIPLY", pelt, .93)))
+        heat = g.math("SUBTRACT", heat, g.math("MULTIPLY", crown, .31))
+        flat = g.math("MULTIPLY", grazing, .89)
+        edge_heat = g.math("ADD", edge_heat, g.math("MULTIPLY", pelt, g.math("SUBTRACT", flat, edge_heat)))
     body_fire = g.ramp(
         heat,
         [
@@ -464,7 +515,46 @@ def fiber(rig, trial="D", *, tufts=()):
     return g.finish(smile.outputs[0])
 
 
-def skin(rig):
+def orbital_velvet(g, rig, gain, lash=0.0, *, lower_lid=False):
+    """Short matte mask with local grain and the ivory fiber pulse."""
+    geo = g.node("TexCoord")
+    nap = g.node("TexNoise", Vector=geo.outputs["Object"], Scale=680, Detail=2)
+    shade = g.node("MapRange", Value=nap.outputs["Fac"], From_Min=.17, From_Max=.82,
+                   To_Min=.91, To_Max=1.09).outputs[0]
+    ivory = g.mix(g.math("SUBTRACT", shade, .5), (.78, .76, .75, 1), (1.51, 1.52, 1.49, 1))
+    adjust = g.node("VectorMath")
+    adjust.operation = "SCALE"
+    g.put(adjust.inputs[0], ivory)
+    up = g.node("SeparateXYZ", Vector=g.node("NewGeometry").outputs["Normal"]).outputs["Z"]
+    lower = g.node("MapRange", Value=up, From_Min=-.18, From_Max=-.81).outputs[0]
+    shade_gain = g.math("ADD", 1, g.math("MULTIPLY", 1.55, g.math("POWER", lower, 2)))
+    g.put(adjust.inputs["Scale"], g.math("MULTIPLY", gain, shade_gain))
+    ivory = adjust.outputs[0]
+    axis = g.node("VectorMath")
+    axis.operation = "MULTIPLY_ADD"
+    g.put(axis.inputs[0], g.node("NewGeometry").outputs["Normal"])
+    axis.inputs[1].default_value = (.16, .16, .16)
+    axis.inputs[2].default_value = (.43, -.47, .82)
+    normal = g.node("VectorMath")
+    normal.operation = "NORMALIZE"
+    g.put(normal.inputs[0], axis.outputs[0])
+    matte = g.node("BsdfDiffuse", Color=g.mix(lash, ivory, (.005, .001, .0005, 1)),
+                   Normal=normal.outputs[0], Roughness=.12)
+    level = g.node("MapRange", Value=g.control(rig, "fur_glow"), From_Min=1, From_Max=3).outputs[0]
+    pulse = g.math("SUBTRACT", 1, g.math("POWER", g.math("SUBTRACT", 1, level), 1.9))
+    strength = g.math("MULTIPLY", pulse, g.math("SUBTRACT", 1, lash))
+    camera = g.node("LightPath").outputs["Is Camera Ray"]
+    # The lower shell sees little of the key. Give it a larger share
+    # of the same ivory return during the pulse.
+    energy = .76 if lower_lid else .402
+    mix = g.node("MixShader", Fac=g.math("MULTIPLY", camera, g.math("MULTIPLY", strength, energy)))
+    g.put(mix.inputs[1], matte.outputs[0])
+    reflected = (4.06, 3.06, 1.63, 1) if lower_lid else (4.06, 2.555, .935, 1)
+    g.put(mix.inputs[2], g.node("Emission", Color=reflected, Strength=1).outputs[0])
+    return mix.outputs[0]
+
+
+def skin(rig, *, double_coat=False):
     g = Graph("Root pigment | nose, smile and pads")
     pigment = g.attribute("root_color")
     # Simulate occlusion as the sealed mouth covers the last sliver of tongue.
@@ -619,7 +709,15 @@ def skin(rig):
         "MixShader",
         Fac=g.math("MULTIPLY", opacity, g.node("LightPath").outputs["Is Shadow Ray"]),
     )
-    g.put(shadow.inputs[1], mix.outputs[0])
+    surface = mix.outputs[0]
+    if double_coat:
+        up = g.node("SeparateXYZ", Vector=g.node("NewGeometry").outputs["Normal"]).outputs["Z"]
+        gain = g.node("MapRange", Value=up, From_Min=.18, From_Max=-.65, To_Min=1.2, To_Max=2.7)
+        ring = g.node("MixShader", Fac=g.attribute("orbital_mask", "Fac"))
+        g.put(ring.inputs[1], surface)
+        g.put(ring.inputs[2], orbital_velvet(g, rig, gain.outputs[0]))
+        surface = ring.outputs[0]
+    g.put(shadow.inputs[1], surface)
     g.put(shadow.inputs[2], g.node("BsdfTransparent").outputs[0])
     return g.finish(shadow.outputs[0])
 
@@ -687,7 +785,7 @@ def eye(ob):
     ob.data.materials[0] = g.finish(b.outputs[0])
 
 
-def lid(ob, rig):
+def lid(ob, rig, *, double_coat=False):
     profile = json.loads(ob["lidRig"])["profileMotion"]
     axes = np.array([profile[k] for k in ("axis", "forward", "up")])
     u, f, h = (array(ob.data.vertices, "co") @ axes.T).T
@@ -699,6 +797,24 @@ def lid(ob, rig):
     attr(ob.data, "look_lids", np.ones(len(u), "f"))
     attr(ob.data, "lash", lash)
     g = Graph("Cream velvet | " + ob.name)
+    if double_coat:
+        head = g.node("VectorTransform", Vector=tuple(axes[1]))
+        head.vector_type = "VECTOR"
+        head.convert_from = "OBJECT"
+        head.convert_to = "WORLD"
+        down = g.node("SeparateXYZ", Vector=head.outputs[0]).outputs["Z"]
+        low = "lower" in ob.name
+        gain = g.node("MapRange", Value=down, From_Min=-.20, From_Max=-.74,
+                      To_Min=1.93 if low else 1.22, To_Max=2.12 if low else 1.22)
+        lash = g.attribute("lash", "Fac")
+        result = orbital_velvet(g, rig, gain.outputs[0], lash, lower_lid=low)
+        # The fur beside the lid admits light through the pile. The
+        # closed shell needs comparable transmission at the lower margin.
+        shadow = g.node("MixShader", Fac=g.math("MULTIPLY", .79, g.node("LightPath").outputs["Is Shadow Ray"]))
+        g.put(shadow.inputs[1], result)
+        g.put(shadow.inputs[2], g.node("BsdfTransparent").outputs[0])
+        ob.data.materials[0] = g.finish(shadow.outputs[0])
+        return
     # Match the warm reflected tint of the surrounding mask during a
     # pulse. The dark lash pigment stays independent of the pulse.
     ivory = (1.29, 1.34, 1.30, 1) if "upper" in ob.name else (1.78, 1.845, 1.84, 1)

@@ -46,6 +46,25 @@ python "$src\run.py" --script verify.py "$rig" "$out"
 
 The rest-space fields in smile.py cover the upper return and small gaps on the inner lower wall and back corners. The existing mouth control reveals the new pigment from 0.62 to 0. Camera rays see the painted skin and velvet while indirect light retains the v4 response. The original smile_band, all strand positions and the attachment attributes stay intact. Verify the result at clips/v5 emote.yawn F28 and compare against v4 idle F1, emote.happy F10 and emote.cheer F13. Override the render thread count in memory for shared production.
 
+## Standing double coat
+
+Use a fresh working directory and the clean rig from the first example. The optional `--double-coat` switch grows the pile and guard hairs on seeded roots. It thins longer body and crown fibers and keeps about a third of the outer ear roots. The full V39 build at seed 654 has 1,584,654 strands. The face, ruff, ear lining, paws and pom retain their original root density. It incorporates its own K2 trim and cannot be combined with `--tufts`. Leave it off for the original build.
+
+~~~powershell
+$base = "$pet\look\work5\base"
+$painted = "$pet\look\work5\painted"
+python "$src\run.py" "$rig" "$base" --double-coat --pile-clips "$pet\clips\v5" --seed 654 --quality 1 --samples 9 --threads 20
+python "$src\run.py" --script inner_lip.py "$base" "$painted"
+Copy-Item "$base\groom.json","$base\guides.json" -Destination "$painted"
+python "$src\run.py" --script verify.py "$rig" "$painted"
+~~~
+
+The V5 motion library supplies evaluated skin positions for the fold trim. The builder samples idle, several points in the evade, cheer, faint, steadying, yawn, happy and heavy in a temporary scene and reloads the clean rig before grooming. It shortens fibers that enter and exit the opposing segment, keeping the original triangle binding. Omitting `--pile-clips` skips that trim for shape trials. Both paths check the mouth and lids on the rig. The clip sweep also trims individual short shafts at intermediate jaw values in all three open-mouth clips. The affected roots are recorded in `double_coat.fold_trim.oral_roots_mm`. These samples do not guarantee clearance at other poses. Ear clearance begins with the gap to the resting ear. Long and short hairs must both be checked again on the evaluated coat.
+
+The `regions` table in groom.json measures the final curves including compressed areas. `source_guard_locks` describes the sampled guides before the standing groom. The cheek and bib have a warm pigment ramp only where lift exceeds 25 mm. The ends on the underside of the chin sweep backward into the throat. Gold fleece above the hind stocking overlaps the sock. A shadow-only sample follows the bound coat. The ear pelt lies along the pinna in small groups with a longer rear fringe. After thinning, nine main guides and a shorter pair above the brow raise the crest. A separate contact pass trims its ends against the horn and moving ears without changing the retained roots. The matte lids and exposed orbital ring share the mask's glow response. Gold locks have less tip contrast during the pulse. The lighting, binding and control channels stay unchanged.
+
+For a regression check, set `HYPNOPET_LOOK_REBUILD` to a verified, painted build made with both new switches omitted and `HYPNOPET_LOOK_V4B` to the pinned package. Run the surface tests to compare the root digest, paint counts and all original curve attributes.
+
 ## Tuft trials, 2026-12-12
 
 **v4b remains the production coat.** Omit both trial presets and run the usual inner lip pass. K1 increased depth, but its regular lobes looked like feathers and split the bib. K2 blended the bases, restoring a continuous bib and clean silhouette, but lost the hair on the haunch. K3 gathered only the outer third of the gold fibers. The shoulder showed separate tips with visible strands. The side haunch still read as one soft patch, and the exposed flank looked stained during faint and yawn.
