@@ -1,0 +1,300 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "xalians-frame-atlas-v2"
+    },
+    "species": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assetVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "look": {
+      "type": "string",
+      "minLength": 1
+    },
+    "finish": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scale": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/page"
+      },
+      "minItems": 0
+    },
+    "pixelsPerMeter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "facings": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/facing"
+      }
+    },
+    "sockets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "clips": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/clip"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "species",
+    "assetVersion",
+    "look",
+    "finish",
+    "scale",
+    "profile",
+    "pages",
+    "pixelsPerMeter",
+    "facings",
+    "sockets",
+    "clips"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "facing": {
+      "type": "object",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/size"
+        },
+        "origin": {
+          "$ref": "#/$defs/point"
+        },
+        "azimuthDeg": {
+          "type": "number"
+        },
+        "elevationDeg": {
+          "type": "number"
+        },
+        "faces": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "cell",
+        "origin",
+        "azimuthDeg",
+        "elevationDeg",
+        "faces"
+      ],
+      "additionalProperties": false
+    },
+    "tracks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/point"
+        },
+        "minItems": 1
+      }
+    },
+    "marker": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "timeMs"
+      ],
+      "additionalProperties": false
+    },
+    "travel": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "distanceM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fromMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toMs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "distanceM",
+        "fromMs",
+        "toMs"
+      ],
+      "additionalProperties": false
+    },
+    "clip": {
+      "type": "object",
+      "properties": {
+        "loop": {
+          "type": "boolean"
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "frameCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "durationMs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/marker"
+          },
+          "minItems": 0
+        },
+        "travel": {
+          "$ref": "#/$defs/travel"
+        },
+        "facings": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/sequence"
+          }
+        }
+      },
+      "required": [
+        "loop",
+        "fps",
+        "frameCount",
+        "durationMs",
+        "markers",
+        "travel",
+        "facings"
+      ],
+      "additionalProperties": false
+    },
+    "sequence": {
+      "type": "object",
+      "properties": {
+        "frames": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 7,
+            "maxItems": 7
+          },
+          "minItems": 1
+        },
+        "sockets": {
+          "$ref": "#/$defs/tracks"
+        }
+      },
+      "required": [
+        "frames",
+        "sockets"
+      ],
+      "additionalProperties": false
+    },
+    "page": {
+      "type": "object",
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*\\.[0-9]+\\.(png|webp)$"
+        },
+        "size": {
+          "$ref": "#/$defs/size"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "file",
+        "size",
+        "bytes",
+        "sha256"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
