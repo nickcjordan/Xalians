@@ -194,5 +194,53 @@
     "travelMm": 0,
     "travelMeters": 0.0,
     "frames24": 42
+  },
+  {
+    "name": "emote.yawn",
+    "durationMs": 2500,
+    "loop": false,
+    "events": [
+      {
+        "name": "open",
+        "timeMs": 375
+      },
+      {
+        "name": "peak",
+        "timeMs": 1125
+      },
+      {
+        "name": "close",
+        "timeMs": 1875
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 60
+  },
+  {
+    "name": "emote.cheer",
+    "durationMs": 1625,
+    "loop": false,
+    "events": [
+      {
+        "name": "open",
+        "timeMs": 208
+      },
+      {
+        "name": "apex",
+        "timeMs": 500
+      },
+      {
+        "name": "land",
+        "timeMs": 708
+      },
+      {
+        "name": "close",
+        "timeMs": 1250
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 39
   }
 ]

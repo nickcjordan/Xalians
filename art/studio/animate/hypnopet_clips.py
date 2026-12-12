@@ -26,6 +26,9 @@ class Clip:
 EMPATHY = 'sig.empathic-steadying'
 TRANCE = 'sig.chromatic-horn-trance'
 HAPPY = 'emote.happy'
+YAWN = 'emote.yawn'
+CHEER = 'emote.cheer'
+SPRITE_VIEWS = ((20,5),(45,15))
 CLIPS = {
     'idle': Clip(5000, 1700, loop=True),
     'move': Clip(542, 225, loop=True, travel=450),
@@ -40,6 +43,8 @@ CLIPS = {
     EMPATHY: Clip(1917, 850, dict(emit=850, recover=1500)),
     TRANCE: Clip(2083, 1100, dict(emit=700, recover=1700)),
     HAPPY: Clip(1750, 375, dict(open=250, close=1500)),
+    YAWN: Clip(2500, 1125, dict(open=375, peak=1125, close=1875)),
+    CHEER: Clip(1625, 500, dict(open=208, apex=500, land=708, close=1250)),
 }
 
 
@@ -144,6 +149,10 @@ def body(name, t):
         p.flick = track(t, (0,-9), (110,30), (221,16), (397,-18), (end,-9))
     elif name==HAPPY:
         greeting(p,t)
+    elif name==YAWN:
+        yawn(p,t)
+    elif name==CHEER:
+        cheer(p,t)
     else:
         acting(p, name, t, end)
     breath = breath_pose(p.breath, p.mouth)
@@ -258,6 +267,19 @@ def legs(name,t,p,hind,side):
     par = p.hips if hind else pitch
     ankle = clamp(p.lift*.15,-18,12)
     down = plant(hind,base,par,0,ankle)
+    if name==CHEER:
+        # Reach out of the crouch. Fold at the elbows and draw the hocks
+        # forward in flight, then uncurl the wrists ahead of the landing.
+        dt = 10 if side=='R' else 0
+        if hind:
+            w = pulse(t,280+dt,364+dt,608+dt,735+dt)
+            air = tuple(track(t-dt,*zip((319,505,666),values)) for values in (
+                (19,-20,4),(-20,16,-7),(9,-9,5),(-8,3,-9),(-4,-6,-3)))
+            return mix(down,air,w),None if w else 0
+        w = pulse(t,213+dt,314+dt,592+dt,708+dt)
+        air = tuple(track(t-dt,*zip((290,467,628),values)) for values in (
+            (-23,9,-27),(-23,-78,-13),(45,94,38),(-3,-6,-4)))
+        return lift_paws(down,air,w)
     if name == 'move':
         period = CLIPS[name].ms
         u = (t+(3 if side=='R' else -3))%period if hind else (t-360+(12 if side=='R' else -12))%period
@@ -393,6 +415,9 @@ def sample(name,t,*,ear_follow=False):
         spread = (p.spread*.6+c*.4)*(1+.045*sign)+abs(p.look)*.81
         if name==TRANCE:
             spread += (.32*y-.81*abs(p.look))
+        if name==CHEER and sign>0:
+            # Carry the falling ear around the haunch during the head toss.
+            spread += 12*pulse(at,861,975,1120,1260)
         if name==HAPPY:
             spread -= .47*abs(p.look)
             if sign>0:
@@ -404,6 +429,14 @@ def sample(name,t,*,ear_follow=False):
         fold = clamp(-pitch-root+.64*swing+lag*.5,-30,30)
         blade = clamp(-pitch-root-fold+.74*a+.26*swing+lag,-40,40)
         tip = clamp(-pitch-root-fold-blade+.76*b+.44*distal-.33*(swing-a)+lag,-40,40)
+        if name==YAWN:
+            # Let the weight of the tip hang below the swept-back fold.
+            tip -= (26+2*sign)*pulse(at,90,870,1500,1810)
+        if name==CHEER:
+            # The fold rises first. The blade trails until the body falls.
+            rise = pulse(at,280,430,507,654)
+            root += 6*rise
+            tip -= (23+sign)*rise
         if name==HAPPY:
             perk = 6*pulse(at,135,230,317,484)+9*pulse(at,605,693,751,919)
             root += perk
@@ -499,6 +532,65 @@ def greeting(p,t):
     p.spread = 9*spring+2*greet
     p.flick = -10*dip+greet*(16+15*cos(phase+.75))
     p.wag = -30*pulse(t,176,324,1170,1335)*sin(phase+.92)
+
+
+def yawn(p,t):
+    """Inhale into a held gape. Lead the exhale with the jaw, then the chin."""
+    cue = CLIPS[YAWN].events
+    p.mouth = track(t,(cue['open'],1),(625,.78),(2500/3,0),(cue['peak'],-1),
+                    (1500,-1),(1715,.4),(cue['close'],1))
+    p.blink = track(t,(0,0),(375,.48),(965,1),(1540,1),(1960,.21),
+                    (2115,1),(2150,1),(2450,0))
+    p.breath = .5*pulse(t,0,1110,1470,2050)
+    reach = track(t,(0,0),(375,.28),(1125,1),(1460,1),(1890,-.26),(2360,0))
+    stretch = pulse(t,270,1080,1500,1910)
+    sigh = pulse(t,1550,1900,1940,2330)
+    p.lift = -9*stretch-7*sigh
+    p.hips = -1.6*stretch+.6*sigh
+    p.bend = -1.5*stretch
+    p.chest = 2*stretch+2*sigh
+    crest = pulse(t,620,1060,1490,1800)
+    p.neck = -12*reach-5*crest
+    p.nod = -16*reach-2*stretch-3*crest
+    p.look = 12*pulse(t,0,920,1480,2160)+6*crest
+    p.tilt = -7*pulse(t,0,810,1310,2020)+2*sigh
+    p.sweep = track(t,(0,0),(405,10),(1150,17),(1475,16),(1890,-7),(2110,4),(2430,0))
+    p.spread = 10*stretch+4*sigh
+    p.flick = -10*stretch+9*sigh
+
+
+def cheer(p,t):
+    """A single airborne spring followed by a smaller, grounded head toss."""
+    cue = CLIPS[CHEER].events
+    dip = pulse(t,0,175,194,307)
+    leap = pulse(t,220,420,508,685)
+    impact = pulse(t,665,778,794,969)
+    toss = pulse(t,820,1025,1065,1360)
+    p.lift = track(t,(0,0),(192,-31),(250,-18),(314,33),(400,94),(500,119),
+                   (600,89),(703,10),(783,-29),(973,0),(1130,-6),(1430,0))
+    p.hips = .8*dip-3*leap+.8*impact
+    p.bend = .6*dip-leap+.6*impact
+    p.chest = 3*dip+2*leap+3*impact
+    absorb = pulse(t,708,774,794,969)
+    p.neck = 10*dip-5*leap+5*absorb-10*toss
+    p.nod = 3*dip+3*leap+2*absorb-5*toss+3*pulse(t,1090,1260,1290,1510)
+    # Present the smile above the tongue as the chest rises.
+    p.nod -= 12*pulse(t,188,395,638,786)
+    # Let the neck carry the chin high until the forefeet take the weight.
+    carry = 10*pulse(t,530,703,709,762)
+    p.neck -= carry
+    p.nod += carry
+    p.look = 9*leap+13*toss
+    p.tilt = 6*leap-8*toss
+    p.mouth = track(t,(cue['open'],1),(1625*7/39,0),(cue['apex'],-.25),
+                    (cue['land'],0),(1040,-.08),(cue['close'],1))
+    p.breath = .5*pulse(t,222,438,484,864)
+    p.blink = .6*pulse(t,715,771,799,895)
+    p.sweep = track(t,(0,0),(196,-8),(310,2),(476,28),(620,19),(810,-12),
+                    (985,6),(1110,4),(1220,-4),(1390,2),(1560,0))
+    p.spread = 3*dip+17*pulse(t,276,515,600,815)+10*impact+3*toss
+    p.flick = -17*dip+29*leap-22*impact+22*toss
+    p.wag = track(t,(130,0),(339,30),(575,-25),(741,19),(902,-12),(1090,21),(1340,-9),(1550,0))
 
 
 def acting(p,name,t,end):

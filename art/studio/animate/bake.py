@@ -114,6 +114,24 @@ def array(seq,prop,dtype='f',width=3):
     return data
 
 
+def action_hashes(rows):
+    """Compare the original keys with the saved and reopened action data."""
+    result = {}
+    for row in rows:
+        action = bpy.data.actions[row['name']]
+        markers = [(m.name,m.frame) for m in action.pose_markers]
+        header = (row,action.use_cyclic,tuple(action.frame_range),markers)
+        digest = hashlib.sha256(json.dumps(header,sort_keys=True).encode())
+        curves = action.layers[0].strips[0].channelbag(action.slots[0]).fcurves
+        for curve in sorted(curves,key=lambda c:(c.data_path,c.array_index)):
+            keys = curve.keyframe_points
+            digest.update(json.dumps((curve.data_path,curve.array_index,len(keys))).encode())
+            digest.update(array(keys,'co',width=2))
+            digest.update(array(keys,'interpolation','i',1))
+        result[action.name] = digest.hexdigest()
+    return result
+
+
 def ptr(a):
     assert a.flags.c_contiguous
     return ct.c_void_p(a.ctypes.data)
@@ -132,7 +150,7 @@ class Clay:
         self.topology = {}
         self.colors = np.array([[213,201,188],[40,21,18],[14,9,12],[74,34,16],[140,69,25],
                                 [194,111,37],[228,150,62],[91,42,37]],'f')
-        for az,el in [(0,5),(40,15)]:
+        for az,el in clips.SPRITE_VIEWS:
             a,e = map(math.radians,(az,el))
             u = [math.sin(a),math.cos(a),0]
             v = [math.cos(a)*math.cos(e),-math.sin(a)*math.cos(e),math.sin(e)]
@@ -221,10 +239,15 @@ class Intersections:
 def verify(rig,body,args,names):
     sc = bpy.context.scene
     from animate.rig_bridge import matrices
-    write_reference = getattr(args,'save',False) and not args.keys and args.fps==24
+    extend = getattr(args,'extend',False)
+    write_reference = (getattr(args,'save',False) or extend) and not args.keys and args.fps==24
     bones = sorted(rig.pose.bones.keys())
     props = list(clips.CONTROLS)+['clip_spine','clip_chest']
     reference = dict(bones=bones,properties=props)
+    if extend and write_reference:
+        with np.load(args.rig.parent/'reference.npz') as previous:
+            assert previous['bones'].tolist()==bones and previous['properties'].tolist()==props
+            reference.update(previous)
     clay = Clay(args.out/'clay.dll',body) if args.draw else None
     test = Intersections(body,args.out/'broadphase.dll') if args.pairs else None
     rest = array(body.data.vertices,'co')
@@ -290,6 +313,7 @@ def verify(rig,body,args,names):
                        min=float(points[low,2]*1000),lowest=points[low].tolist(),rest=rest[low].tolist(),
                        sha=hashlib.sha256(points).hexdigest())
             row['points'] = {k:points[ix].tolist() for k,ix in landmarks.items()}
+            row['reachMm'] = [float(f(v))*1000 for v in points.T for f in (np.min,np.max)]
             if clay and (not args.step or i%args.step==0 or i==round(n*clip.key/clip.ms)):
                 objects = [o.evaluated_get(dg) for o in sc.objects if o.type=='MESH']
                 meshes = [clay.mesh(o) for o in sorted(objects,key=lambda o:o.name)]
@@ -310,7 +334,9 @@ def subframes(rig,body,args,names):
     """Check the saved quaternion interpolation between display frames on rigid sole landmarks."""
     # Only change visibility in this disposable session, after saving and evaluating the real skin.
     sc = bpy.context.scene
-    ground = {}
+    def previous(filename):
+        return json.loads((args.rig.parent/filename).read_text()) if args.extend else {}
+    ground = previous('ground.json')
     for name in names:
         rig.animation_data.action = bpy.data.actions[name]
         clip = clips.CLIPS[name]
@@ -332,7 +358,7 @@ def subframes(rig,body,args,names):
     for ob in sc.objects:
         if ob.type=='MESH':
             ob.hide_viewport = True
-    results = {}
+    results = previous('subframes.json')
     for name in names:
         rig.animation_data.action = bpy.data.actions[name]
         c = clips.CLIPS[name]
@@ -402,24 +428,39 @@ def main():
     ap.add_argument('names',nargs='*')
     ap.add_argument('--fps',type=int,default=24)
     ap.add_argument('--ear-follow',action='store_true')
+    ap.add_argument('--extend',action='store_true',
+                    help='Keep all actions from the input set and bake only appended clips at 24 fps')
     ap.add_argument('--step',type=int,default=1)
     for k in ('draw','keys','save','reopen','pairs','subframes'):
         ap.add_argument('--'+k,action='store_true')
     args = ap.parse_args(sys.argv[sys.argv.index('--')+1:])
     names = args.names or list(clips.CLIPS)
+    if args.extend:
+        if (args.rig.parent.resolve()==args.out.resolve() or args.names or args.fps!=24
+                or args.reopen or args.keys or not args.ear_follow):
+            ap.error('Use --extend --ear-follow with a full set at 24 fps and a separate output directory')
+        old = json.loads((args.rig.parent/'clips.json').read_text())
+        if not old or clips.manifest()[:len(old)]!=old or len(old)>=len(names):
+            ap.error('The input manifest must be an unchanged prefix of the new set')
+        names = names[len(old):]
     bpy.ops.wm.open_mainfile(filepath=str(args.rig))
     if args.save:
         before = binding()
     if not args.reopen:
         sc = bpy.context.scene
         rig = bpy.data.objects['rig']
-        prepare(rig)
+        if args.extend:
+            assert set(bpy.data.actions.keys())=={row['name'] for row in old}
+            frozen = action_hashes(old)
+        else:
+            prepare(rig)
         sc.render.fps = args.fps
         sc.render.fps_base = 1
         for name in names:
             bake(rig,name,args.fps,args.ear_follow)
-        rig.animation_data.action = bpy.data.actions[names[0]]
-        sc.frame_start,sc.frame_end = 1,clips.CLIPS[names[0]].frames(args.fps)
+        first = 'idle' if args.extend else names[0]
+        rig.animation_data.action = bpy.data.actions[first]
+        sc.frame_start,sc.frame_end = 1,clips.CLIPS[first].frames(args.fps)
         sc.frame_set(1)
         if args.save:
             target = args.out/'animated.blend'
@@ -430,8 +471,12 @@ def main():
     if args.save:
         after = binding()
         assert before==after, 'Binding changed after save and reopen'
+        if args.extend:
+            preserved = action_hashes(old)
+            assert frozen==preserved, 'Existing action keys changed after save and reopen'
+            print('FROZEN',json.dumps(dict(before=frozen,after=preserved)),flush=True)
         (args.out/'binding.json').write_text(json.dumps(after,indent=1))
-        rows = [r for r in clips.manifest() if r['name'] in names]
+        rows = [r for r in clips.manifest() if args.extend or r['name'] in names]
         (args.out/'clips.json').write_text(json.dumps(rows,indent=2)+'\n')
     verify(bpy.data.objects['rig'],bpy.data.objects['body'],args,names)
     if args.subframes:
