@@ -99,7 +99,7 @@ class Graph:
         return n.outputs[0]
 
 
-def fiber(rig, trial="D"):
+def fiber(rig, trial="D", *, tufts=()):
     g = Graph("Honey | brushed fibers")
     color = g.attribute("coat_color")
     facing = g.node("VectorMath")
@@ -149,6 +149,31 @@ def fiber(rig, trial="D"):
     g.put(depth.inputs[1], warm.outputs[0])
     depth.inputs[2].default_value = (0.86, 0.81, 0.74, 1)
     color = depth.outputs[0]
+    if tufts:
+        # Denser pigment below each crest and on the tucked outer fibers.
+        # Zero depth leaves the original velvet and guard colors intact.
+        density = g.attribute("tuft_depth", "Fac")
+        rim_depth = g.math("MAXIMUM", 0, g.math("SUBTRACT", density, 0.69))
+        extent = g.math("MULTIPLY", density, g.math("POWER", base, 1.3))
+        root = g.math("MINIMUM", 1, g.math("ADD", extent, rim_depth))
+
+        def stain(source, effect, rgb):
+            layer = g.node("MixRGB")
+            layer.blend_type = "MULTIPLY"
+            g.put(layer.inputs[0], effect)
+            g.put(layer.inputs[1], source)
+            layer.inputs[2].default_value = (*rgb, 1)
+            return layer.outputs[0]
+
+        color = stain(color, root, (0.53, 0.34, 0.19))
+        # Only long gold hair on the back and upper legs carries the
+        # lighter tips. Keep the rig-controlled emission independent.
+        end = g.node(
+            "MapRange", Value=g.node("HairInfo").outputs["Intercept"],
+            From_Min=0.63, From_Max=0.84, To_Min=0, To_Max=1,
+        ).outputs[0]
+        gloss = g.math("MULTIPLY", end, g.attribute("tuft_tip", "Fac"))
+        color = stain(color, gloss, (1.22, 1.17, 1.13))
     h = g.node("BsdfHairPrincipled")
     h.model = "CHIANG"
     h.parametrization = "COLOR"
@@ -309,6 +334,8 @@ def fiber(rig, trial="D"):
     g.put(milk.inputs[1], ivory)
     milk.inputs[2].default_value = (0.65, 0.58, 0.53, 1)
     ivory = milk.outputs[0]
+    if tufts:
+        ivory = stain(ivory, root, (0.74, 0.61, 0.48))
     lobe = g.node(
         "BsdfDiffuse", Color=ivory, Normal=velvet_normal.outputs[0], Roughness=0.0
     )
