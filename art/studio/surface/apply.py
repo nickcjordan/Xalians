@@ -1,0 +1,348 @@
+"""Apply the full Hypnopet look to a fresh rig. Invoke via surface/run.py."""
+
+import argparse
+import gc
+import json
+import math
+import sys
+import time
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from recon.nose_material import nose_weights
+
+from surface import binding, coat, light, materials, strands
+from surface.binding import array, attr
+
+VIEWS = {
+    "side": (70, 5),
+    "yaw10": (80, 5),
+    "yaw20": (70, 5),
+    "three_quarter": (45, 15),
+    "front": (0, 0),
+    "quarter": (41, 3),
+    "profile": (90, 0),
+    "back": (180, 0),
+}
+NAMES = (
+    "ear",
+    "upperarm forearm hand paw",
+    "thigh shin ankle foot toes",
+    "head skull jaw occiput tongue",
+    "tail",
+)
+
+
+def families(body):
+    groups = [
+        next(
+            (
+                j
+                for j, names in enumerate(NAMES)
+                if g.name.startswith(tuple(names.split()))
+            ),
+            -1,
+        )
+        for g in body.vertex_groups
+    ]
+    fam = np.zeros((len(body.data.vertices), 5), "f")
+    for i, v in enumerate(body.data.vertices):
+        for g in v.groups:
+            j = groups[g.group]
+            if j >= 0:
+                fam[i, j] += g.weight
+    return fam
+
+
+def camera(scene, name, az, el, scale=0.8, center=(0, -0.015, 0.32)):
+    a, e = math.radians(az), math.radians(el)
+    direction = Vector(
+        (math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))
+    )
+    cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
+    scene.collection.objects.link(cam)
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = scale
+    cam.location = Vector(center) + direction * 2.5
+    cam.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
+    return cam
+
+
+def setup(sc, samples):
+    s = 0.7
+    settings = {
+        k: v * s ** (2 if k.endswith("_power_w") else 1)
+        for k, v in light.STUDIO.items()
+        if k.endswith(("_size_m", "_dist_m", "_power_w"))
+    }
+    settings.update(
+        key_size_m=5.4 * s, fill_size_m=5.4 * s, fill_ratio=0.52, fill_temp_k=5100.0
+    )
+    light.apply(sc, (0, -0.015, 0.32), overrides=settings)
+    sc.render.engine = "CYCLES"
+    sc.render.film_transparent = True
+    sc.render.resolution_percentage = 100
+    sc.render.resolution_x = sc.render.resolution_y = 1280
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.image_settings.color_mode = "RGBA"
+    sc.render.threads_mode = "FIXED"
+    sc.render.threads = 12
+    sc.view_layers[0].use_pass_emit = True
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = False
+    sc.cycles_curves.shape = "RIBBONS"
+    sc.cycles_curves.subdivisions = 0
+    sc.render.hair_type = "STRIP"
+    sc.render.hair_subdiv = 0
+    sc.cycles.sample_clamp_indirect = 3.0
+    sc.cycles.use_light_tree = True
+    sc.cycles.sample_clamp_direct = 7.5
+    sc.cycles.use_adaptive_sampling = False
+    sc.cycles.max_bounces = 8
+    sc.cycles.diffuse_bounces = 1
+    sc.cycles.glossy_bounces = 8
+    sc.cycles.transmission_bounces = 8
+    sc.render.use_persistent_data = True
+    for view, params in VIEWS.items():
+        camera(sc, view, *params)
+    sc.camera = sc.objects["side"]
+
+
+def build(sc, out, seed, quality):
+    body = sc.objects["body"]
+    rig = sc.objects["rig"]
+    mesh = body.data
+    if len(mesh.vertices) != 1455040 or len(mesh.polygons) != 1455038:
+        raise ValueError("Expected sculpt-654 topology")
+    for k, desc in [
+        ("fur_glow", "Inner light through the coat"),
+        ("horn_glow", "Intensity of the lit horn"),
+        ("horn_phase", "Cyclic spiral hue"),
+    ]:
+        if k not in rig:
+            rig[k] = 1.0 if k == "fur_glow" else 0.0
+        rig.id_properties_ui(k).update(
+            min=0.0,
+            max=1.0 if k == "horn_phase" else 3.0,
+            soft_max=1.0 if k == "horn_phase" else 3.0,
+            description=desc,
+            default=1.0 if k == "fur_glow" else 0.0,
+        )
+    for ob in sc.objects:
+        if ob.get("gaze") is not None:
+            materials.eye(ob)
+        if ob.get("lidRig"):
+            materials.lid(ob, rig)
+    v = array(mesh.vertices, "co") * 1000
+    n = array(mesh.vertices, "normal")
+    part = array(mesh.attributes["part_id"].data, "value", 1, np.int32)
+    oral = array(mesh.attributes["_oral_mask"].data, "value", 1)
+    source = {
+        "file": str(HERE.parent / "blockout/hypnopet/warps/fit2-nose-236.npz"),
+        "sha256": "534da5ce5a0ef7e0026b8323e443af3115ec177e8d83d1b1ad0c54ba5506d40d",
+    }
+    nose = nose_weights(v * 0.001, {"params": source}, 0.00065).astype("f")
+    print("Reading skin weights", flush=True)
+    fields, zid, color, flow, eye = coat.regions(v, n, families(body), part, oral, nose)
+    for name, values in fields.items():
+        attr(mesh, "look_" + name, values)
+    attr(mesh, "root_color", np.c_[color, np.ones(len(v), "f")], "FLOAT_COLOR")
+    attr(mesh, "coat_zone", zid, "INT")
+    attr(
+        mesh,
+        "spiral",
+        v[:, 2] / 39
+        + np.arctan2(v[:, 1] + 168 + 0.26 * (v[:, 2] - 520), v[:, 0]) / (2 * np.pi),
+    )
+    skin = materials.skin(rig)
+    for i in range(len(mesh.materials)):
+        mesh.materials[i] = skin
+    pale = np.maximum.reduce(
+        [
+            fields[k]
+            for k in (
+                "mask",
+                "inner_ear",
+                "bib",
+                "belly",
+                "sock",
+                "sole",
+                "rump_patch",
+                "tail_tip",
+            )
+        ]
+    )
+    pale = np.maximum(
+        pale, coat.smooth(color[:, 2] / np.maximum(0.005, color[:, 0]), 0.49, 0.68)
+    )
+    del fields
+    mesh.calc_loop_triangles()
+    rng = np.random.default_rng(seed)
+    tri = array(mesh.loop_triangles, "vertices", 3, np.int32)
+    ids, w, zones, area = strands.sample(v, tri, zid, eye, rng, quality)
+    del tri
+    print(len(ids), "strands", flush=True)
+    points, tint, radii = strands.strands(
+        v, n, ids, w, zones, color, flow, rng, quality
+    )
+    from surface.contact import clearance
+    from surface.fringe import tuft_pass
+
+    groups = tuft_pass(points, zones, tint)
+    (out / "guides.json").write_text(json.dumps(groups, indent=2))
+    # Three control points describe the shallow arc of the short nap. Test the
+    # actual reduced curves for contact before thinning the roots.
+    short = strands.point_counts(points) == 3
+    points[short, 1::2] = (points[short, 0:4:2] + points[short, 2:5:2]) * 0.5
+    keep = clearance(sc, v, ids, w, zones, points)
+    removed = int((~keep).sum())
+    ids, w, zones, points, tint, radii = (
+        a[keep] for a in (ids, w, zones, points, tint, radii)
+    )
+    rates = np.array([strands.RETAIN.get(k, 0.5) for k in coat.GROOM], dtype="f")[zones]
+    chosen = np.random.default_rng(seed).random(len(rates)) < rates
+    ids, w, zones, points, tint, radii = (
+        a[chosen] for a in (ids, w, zones, points, tint, radii)
+    )
+    radii /= np.sqrt(rates[chosen, None])
+    pom = zones >= coat.ZONES.index("tail_root")
+    radii[pom] *= np.array([1.1, 1.4, 1.84, 2.4, 2.8], "f")
+    from surface.guards import coat as guard_coat
+    from surface.smile import groom
+
+    band = groom(sc, v, ids, w, zones, points, zid)
+    original_count = len(ids)
+    layer, guard_cream, guard_stats = guard_coat(
+        v, n, ids, w, zones, color, flow, pale, seed, quality
+    )
+    print("Guard locks", guard_stats, flush=True)
+    ids, w, zones, points, tint, radii = (
+        np.concatenate([a, b])
+        for a, b in zip((ids, w, zones, points, tint, radii), layer, strict=True)
+    )
+    pom = zones >= coat.ZONES.index("tail_root")
+    stats = strands.statistics(points, zones, area, n, ids, w)
+    (out / "groom.json").write_text(
+        json.dumps(
+            {
+                "seed": seed,
+                "quality": quality,
+                "count": len(ids),
+                "trimmed": removed,
+                "undercoat_count": original_count,
+                "guard_locks": guard_stats,
+                "control_points": int(strands.point_counts(points).sum()),
+                "five_point_curves": int((strands.point_counts(points) == 5).sum()),
+                "regions": stats,
+            },
+            indent=2,
+        )
+    )
+    hair = binding.attach(
+        body, materials.fiber(rig), v, ids, w, points, tint, radii, zones
+    )
+    fraction = np.einsum("ij,ij->i", pale[ids], w)
+    attr(
+        hair.data,
+        "smile_band",
+        np.pad(band, (0, len(ids) - original_count)),
+        "FLOAT",
+        "CURVE",
+    )
+    fraction[original_count:] = guard_cream
+    attr(
+        hair.data,
+        "guard_lock",
+        (np.arange(len(ids)) >= original_count).astype("f"),
+        "FLOAT",
+        "CURVE",
+    )
+    legs = np.isin(
+        zones, [coat.ZONES.index(k) for k in ("haunch", "foreleg", "hind_foot", "sock")]
+    )
+    attr(
+        hair.data,
+        "limb_side",
+        np.where(legs, np.sign(points[:, 0, 0]), 0),
+        "FLOAT",
+        "CURVE",
+    )
+    fraction[pom] = coat.smooth(tint[pom, 2], 0.49, 1.13)
+    attr(
+        hair.data,
+        "cream_fraction",
+        fraction,
+        "FLOAT",
+        "CURVE",
+    )
+
+
+def render(sc, out, views, px, samples, prefix=""):
+    sc.render.resolution_x = sc.render.resolution_y = px
+    sc.cycles.samples = samples
+    for view in views:
+        sc.camera = sc.objects[view]
+        sc.render.filepath = str(out / (prefix + view + ".png"))
+        start = time.perf_counter()
+        bpy.ops.render.render(write_still=True)
+        print(
+            "RENDER",
+            view,
+            px,
+            samples,
+            round(time.perf_counter() - start, 3),
+            flush=True,
+        )
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cycles-print-stats", action="store_true")
+    p.add_argument("rig", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--seed", type=int, default=654)
+    p.add_argument("--quality", type=float, default=1.0)
+    p.add_argument("--views", default="")
+    p.add_argument("--px", type=int, default=1280)
+    p.add_argument("--samples", type=int, default=9)
+    p.add_argument("--diagnostic", action="store_true")
+    p.add_argument("--draft", action="store_true")
+    args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
+    if not 0 < args.quality <= 1.0:
+        p.error("quality must be greater than zero and at most one")
+    out = args.out.resolve()
+    if (out / "furred.blend") == args.rig.resolve():
+        p.error("output may not overwrite the source rig")
+    out.mkdir(exist_ok=True, parents=True)
+    bpy.ops.wm.open_mainfile(filepath=str(args.rig.resolve()))
+    sc = bpy.context.scene
+    setup(sc, args.samples)
+    sc.view_settings.exposure = -2.22
+    build(sc, out, args.seed, args.quality)
+    gc.collect()
+    print("View", sc.view_settings.look, flush=True)
+    bpy.context.view_layer.update()
+    if not args.draft:
+        bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=str(out / "furred.blend"), compress=True)
+    rig = sc.objects["rig"]
+    rig["fur_glow"] = 0.0
+    rig["horn_glow"] = 0.0
+    rig.update_tag()
+    bpy.context.view_layer.update()
+    if args.views:
+        render(sc, out, args.views.split(","), args.px, args.samples)
+    if args.diagnostic:
+        from surface.coverage import diagnostic
+
+        diagnostic(sc, out, 1280)
+
+
+if __name__ == "__main__":
+    main()
