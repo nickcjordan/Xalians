@@ -9,13 +9,13 @@ import sys
 from tempfile import TemporaryDirectory
 from concurrent.futures import ThreadPoolExecutor
 
-from page import page
+from page import page, verify_preview
 
 from job import read
 from transfer import digest
 from pack_product import verified
 from export import passes
-from sources import roots
+from sources import roots, routes
 from plan import samples
 
 
@@ -41,6 +41,9 @@ def schedule(out, number, repeat=False):
     else:
         stage = "A" if step == 1 else "B"
         expected = max(1, step-1)
+    if out.name == "run-c" and number >= 2 and (stage != "B" or expected != 1 or split
+            or settings.get("samples") != 9 or step != 2):
+        raise ValueError("Run C product 2 needs all in-betweens and nine samples")
     if number > 1:
         prev = out / "products" / str(number-1)
         if not (prev / "product.json").is_file():
@@ -52,10 +55,15 @@ def schedule(out, number, repeat=False):
     paths = roots(out, source["rows"])
     rows = [row for row in source["rows"] if row["name"] in paths]
     first_only = source.get("emit", False) and step == 1
-    layers = {row["name"]: passes(paths[row["name"]] / "cache", row["name"], samples(row, stage), False, first_only, split)
+    by_frame = routes(out, rows, stage, paths, read(out/"measure.json") if stage == "B" else None)
+    layers = {row["name"]: passes(paths[row["name"]] / "cache", row["name"], samples(row, stage), False, first_only, split,
+                                 by_frame.get(row['name']))
               for row in rows}
     if not rows or len(layers) != len(rows) or set(layers.values()) != {expected}:
         raise ValueError(f"Product {number} requires {expected} complete layers of every unique source clip")
+    if out.name == "run-c" and stage == "B":
+        if len(rows) != 15 or sum(2 * len(samples(r, stage)) for r in rows) != 988:
+            raise ValueError("Run C requires 988 views")
     if out.name == "run-c" and stage == "A":
         count = sum(2*len(samples(r,stage)) for r in rows)
         pending = read(out/"alternate.json").get("emote.yawn") is None
@@ -82,6 +90,8 @@ def identify(build, run, number, preview):
     if (build/"export.json").is_file():
         for name,look in read(build/"export.json").get("lookByClip",{}).items():
             label += f" / {name} {look}"
+        if read(build/"export.json").get("frameSources"):
+            label += " / v4b open emotes and in-betweens"
     index = build / "index.html"
     html = index.read_text(encoding="utf-8")
     html = html.replace("Studio HD</title>", f"Studio HD | {escape(label)}</title>")
@@ -176,6 +186,8 @@ def snapshot(out, number, review_round, page_budget=None, repeat=False):
                 continue
             if page_budget is None and path.name.startswith("page-"):
                 continue
+            if path.name.startswith("steps-") and not path.stem.endswith(f"-{review_round}"):
+                continue
             if path.name.startswith("quality-") and path.name != f"quality-{review_round}.json":
                 continue
             if not current_probe(path, layers, review_round):
@@ -183,6 +195,7 @@ def snapshot(out, number, review_round, page_budget=None, repeat=False):
             copy2(path, review / path.name)
         verify_pages(build / "atlas")
         if preview:
+            verify_preview(build, preview)
             for base in set(preview["atlasBase"].values()):
                 verify_pages(build / base)
         identify(build, out.name, number, preview)
@@ -224,6 +237,8 @@ def main():
         if a.page_budget is not None:
             preview = pool.submit(page, out, a.page_budget, int(a.jobs))
         build("review", str(a.sheet), str(a.review_round))
+        if stage == "B" and out.name == "run-c":
+            build("compare_rates", str(out/"products/1"), str(a.review_round))
         if a.page_budget is not None:
             preview.result()
     print(snapshot(out, a.number, a.review_round, a.page_budget, a.repeat))

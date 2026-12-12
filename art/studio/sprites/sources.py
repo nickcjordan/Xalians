@@ -46,12 +46,37 @@ def check_replacement(out, folder, source, measure):
     return other, Path(replacement["look"]).parent.name
 
 
+def routes(out, rows, stage, paths, measure):
+    """Map timeline indices to original samples, keeping the approved mixed look explicit."""
+    if stage != "B" or out.name != "run-c":
+        return {}
+    from inbetweens import selection
+    if paths.get(YAWN) != out/"yawn" or len(paths) != 15:
+        raise ValueError("Require the complete Pass A before the Run C in-betweens")
+    records = {k:{} for k in paths}
+    for name, i, folder, index in selection(out, rows, measure):
+        records[name][i] = (out/folder, index)
+    return records
+
+
+def check_additions(out):
+    from inbetweens import check_scene
+    folder = out/"full-rate"
+    source = read(folder/"source.json")
+    measure = read(folder/"measure.json")
+    if read(folder/"cache/settings.json") != signatures(folder, 0, 9):
+        raise ValueError("Full-rate cache is outside the approved render contract")
+    check_scene(folder, source, measure)
+    gate(folder, source, measure)
+    return folder, measure
+
+
 def audit_files(out, paths, stable):
     files = []
     if (out/"alternate.json").exists():
         files.append(out/"alternate.json")
     for folder in sorted(set(paths.values())):
-        if folder != out:
+        if folder == out/"yawn":
             files.append(folder/"consumer-full.json")
         if stable or folder != out:
             files.extend(folder/name for name in ("source.json", "measure.json", "consumer.json",

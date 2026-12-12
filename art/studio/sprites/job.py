@@ -113,8 +113,20 @@ def prepare(out, stages, passes, bounces, clips=None, samples=None, split=None):
             raise ValueError("Unknown clip")
         by_name = {r["name"]: r for r in rows}
         rows = [by_name[k] for k in clips]
+    def enumerate_stage(stage):
+        if stage == "preflight":
+            return preflight(measure)
+        if stage in ("lips", "between"):
+            from inbetweens import check_scene, pending as additions
+            from sources import APPROVED_LIP
+            if source.get("lookSha256") != APPROVED_LIP or samples != 9 or split:
+                raise ValueError("Use the approved v4b single layer of nine samples")
+            check_scene(out, source, measure)
+            return additions(out, rows, measure, stage)
+        return jobs(rows, stage, measure["poses"])
+
     ordered = dict.fromkeys((*job, layer) for stage in stages
-                            for job in (preflight(measure) if stage == "preflight" else jobs(rows, stage, measure["poses"]))
+                            for job in enumerate_stage(stage)
                             for layer in range(1, len(layer_samples(spec, job[2], passes)) + 1))
     emit = source.get("emit", False)
     if "glow" in stages and not emit:
@@ -205,7 +217,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["start", "stop", "worker", "status"])
     parser.add_argument("out", type=Path)
-    parser.add_argument("--stages", nargs="+", choices=["yawn", "emotes", "preflight", "motion", "R", "A", "B", "glow"], default=["motion"])
+    parser.add_argument("--stages", nargs="+", choices=["lips", "between", "yawn", "emotes", "preflight", "motion", "R", "A", "B", "glow"], default=["motion"])
     parser.add_argument("--split-samples", action="store_true", default=None,
                         help="Use 3+6 on even indices and 9 on odd indices. Inherited by later jobs.")
     parser.add_argument("--samples", type=int, help="Fixed samples per layer. Defaults to the existing cache or 16.")

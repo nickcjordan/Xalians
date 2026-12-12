@@ -15,7 +15,7 @@ from depth import apply_depth, depth_mask
 from spill import maps, paint
 from sparkle import limit, eye_regions
 from transfer import gate
-from sources import roots, audit_files, check_replacement
+from sources import roots, audit_files, check_replacement, routes, check_additions
 from job import read, save, signatures, sample_records
 from plan import FACINGS, SOCKETS, layer_path, layer_samples, samples, project, seed
 
@@ -83,11 +83,12 @@ def clean(image, scale):
     return image, stats
 
 
-def passes(cache, name, indices, common, first_only=False, split=False):
+def passes(cache, name, indices, common, first_only=False, split=False, route=None):
     sets = []
     for view in FACINGS:
         for index in indices:
-            directory = layer_path(cache, name, view, index, 1).parent
+            origin, actual = route[index] if route else (cache.parent, index)
+            directory = layer_path(origin/'cache' if route else cache, name, view, actual, 1).parent
             ids = {int(p.stem) for p in directory.glob("*.png") if p.stem.isdecimal()}
             if split and index % 2:
                 # The first odd layer supplies all nine samples in one render.
@@ -225,7 +226,13 @@ def export(out, stage, common=False, workers=2, first_only=False):
             if split or settings["samples"] != 9 or settings["bounces"]:
                 raise ValueError("Replacement needs a single nine-sample parent")
             measures[folder], overrides[name] = check_replacement(out, folder, source, measure)
-    identity = audit_files(out, paths, (halo or {}).get("denoise") == "Stable")
+    by_frame = routes(out, source["rows"], stage, paths, measure)
+    inputs = dict(paths)
+    if by_frame:
+        extra, extra_measure = check_additions(out)
+        measures[extra] = extra_measure
+        inputs["additional"] = extra
+    identity = audit_files(out, inputs, (halo or {}).get("denoise") == "Stable")
     selected, tasks = {}, []
     require_receipt = split or (settings["samples"] == 9 and source.get("emit"))
     receipts = {p:sample_records(p/"cache") for p in measures} if require_receipt else {}
@@ -239,7 +246,7 @@ def export(out, stage, common=False, workers=2, first_only=False):
             indices = samples(row, stage)
             if not indices:
                 continue
-            selected[name] = passes(cache, name, indices, common, first_only, split)
+            selected[name] = passes(cache, name, indices, common, first_only, split, by_frame.get(name))
             if split and stage == "B" and selected[name] < 2:
                 raise ValueError(f"Cannot mix odd frames with a 3-sample clip {name}")
             manifest["clips"][name] = metadata(row, stage, indices, measures[paths[name]])
@@ -249,7 +256,8 @@ def export(out, stage, common=False, workers=2, first_only=False):
 
         def write_one(task):
             name, view, i, j = task
-            folder_root = paths[name]
+            requested = i
+            folder_root, i = by_frame[name][i] if by_frame else (paths[name], i)
             cache = folder_root/"cache"
             size = measures[folder_root]["facings"][view]["canvas"]
             weights = layer_samples(settings, i, selected[name])
@@ -260,7 +268,7 @@ def export(out, stage, common=False, workers=2, first_only=False):
             frame = combine(cache, name, view, i, len(weights), size, weights if split else None)
             frame, stats, proof = finish(frame, measures[folder_root], name, view, i, cache, weights, halo)
             frame.save(folder / name / view / f"{j:04}.png", compress_level=2)
-            return f"{name}/{view}/{i}", (stats, proof)
+            return f"{name}/{view}/{requested}", (stats, proof)
 
         with ThreadPoolExecutor(workers) as pool:
             results = dict(pool.map(write_one, tasks))
@@ -270,6 +278,10 @@ def export(out, stage, common=False, workers=2, first_only=False):
     report = dict(stage=stage, passes=selected, cleanup={k: v[0] for k, v in results.items()})
     if overrides:
         report["lookByClip"] = overrides
+    if by_frame:
+        report["frameSources"] = {
+            name: [[folder.relative_to(out).as_posix(), i] for folder, i in mapping.values()]
+            for name, mapping in by_frame.items()}
     if identity:
         report["finishInputs"] = identity
     if require_receipt:
