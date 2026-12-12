@@ -137,13 +137,102 @@ def volume(points, zone, tint):
     loft(cheeks, (np.sign(px) * 14, 11, -13), (np.sign(px) * 4, -4, 3))
 
 
-def tuft_pass(points, zone, tint):
+def ruff_guides():
+    # Patch center, radius, tip displacement and bow in mm. Overlap the
+    # tiers vertically and let the outermost locks curl around the bib.
+    for side in (-1, 1):
+        mirror = np.array([side, 1, 1], "f")
+        for anchor, radius, tip, bow in (
+            ((91, -157, 405), 19, (20, 20, -9), (4, -3, 5)),
+            ((85, -157, 387), 21, (20, 18, -17), (7, -4, 4)),
+            ((72, -161, 371), 18, (17, 12, -17), (7, -3, 2)),
+        ):
+            yield "cheek", anchor * mirror, radius, tip * mirror, bow * mirror
+        for anchor, radius, tip, bow in (
+            ((47, -123, 299), 15, (26, -7, -15), (5, -10, 4)),
+            ((54, -135, 274), 17, (26, 1, -19), (6, -11, 6)),
+            ((53, -144, 246), 16, (23, 0, -25), (7, -9, 4)),
+            ((43, -141, 219), 15, (17, -2, -25), (6, -9, 2)),
+            ((31, -131, 205), 14, (5, -10, -20 - 3 * side), (4, -7, 0)),
+            ((16, -128, 203), 14, (4, -12, -26 + 3 * side), (3, -7, 0)),
+            ((25, -143, 279), 21, (11, -20, -19), (5, -6, 4)),
+            ((25, -145, 244), 19, (8, -22, -22), (5, -6, 3)),
+            ((16, -139, 222), 15, (0, -21, -25), (4, -5, 2)),
+        ):
+            yield "bib", anchor * mirror, radius, tip * mirror, bow * mirror
+        # Build up both sides of the horn, then curl out over the brow.
+        for anchor, radius, tip, bow in (
+            ((23, -196, 510), 17, (19, -40, 7 + 4 * side), (0, -4, 16)),
+            ((28, -175, 522), 15, (4, -43, 26 + 5 * side), (-5, 0, 15)),
+            ((43, -159, 522), 15, (24, -17, 30 - 4 * side), (-4, -9, 11)),
+            ((24, -144, 537), 16, (13, 17, 35 + 3 * side), (-6, -8, 8)),
+        ):
+            yield "crown", anchor * mirror, radius, tip * mirror, bow * mirror
+    yield "bib", (1, -150, 298), 21, (-3, -18, -18), (-4, -6, 4)
+    yield "bib", (-3, -148, 263), 20, (5, -22, -20), (3, -6, 4)
+    yield "bib", (2, -145, 233), 17, (-4, -22, -22), (-4, -6, 2)
+    yield "bib", (-2, -126, 201), 16, (6, -9, -31), (-1, -7, 0)
+    yield "crown", (0, -204, 508), 17, (-7, -43, -10), (5, -2, 16)
+    yield "crown", (-3, -131, 544), 17, (19, 38, 16), (-6, -2, 16)
+
+
+def shape_ruff(points, zone, report, radii):
+    roots = points[:, 0]
+    for name in ("cheek", "bib", "crown"):
+        ids = np.flatnonzero(zone == ZONES.index(name))
+        p = roots[ids]
+        if name == "cheek":
+            ids = ids[(abs(p[:, 0]) > 55) & (p[:, 1] > -190)]
+        elif name == "crown":
+            ids = ids[(abs(p[:, 0]) < 55) & (p[:, 1] < -105) & (p[:, 2] > 488)]
+        p = roots[ids]
+        # Partition broad overlapping patches by their normalized distance.
+        # Keep the base nap between tufts and stagger individual fiber ends.
+        patches = [g[1:] for g in ruff_guides() if g[0] == name]
+        dist = np.stack(
+            [np.sum((p - c) ** 2, axis=1) / r**2 for c, r, _, _ in patches]
+        )
+        owners = dist.argmin(axis=0)
+        for k, (center, _, tip, bow) in enumerate(patches):
+            mask = (owners == k) & (dist[k] < 1)
+            local = ids[mask]
+            if not len(local):
+                continue
+            report.append([name + "_ruff", list(map(float, center)), len(local)])
+            base = p[mask]
+            span = base - center
+            # Irrational phase gives a uniform spread without advancing the
+            # seeded stream for the rest of the coat.
+            jitter = (local * 0.61803398875 % 1 - 0.5)[:, None]
+            crest = name == "crown"
+            extent = 1 + (2 * jitter) ** 3 * (0.07 if crest else 0.30)
+            gather = 0.97 if crest else 0.84
+            if name == "bib" and center[2] < 210:
+                # Leave enough width below the bend to soften the valleys.
+                gather = 0.60
+            mix = (1 - smooth(dist[k, mask], 0.48, 1))[:, None]
+            if radii is not None:
+                radii[local] *= 1 - mix * [0.02, 0.09, 0.23, 0.44, 0.58]
+            for j, t in enumerate((0.25, 0.5, 0.75, 1), 1):
+                target = (
+                    base
+                    + t * np.asarray(tip) * extent
+                    + 4 * t * (1 - t) * np.asarray(bow) * np.sqrt(extent)
+                    - span * (gather * t**1.6)
+                )
+                points[local, j] += mix * (target - points[local, j])
+
+
+def tuft_pass(points, zone, tint, *, ruff_boost=False, radii=None):
     roots = points[:, 0]
     x, y, z = roots.T
     eye = (abs(x) - 40.607) ** 2 + (y + 206.4) ** 2 + (z - 435.8) ** 2
     close = (eye < 48**2) | ((abs(x) < 49) & (z > 313) & (z < 395) & (y < -150))
     protected = points[close].copy()
     volume(points, zone, tint)
+    if ruff_boost:
+        bib = np.flatnonzero(zone == ZONES.index("bib"))
+        points[bib, 1:] = points[bib, :1] + (points[bib, 1:] - points[bib, :1]) * 0.67
     roots = points[:, 0]
     report = []
     groups = {}
@@ -172,6 +261,14 @@ def tuft_pass(points, zone, tint):
         taken[local] = True
         span = roots[local] - center
         report.append([region, center.round(1).tolist(), len(local)])
+        if region != "crown":
+            tint[local] *= 1 + 0.017 * np.clip(span[:, 2:3], -8, 4)
+        if region == "cheek":
+            tint[local] = [1.68, 1.55, 1.31]
+        if ruff_boost and (
+            region in ("bib", "cheek") or (region == "crown" and target[1] < -110)
+        ):
+            continue
         # Keep the lock broad through the bend. Stagger its ends by fiber.
         flick = 0.075 * np.sin(local * 4.531)[:, None] if full else 0
         for j, t in enumerate((0.25, 0.5, 0.75, 1), 1):
@@ -185,10 +282,8 @@ def tuft_pass(points, zone, tint):
                 + 4 * t * (1 - t) * np.asarray(bend)
                 - span * pinch
             )
-        if region != "crown":
-            tint[local] *= 1 + 0.017 * np.clip(span[:, 2:3], -8, 4)
-        if region == "cheek":
-            tint[local] = [1.68, 1.55, 1.31]
+    if ruff_boost:
+        shape_ruff(points, zone, report, radii)
     tail = np.flatnonzero(zone >= ZONES.index("tail_root"))
     if len(tail):
         origin = np.array([0, 226, 254], "f")

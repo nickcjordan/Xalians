@@ -16,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from recon.nose_material import nose_weights
 
-from surface import binding, coat, light, materials, strands
+from surface import V4_BODY_SHAG, V4_RUFF_BOOST, binding, coat, light, materials, strands
 from surface.binding import array, attr
 
 VIEWS = {
@@ -114,7 +114,7 @@ def setup(sc, samples):
     sc.camera = sc.objects["side"]
 
 
-def build(sc, out, seed, quality):
+def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SHAG):
     body = sc.objects["body"]
     rig = sc.objects["rig"]
     mesh = body.data
@@ -194,7 +194,7 @@ def build(sc, out, seed, quality):
     from surface.contact import clearance
     from surface.fringe import tuft_pass
 
-    groups = tuft_pass(points, zones, tint)
+    groups = tuft_pass(points, zones, tint, ruff_boost=ruff_boost, radii=radii)
     (out / "guides.json").write_text(json.dumps(groups, indent=2))
     # Three control points describe the shallow arc of the short nap. Test the
     # actual reduced curves for contact before thinning the roots.
@@ -213,13 +213,15 @@ def build(sc, out, seed, quality):
     radii /= np.sqrt(rates[chosen, None])
     pom = zones >= coat.ZONES.index("tail_root")
     radii[pom] *= np.array([1.1, 1.4, 1.84, 2.4, 2.8], "f")
-    from surface.guards import coat as guard_coat
+    from surface.guards import coat as guard_coat, fluff_pom
     from surface.smile import groom
 
     band = groom(sc, v, ids, w, zones, points, zid)
+    if body_shag:
+        fluff_pom(points, radii, pom, body_shag)
     original_count = len(ids)
     layer, guard_cream, guard_stats = guard_coat(
-        v, n, ids, w, zones, color, flow, pale, seed, quality
+        v, n, ids, w, zones, color, flow, pale, seed, quality, body_shag=body_shag
     )
     print("Guard locks", guard_stats, flush=True)
     ids, w, zones, points, tint, radii = (
@@ -233,6 +235,8 @@ def build(sc, out, seed, quality):
             {
                 "seed": seed,
                 "quality": quality,
+                "ruff_boost": ruff_boost,
+                "body_shag": body_shag,
                 "count": len(ids),
                 "trimmed": removed,
                 "undercoat_count": original_count,
@@ -311,6 +315,9 @@ def main():
     p.add_argument("--views", default="")
     p.add_argument("--px", type=int, default=1280)
     p.add_argument("--samples", type=int, default=9)
+    p.add_argument("--threads", type=int, default=12)
+    p.add_argument("--ruff-boost", type=int, choices=(0, 1), default=int(V4_RUFF_BOOST))
+    p.add_argument("--body-shag", type=int, choices=(0, 1, 2), default=V4_BODY_SHAG)
     p.add_argument("--diagnostic", action="store_true")
     p.add_argument("--draft", action="store_true")
     args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
@@ -323,8 +330,9 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(args.rig.resolve()))
     sc = bpy.context.scene
     setup(sc, args.samples)
+    sc.render.threads = args.threads
     sc.view_settings.exposure = -2.22
-    build(sc, out, args.seed, args.quality)
+    build(sc, out, args.seed, args.quality, bool(args.ruff_boost), args.body_shag)
     gc.collect()
     print("View", sc.view_settings.look, flush=True)
     bpy.context.view_layer.update()
