@@ -9,7 +9,7 @@ import av
 from PIL import Image, ImageSequence
 import numpy as np
 
-from animate.hypnopet_clips import CLIPS, manifest, sample
+from animate.hypnopet_clips import CHEER, CLIPS, YAWN, manifest, sample
 from animate.ear_motion import WAVES
 
 
@@ -34,7 +34,7 @@ def ear_metrics(reference,name,side):
     return dict(frame=i+1,lag=lag,straightness=float(ratio))
 
 
-def summarize(base,output,ear_follow=False):
+def summarize(base,output,ear_follow=False,emotes=False):
     source = Path(__file__).resolve().parents[1]/'blockout/hypnopet/rig_sculpt.py'
     limits = runpy.run_path(str(source))['skeleton']()['limits']
     between = json.loads((base/'subframes.json').read_text())
@@ -44,6 +44,8 @@ def summarize(base,output,ear_follow=False):
              '|---|---:|---|---:|---:|---:|---|---|---|']
     home = json.loads((base/'idle/check.json').read_text())[0]['sha']
     for name,c in CLIPS.items():
+        if emotes and name not in (YAWN,CHEER):
+            continue
         path = base/name/'check.json'
         data = json.loads(path.read_text())
         assert len(data)==c.frames()+1
@@ -57,6 +59,8 @@ def summarize(base,output,ear_follow=False):
         slip = max(v[1] or 0 for d in data for v in d['feet'].values())
         assert ground[name][0]>=-1 and low>=-1 and slip<1 and between[name][0]<1,(name,low,slip,between[name])
         worst = max(data,key=lambda d:d['pairs'])
+        if name in (YAWN,CHEER):
+            assert min(low,ground[name][0])>=0,(name,low,ground[name])
         covered = [sum(d['eye'][j][0]>0 for d in data) for j in (0,1)]
         assert not any(covered),(name,covered)
         at_limit = set()
@@ -72,6 +76,7 @@ def summarize(base,output,ear_follow=False):
         movie = output/f'preview-{name}.mp4'
         with av.open(str(movie)) as mp4:
             stream = mp4.streams.video[0]
+            stream.thread_count = 2
             assert (stream.width,stream.height,stream.average_rate)==(720,360,24)
             assert sum(1 for _ in mp4.decode(video=0))==c.frames()
         with Image.open(output/f'preview-{name}.gif') as gif:
@@ -89,6 +94,8 @@ def summarize(base,output,ear_follow=False):
     if ear_follow:
         with np.load(base/'reference.npz',allow_pickle=False) as reference:
             for name in WAVES:
+                if name not in rows:
+                    continue
                 ears = rows[name]['ears'] = {}
                 for side in 'LR':
                     m = ears[side] = ear_metrics(reference,name,side)
@@ -103,5 +110,6 @@ if __name__=='__main__':
     parser.add_argument('base',type=Path)
     parser.add_argument('output',type=Path)
     parser.add_argument('--ear-follow',action='store_true')
+    parser.add_argument('--emotes',action='store_true',help='Check only the two clips added to v4')
     args = parser.parse_args()
-    summarize(args.base,args.output,args.ear_follow)
+    summarize(args.base,args.output,args.ear_follow,args.emotes)

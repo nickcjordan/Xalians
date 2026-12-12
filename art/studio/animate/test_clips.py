@@ -1,10 +1,11 @@
 """Run from art/studio with python -m unittest animate.test_clips."""
+import hashlib
 import json
 from pathlib import Path
 import runpy
 import unittest
 
-from animate.hypnopet_clips import CLIPS, HAPPY, TRANCE, manifest, sample
+from animate.hypnopet_clips import CHEER, CLIPS, HAPPY, TRANCE, YAWN, manifest, sample
 
 
 class ClipTests(unittest.TestCase):
@@ -27,7 +28,7 @@ class ClipTests(unittest.TestCase):
                         self.assertEqual(end,home)
 
     def test_manifest(self):
-        self.assertEqual(len(manifest()),13)
+        self.assertEqual(len(manifest()),15)
         self.assertEqual(json.loads(Path(__file__).with_name('clips.json').read_text()),manifest())
         for row in manifest():
             self.assertEqual(row['travelMm'],450 if row['name']=='move' else 0)
@@ -53,15 +54,88 @@ class ClipTests(unittest.TestCase):
                         self.assertTrue(0<=controls[prop]<=1,(name,t,prop))
                     if name==TRANCE:
                         self.assertEqual(controls['blink'],0)
-                    if name!=HAPPY:
+                    if name not in (HAPPY,YAWN,CHEER):
                         self.assertEqual(controls['mouth'],1)
 
     def test_closed_default(self):
         for name,c in CLIPS.items():
             for i in range(c.frames()+1):
-                if name!=HAPPY or i in (0,c.frames()):
+                if name not in (HAPPY,YAWN,CHEER) or i in (0,c.frames()):
                     pose = sample(name,i*c.ms/c.frames(),ear_follow=True)
                     self.assertEqual(pose['controls']['mouth'],1,(name,i))
+
+    def test_v4_actions(self):
+        # Frozen manifest and quarter-frame poses from the v4 sampler.
+        # Quantize at a millionth of a degree, mm or control unit.
+        expected = {
+            'idle': 'edc893a6f8913c5e6f205ff584542d5e19471c046bdbe5143444b3f10e2fa02a',
+            'move': 'cf76f26fe455fe66c4d9e2d835082e99b6176d831f70426c007d49f59e54f9df',
+            'hurt': 'e1ef92e3f825928d2418e865722804381cc9df4a5a3afc09dcf7a283a8a84852',
+            'evade': '48d0c550227de001fa8b2a9cf2518705316452dac901a4ed1a216607d5de63cb',
+            'guard': 'b7a101dc5ade83cc9095789b858a36b1ec7f655c984eeeac47e840fb6f64aaa9',
+            'displaced': 'a13d2b1e54f99cf0e45776c81080cf4b15ab6372560c52639190e7b47b4fb9a2',
+            'held': 'cea4e559bb3ea971c32b6614b42e2d63a710437024243ab8064dd7336687e270',
+            'faint': '43508af73abe372f2e9775e7272ecca2b0b44089487c4cf219149ebbecaa5f25',
+            'act.light': 'c04c126148e5b9345f817abdc8e0127dbb97b62bfc6b6832f58144de9d4c0ebb',
+            'act.heavy': '1cd0d4853d25807141e5c8bbf906d354495b7c129ecd6a66c886ddfc1a9aa7cd',
+            'sig.empathic-steadying': '0d63d3d9b8babf219b40380a392560af19192c9f848d748cdba8fcc20fae02ec',
+            'sig.chromatic-horn-trance': 'e500eef16c1a17bf5b3d874a806dc41940ca9c16ad4bb3c1cc6272e2a08e02fa',
+            'emote.happy': '83cf3170b7ff2c70ede4490854b4284c708e1c086b1ce45272a5f373454a3dac',
+        }
+        self.assertEqual(list(CLIPS)[:13],list(expected))
+        for row in manifest()[:13]:
+            n = 4*row['frames24']
+            series = [row]
+            for i in range(n+1):
+                p = sample(row['name'],row['durationMs']*i/n,ear_follow=True)
+                series.append([round(float(v)*1e6) for v in (
+                    p['lift'],p['side'],p['back'],*p['controls'].values(),
+                    *(x for xyz in p['angles'].values() for x in xyz))])
+            signature = hashlib.sha256(json.dumps(series,sort_keys=True).encode()).hexdigest()
+            self.assertEqual(signature,expected[row['name']],row['name'])
+
+    def test_emote_windows(self):
+        home = sample('idle',0,ear_follow=True)
+        for name in (YAWN,CHEER):
+            c = CLIPS[name]
+            self.assertFalse(c.loop)
+            self.assertEqual(c.travel,0)
+            for t in (0,c.ms):
+                self.assertEqual(sample(name,t,ear_follow=True),home)
+            for t in range(c.ms+1):
+                mouth = sample(name,t,ear_follow=True)['controls']['mouth']
+                self.assertTrue(-1<=mouth<=1)
+                self.assertEqual(mouth<1,c.events['open']<t<c.events['close'],(name,t))
+
+    def test_yawn_hold(self):
+        self.assertEqual(CLIPS[YAWN].events,dict(open=375,peak=1125,close=1875))
+        self.assertAlmostEqual(sample(YAWN,2500/3)['controls']['mouth'],0)
+        for t in range(1125,1501,5):
+            p = sample(YAWN,t)
+            self.assertEqual(p['controls']['mouth'],-1)
+            self.assertEqual(p['controls']['blink'],1)
+            self.assertEqual(len(p['plants']),4)
+            pitch = sum(p['angles'][joint][0] for joint in ('pelvis','spine','chest','neck','head'))
+            self.assertTrue(35<=-pitch<=40)
+        self.assertEqual(sample(YAWN,2125)['controls']['blink'],1)
+
+    def test_cheer_flight(self):
+        self.assertEqual(CLIPS[CHEER].events,dict(open=208,apex=500,land=708,close=1250))
+        self.assertEqual(len(sample(CHEER,192)['plants']),4)
+        self.assertAlmostEqual(sample(CHEER,7000/24)['controls']['mouth'],0)
+        top = sample(CHEER,500)
+        self.assertFalse(top['plants'])
+        self.assertGreater(top['lift'],100)
+        self.assertEqual(top['controls']['mouth'],-.25)
+        self.assertEqual(set(sample(CHEER,708)['plants']),{'fore_L'})
+        self.assertEqual(len(sample(CHEER,750)['plants']),4)
+        for t in range(740,841):
+            p = sample(CHEER,t)
+            self.assertLessEqual(p['controls']['blink'],.6)
+            self.assertLessEqual(p['controls']['mouth'],0)
+            pitch = sum(p['angles'][joint][0] for joint in ('pelvis','spine','chest','neck','head'))
+            self.assertLess(pitch,12)
+        self.assertEqual(sample(CHEER,792)['controls']['blink'],.6)
 
     def test_happy_greeting(self):
         c = CLIPS[HAPPY]

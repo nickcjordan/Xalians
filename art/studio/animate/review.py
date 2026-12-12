@@ -7,7 +7,7 @@ import av
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
-from animate.hypnopet_clips import CLIPS, HAPPY
+from animate.hypnopet_clips import CHEER, CLIPS, HAPPY, SPRITE_VIEWS, YAWN
 
 
 INK = '#182d40'
@@ -63,6 +63,7 @@ def plots(draw,rows,y):
 
 EXTREMES = {
     HAPPY: (0,9,18,32),
+    YAWN: (0,27,36,45), CHEER: (5,12,17,19),
     'idle': (0,39,62,100), 'move': (2,5,8,11), 'hurt': (0,2,5,10),
     'guard': (0,6,11,18), 'evade': (2,5,10,14), 'displaced': (1,5,10,13),
     'held': (0,15,18,25), 'faint': (0,26,20,23), 'act.light': (0,6,9,13),
@@ -75,7 +76,7 @@ def ranges(rows):
     for key in rows[0]['points']:
         coords = np.array([r['points'][key] for r in rows])*400
         result[key] = []
-        for az,el in [(0,5),(40,15)]:
+        for az,el in SPRITE_VIEWS:
             a,e = np.radians([az,el])
             right = [np.sin(a),np.cos(a),0]
             up = [-np.cos(a)*np.sin(e),np.sin(a)*np.sin(e),np.cos(e)]
@@ -122,12 +123,12 @@ def faces(folder,row,w):
     """Follow the muzzle in the two orthographic projections used by Clay."""
     result = []
     nose = np.array(row['points']['nose'])
-    for view,(az,el) in zip(pair(folder,row['frame']-1,840),[(0,5),(40,15)]):
+    for view,(az,el) in zip(pair(folder,row['frame']-1,840),SPRITE_VIEWS):
         a,e = np.radians([az,el])
         right = [np.sin(a),np.cos(a),0]
         up = [-np.cos(a)*np.sin(e),np.sin(a)*np.sin(e),np.cos(e)]
-        x = 420+840/.936*(nose@right)+ (40 if az else 75)
-        y = 420+840/.936*(.375-nose@up)
+        x = 420+840/.936*(nose@right)+ (42 if az==45 else 70)
+        y = 420+840/.936*(.375-nose@up)+12
         left,top = (max(0,min(564,round(c)-138)) for c in (x,y))
         result.append(view.crop((left,top,left+276,top+276)).resize((w,w),Image.Resampling.LANCZOS))
     return result
@@ -176,6 +177,70 @@ def seams(base,out,rev,names):
     image.save(out/f'seams-{rev}.jpg',quality=95,subsampling=0)
 
 
+def emote_boards(base,out,rev,landing=False):
+    """Compare the three one-shots at one scale, then inspect their event poses."""
+    views = 'Side 20 / 5     +     Three-quarter 45 / 15     |     Full skin, CPU clay     |     Time in ms'
+    w = 374
+    count = 8 if landing else 6
+    cell = W//count if landing else w
+    bottom = 88+3*(2*w+55)
+    board = Image.new('RGB',(count*cell,bottom+(465 if landing else 0)),'white')
+    pen = ImageDraw.Draw(board)
+    label(pen,16,10,'HYPNOPET    /    Emotes at game size',30,INK,True)
+    timing = 'Eight equal intervals, sampled at onset' if landing else 'Six equal intervals, sampled at their centers'
+    label(pen,16,52,views+'     |     '+timing,20,GRAY)
+    for j,name in enumerate((HAPPY,YAWN,CHEER)):
+        folder = base/name
+        rows = json.loads((folder/'check.json').read_text())
+        c = CLIPS[name]
+        y = 88+j*(2*w+55)
+        for i in range(count):
+            k = i*c.frames()//count if landing else int((i+.5)*c.frames()/count+.5)
+            label(pen,i*cell+12,y+6,f'{name}    /    {round(rows[k]["t"])}',23,TEAL,True)
+            for v,img in enumerate(pair(folder,k,w)):
+                # Keep one fixed field per view, including the trailing tips in flight.
+                inset = (54,66)[v] if landing else 0
+                board.paste(img.crop((inset,0,inset+cell,w)),(cell*i,y+40+v*w))
+        if name==HAPPY:
+            continue
+        if landing:
+            for col,k in ([(0,27)] if name==YAWN else [(2,18),(4,19)]):
+                for v,img in enumerate(faces(folder,rows[k],400)):
+                    x = 400*(col+v)
+                    view = 'Side' if v==0 else 'Three-quarter'
+                    label(pen,x+10,bottom+3,f'{name}   /   {round(rows[k]["t"])} ms   /   {view}',19,TEAL,True)
+                    controls = rows[k]['controls']
+                    label(pen,x+10,bottom+30,f'Mouth {controls["mouth"]:.3f}    Blink {controls["blink"]:.2f}',17)
+                    board.paste(img,(x,bottom+55))
+        if name==YAWN:
+            keys = (0,9,20,27,36,45,51,60)
+            crops = ((0,'Home'),(9,'Opening starts'),(20,'Smile crossing'),(27,'Peak'),(45,'Close'))
+        else:
+            keys = (0,5,7,12,17,19,25,30)
+            crops = ((0,'Home'),(5,'Opening starts'),(7,'Takeoff'),(12,'Apex'),(17,'Land'))
+        image = Image.new('RGB',(W,2060),'white')
+        draw = ImageDraw.Draw(image)
+        label(draw,18,8,'HYPNOPET    /    '+name,30,INK,True)
+        label(draw,710,12,f'{c.ms} ms    /    {c.frames()} frames at 24 fps    /    One shot    /    In place',23)
+        label(draw,18,49,views,20,GRAY)
+        for i,k in enumerate(keys):
+            for v,img in enumerate(pair(folder,k,300)):
+                image.paste(img,(300*i,86+300*v))
+            events = [key for key,t in c.events.items() if round(t*c.frames()/c.ms)==k]
+            label(draw,300*i+10,694,f'{round(rows[k]["t"])} ms   '+ ' '.join(events),21,TEAL if events else GRAY,True)
+        for i,(k,title) in enumerate(crops):
+            row = rows[k]
+            label(draw,480*i+12,747,f'{title}    /    {round(row["t"])} ms',24,TEAL,True)
+            mouth = round(row['controls']['mouth'],3) or 0
+            label(draw,480*i+12,781,f'Mouth {mouth:.3f}     Blink {row["controls"]["blink"]:.2f}',19)
+            for v,img in enumerate(faces(folder,row,480)):
+                image.paste(img,(480*i,810+v*480))
+        plots(draw,rows,1775)
+        image.save(out/f'sheet-{name}-{rev}.jpg',quality=95,subsampling=0)
+    board.save(out/f'glance-{rev}.jpg',quality=95,subsampling=0)
+    seams(base,out,rev,[YAWN,CHEER])
+
+
 def sheet(folder,out,rev,video,gif):
     name = folder.name
     clip = CLIPS[name]
@@ -199,7 +264,7 @@ def sheet(folder,out,rev,video,gif):
           f'    /    {clip.travel} mm travel',22)
     if name=='evade':
         label(draw,1784,13,'Peak offset +40 X, +130 Y mm',21,TEAL,True)
-    label(draw,26,55,'Full skin     /     CPU clay and amber eye preview     /     Side 5 deg above     /     Front turn 40 deg, 15 deg above     /     Time in ms',19,GRAY)
+    label(draw,26,55,'Full skin     /     CPU clay and amber eye preview     /     Side 20 deg, 5 deg above     /     Front turn 45 deg, 15 deg above     /     Time in ms',19,GRAY)
     for j,i in enumerate(frames):
         x = (j%columns)*w
         y = 90+(j//columns)*step
@@ -228,6 +293,7 @@ def sheet(folder,out,rev,video,gif):
     if video:
         with av.open(str(out/f'preview-{name}.mp4'),'w') as movie:
             stream = movie.add_stream('libx264',rate=24)
+            stream.thread_count = 2
             stream.width,stream.height,stream.pix_fmt = 720,360,'yuv420p'
             stream.options = {'crf':'15','preset':'fast'}
             for i in range(n):
@@ -261,8 +327,13 @@ if __name__=='__main__':
     ap.add_argument('--video',action='store_true')
     ap.add_argument('--poses-only',action='store_true')
     ap.add_argument('--seams',action='store_true')
+    ap.add_argument('--emotes',action='store_true')
+    ap.add_argument('--landing',action='store_true',help='Include landing close-ups on the eight-column emote board')
     args = ap.parse_args()
     names = args.names or list(CLIPS)
+    if args.emotes:
+        emote_boards(args.base,args.out,args.revision,args.landing)
+        raise SystemExit
     poses(args.base,args.out,args.revision,names)
     if args.seams:
         seams(args.base,args.out,args.revision,names)
