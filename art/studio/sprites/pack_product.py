@@ -117,7 +117,11 @@ def pack(out, workers=2, quick=False):
             report = read(out/"export.json")
             if report.get("halo", {}).get("denoise"):
                 path = target/"profile.json"
-                save(path, dict(read(path), spriteFinish=report["halo"], lookByClip=report.get("lookByClip", {})))
+                profile = dict(read(path), spriteFinish=report["halo"], lookByClip=report.get("lookByClip", {}))
+                if report.get("frameSources"):
+                    profile["frameSources"] = report["frameSources"]
+                    profile["lookBySource"] = {".": "v4", "yawn": "v4b", "full-rate": "v4b"}
+                save(path, profile)
             log += run("validate.py", target, *validate, allow_quality_failure=lossy)
             (folder / f"{name}-validation.txt").write_text(log, encoding="utf-8")
             if not lossy:

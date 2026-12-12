@@ -234,7 +234,66 @@ python "$p/product.py" "$out" "$sheet" 1 15 --jobs 7 --page-budget 46137344
 node "$p/check_viewer.mjs" "$out"
 ```
 
-If the first product is already published, add the approved yawn to a second 12 fps product with `python "$p/product.py" "$out" "$sheet" 2 16 --repeat --jobs 7 --page-budget 46137344`. Pass B is on hold pending explicit release. For an authorized full-rate product, run `job.py start` on both folders with `--stages B --threads 22 --timing`, one at a time. Repeat the Stable sweeps on both folders, then publish the next number without `--repeat`. Idle and held stay at 12 fps. Each other clip uses all source indices. The original high-rate yawn preview is reused.
+### Run C product 2
+
+Keep product 1 unchanged. Use the combined fifteen-clip product above. The additional scene loads the approved v4b file with the full action library. Its new sweep must match the original measurements, reference poses and controls for all 572 frames. Two queues share this scene. Wait for each detached job to finish before collecting its counters or starting the next. If interrupted, resume with the same start command. To stop at the next frame use `python "$p/job.py" stop "$full"`.
+
+```powershell
+$full = "$out/full-rate"
+python "$p/run.py" --log sprites1-f-assembly --limit 22 assemble "$repair" "$more" "$full" --bridge --floor-clamp --emit --horn-mask --mouth-exception emote.happy --mouth-exception emote.yawn --mouth-exception emote.cheer
+python "$p/run.py" --log sprites1-f-bounds --limit 22 measure "$full" --scale 4 --side 20 5 --three-quarter 45 15 --field "$field"
+Copy-Item "$out/halo.json" "$full/halo.json"
+python "$p/job.py" start "$full" --threads 22 --samples 9 --stages lips --timing
+python "$p/job.py" status "$full"
+# After the 52 mouth repairs
+python "$p/cost.py" "$full" "$logs/logs/sprites1-full-rate.log" --job
+Copy-Item "$full/cost/job-results.json" "$full/cost/lips.json"
+python "$p/stable_cache.py" "$full" --jobs 2
+python "$p/lip_board.py" "$out"
+# Inspect review/preflight-lips.jpg before starting the in-betweens
+python "$p/job.py" start "$full" --threads 22 --samples 9 --stages between --timing
+# After the last in-between
+python "$p/cost.py" "$full" "$logs/logs/sprites1-full-rate.log" --job
+Copy-Item "$full/cost/job-results.json" "$full/cost/between.json"
+python "$p/stable_cache.py" "$full" --jobs 2
+python "$p/product.py" "$out" "$sheet" 2 16 --jobs 10 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out/products/2"
+node "$p/check_runtime.mjs" "$out"
+```
+
+#### Pass B and mouth repairs
+
+1. Keep the v4 Pass A render cache intact. Its indices start at zero on the 24 fps timeline. Pass A takes every other frame. For the repair queue, read the mouth control on those samples. Values below 0.62 select even indices 4 through 32 for `emote.happy` and 6 through 26 for `emote.cheer`, inclusive. Render these 15 and 11 poses in both facings with v4b under `full-rate`. This supplies 52 replacements without overwriting v4. Yawn already uses v4b under `yawn`.
+2. Run `python "$p/lip_board.py" "$out"` after the Stable cache is available. It applies the same Stable and Full finish to both looks and compares happy F11 and cheer F13 in both views. Board labels start at one. Inspect `review/preflight-lips.jpg` for the dark opening and tongue. Check that all four entries in `review/preflight-lips.json` show changed pixels and zero outside the mouth.
+3. Run the `between` queue for the missing odd indices. The brief keeps the slower idle and held loops at 12 fps to limit the number of cached frames and atlas pages. The reviewer accepted the existing quick dip on held F10. The other thirteen clips advance at 24 fps with their original timing. Reuse a hold only when every bone matrix, socket, control, bound and floor measurement matches. Of 412 extra views, 20 are exact holds and two reuse yawn F28 (index 27) from preflight. The other 390 come from v4b in `full-rate`. The total is 988 views per scale.
+4. Check `frameSources` in `export.json` for the relative cache folder and zero-based source index of each pose. The product builder runs `python "$p/compare_rates.py" "$out" "$out/products/1" 16` after packing and building the review boards. Use that command separately only on a working copy with both reviews available. It checks the original timeline, the v4b routing, all 524 unchanged views and the 52 repairs at both scales. Alpha must match exactly. The checker allows a one-level filtering difference in a two-pixel border around the mouth crop. Check the four `review/mouth-emote.*-*-16.jpg` strips at 400 percent through opening and closure. Read `review/steps-16.md` and its JSON for median and largest steps and any step more than twice both neighbors. Only the original held F10 dip was flagged.
+
+#### Repack product 2 without Blender
+
+Run in PowerShell from the repository root with the dependencies above. Leave both published folders alone. Make a fresh working copy named `run-c` under a different parent. Keep all three scene timestamps because the cache checks them. The first copy includes the base, `yawn` and `full-rate` scenes, metadata, raw layers and Stable caches. The second supplies the product 1 manifest, atlas and quality baseline for comparison.
+
+```powershell
+$p = 'art/studio/sprites'
+$base = 'C:\dev\art-data\studio\blockout\hypnopet\sprites\v1'
+$source = "$base\run-c"
+$copy = "$base\repack-$(Get-Date -Format yyyyMMdd-HHmmss)\run-c"
+$sheet = 'C:/dev/art-data/studio/hypnopet-look/refs/sheet-turnaround-v2.png'
+New-Item -ItemType Directory -Path $copy -ErrorAction Stop
+robocopy.exe "$source" "$copy" /E /COPY:DAT /DCOPY:T /XJ /R:1 /W:1 /XD products review frames atlas page-atlas parent-v4 emotes cost /NFL /NDL /NJH /NJS
+if ($LASTEXITCODE -ge 8) { throw 'Cache copy failed' }
+robocopy.exe "$source\products\1" "$copy\products\1" /E /COPY:DAT /DCOPY:T /XJ /R:1 /W:1 /NFL /NDL /NJH /NJS
+if ($LASTEXITCODE -ge 8) { throw 'Baseline copy failed' }
+python "$p/product.py" "$copy" "$sheet" 2 16 --jobs 10 --page-budget 46137344
+if ($LASTEXITCODE) { throw 'Repack failed' }
+node "$p/check_viewer.mjs" "$copy/products/2"
+if ($LASTEXITCODE) { throw 'Viewer check failed' }
+node "$p/check_runtime.mjs" "$copy"
+if ($LASTEXITCODE) { throw 'Runtime check failed' }
+```
+
+The builder exports frames from the cache, packs and validates the game atlas, builds the compressed page preview and writes the review and viewer to `$copy/products/2`. To rebuild product 1 too, replace the second copy and its error check with `python "$p/product.py" "$copy" "$sheet" 1 15 --jobs 7 --page-budget 46137344`. Wait for a successful build before packing product 2.
+
+#### Export finish
 
 The glow is baked into the sprites during export. A halo extends beyond the silhouette. Inner bloom softens the brightest locks. A depth adjustment restores shadows in glowing gold. Ivory spill warms nearby cream fur and a half-strength rim lights the gold tips. The spill is strongest within five game pixels and fades to zero at nineteen. The rim fades out at two and a half pixels inside the edge. The masks use the original coverage before compositing, weighted emission spectra, the horn mask and protected eye circles. They leave alpha intact. A coat level of one skips both final effects. The colors and thresholds are specific to the delivered Hypnopet shaders.
 

@@ -167,7 +167,8 @@ def glance(atlas, number, dest):
 def strip(atlas, name, number, dest):
     clip = atlas.clips[name]
     count = clip["frameCount"]
-    step = 2 if count > 24 else 1
+    full = atlas.scale == 2 and name in ("move", "emote.happy", "emote.cheer")
+    step = 2 if count > 24 and not full else 1
     ids = list(range(0, count, step))
     if ids[-1] != count-1:
         ids.append(count-1)
@@ -310,6 +311,10 @@ def card(out, atlases, stats):
                               "warms cream before sparkle cleanup. It fades to zero at peak glow.")
             for name, look in export.get("lookByClip", {}).items():
                 notes += f" The {name} clip uses look {look} for the open mouth."
+            if export.get("frameSources"):
+                notes += (" Look v4b also supplies the open happy and cheer frames and the new "
+                          "in-betweens. Closed Pass A views retain v4. Exact holds reuse a single "
+                          "sample. See frameSources in export.json for each folder and source index.")
             lines += [notes, ""]
             (out/"atlas-notes.md").write_text("# Hypnopet glow\n\n"+notes+"\n", encoding="utf-8")
     if ((out/"review/inner-bloom-1.jpg").exists() and export["stage"] == "A"
@@ -342,16 +347,21 @@ def card(out, atlases, stats):
     elapsed = 0
     from sources import roots
     locations = roots(out, read(out/"source.json")["rows"])
-    for folder in set(locations.values()):
+    actual = export.get("frameSources", {})
+    folders = set(locations.values())
+    if actual:
+        folders.add(out/"full-rate")
+    for folder in folders:
         for d in records(folder/"cache/times.jsonl"):
             elapsed += d["seconds"]
-            if locations.get(d["clip"]) == folder:
-                times[d["clip"], d["facing"], d["index"], d["layer"]] = d["seconds"]
+            times[folder, d["clip"], d["facing"], d["index"], d["layer"]] = d["seconds"]
     selected = {}
     for key, c in atlas.clips.items():
         for v in FACINGS:
             indices = range(0, c["frameCount"] * (24 // c["fps"]), 24 // c["fps"])
-            selected[key, v] = sum(times[key, v, i, layer] for i in indices
+            unique = ({(out/rel, i) for rel, i in actual[key]} if actual else
+                      {(locations[key], i) for i in indices})
+            selected[key, v] = sum(times[src, key, v, i, layer] for src, i in sorted(unique)
                                    for layer, _ in enumerate(layer_samples(settings, i, export["passes"][key]), 1))
     total = sum(selected.values())
     count = sum(c["frameCount"] for c in atlas.clips.values()) * len(FACINGS)

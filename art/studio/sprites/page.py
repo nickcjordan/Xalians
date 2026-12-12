@@ -43,6 +43,41 @@ def needs_split(stage, db):
     return stage == "B" and min(map(float, db.values())) < 36.0
 
 
+def preview_sources(original, packed, sources, decimated):
+    """Require an exact integer sampling of each timeline, including source provenance."""
+    if set(original) != set(packed) or (sources and set(sources) != set(original)):
+        raise ValueError("Incomplete preview timeline")
+    selected = {}
+    for name, clip in original.items():
+        dest = packed[name]
+        fps = 12 if decimated else clip["fps"]
+        stride, remainder = divmod(clip["fps"], fps)
+        ids = range(0, clip["frameCount"], stride) if stride else ()
+        if (remainder or not stride or dest["fps"] != fps or dest["frameCount"] != len(ids)
+                or any(clip.get(k) != dest.get(k) for k in ("loop", "durationMs", "markers", "travel"))):
+            raise ValueError(f"Preview timeline changed for {name}")
+        if sources:
+            if len(sources[name]) != clip["frameCount"]:
+                raise ValueError(f"Incomplete source mapping for {name}")
+            selected[name] = sources[name][::stride]
+    return selected
+
+
+def verify_preview(build, preview):
+    original = build/"atlas"
+    profile = read(original/"profile.json")
+    for s in profile["scales"]:
+        root = build/preview["atlasBase"][str(s)]
+        trial = read(root/"profile.json")
+        clips = read(root/f"{s}x/atlas.json")["clips"]
+        expected = preview_sources(read(original/f"{s}x/atlas.json")["clips"], clips,
+                                   profile.get("frameSources"), preview["splitRates"] and s == 2)
+        if (expected != trial.get("frameSources", {}) or s not in trial["scales"] or
+                trial.get("lookBySource") != profile.get("lookBySource") or
+                preview["fps"][str(s)] != {k:v["fps"] for k,v in clips.items()}):
+            raise ValueError(f"Preview sources or frame rates changed at {s}x")
+
+
 def page(out, budget=48*1024**2, workers=4, *, split=False, trial=None):
     hashes = verified(out)
     original = out / "atlas"
@@ -68,6 +103,11 @@ def page(out, budget=48*1024**2, workers=4, *, split=False, trial=None):
 
 def encode_preview(out, budget, workers, hashes, profile, sources, split, trial):
     views = {s: read(sources[s] / f"{s}x/atlas.json") for s in PAGE["scales"]}
+    metadata = {}
+    for s, view in views.items():
+        selected = preview_sources(read(out/f"atlas/{s}x/atlas.json")["clips"], view["clips"],
+                                   profile.get("frameSources"), split and s == 2)
+        metadata[s] = dict(profile, frameSources=selected) if selected else profile
     tasks = [(s, p) for s, view in views.items() for p in view["pages"]]
     tasks.sort(key=lambda pair: -pair[1]["bytes"])
     for v in views.values():
@@ -102,7 +142,7 @@ def encode_preview(out, budget, workers, hashes, profile, sources, split, trial)
             for root in dict.fromkeys(roots.values()):
                 scales = [s for s in views if roots[s] == root]
                 subset = {str(s): totals[str(s)] for s in scales}
-                size += compact(root / "profile.json", dict(profile, name=PAGE["name"], sheetFormat="webp",
+                size += compact(root / "profile.json", dict(metadata[scales[0]], name=PAGE["name"], sheetFormat="webp",
                                                             scales=scales, quality=q, totalBytes=subset))
             print(f"Q{q} {size} bytes including metadata", flush=True)
             return size

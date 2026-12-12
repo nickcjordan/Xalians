@@ -32,6 +32,80 @@ def row(name="move", n=13):
                 events=[], travelMeters=0.45 if name == "move" else 0)
 
 
+class ReplacementFrames(unittest.TestCase):
+    def test_preview_uses_actual_odd_length_sampling_and_events(self):
+        from page import preview_sources
+        original = {"move":dict(fps=24, frameCount=13, durationMs=542, markers=[{"timeMs":123}])}
+        dest = {"move":dict(original["move"], fps=12, frameCount=7)}
+        sources = {"move":[["full-rate",i] for i in range(13)]}
+        self.assertEqual(preview_sources(original, dest, sources, True)["move"], sources["move"][::2])
+        with self.assertRaises(ValueError):
+            preview_sources(original, dest, sources, False)
+        for key, bad in [("markers", []), ("frameCount", 6), ("durationMs", 540)]:
+            with self.assertRaises(ValueError):
+                preview_sources(original, {"move":dict(dest["move"], **{key:bad})}, sources, True)
+
+    def test_full_rate_must_include_final_odd_sample(self):
+        from compare_rates import check_pair
+        from types import SimpleNamespace
+        def atlas(fps, n):
+            return SimpleNamespace(clips={"guard":dict(fps=fps, frameCount=n, durationMs=917,
+                                                        markers=[], loop=True, travel=None)})
+        check_pair(atlas(12,11), atlas(24,22), "guard", row("guard",22))
+        for bad in (atlas(24,21), atlas(12,11)):
+            with self.assertRaises(ValueError):
+                check_pair(atlas(12,11), bad, "guard", row("guard",22))
+
+    def test_spike_needs_both_neighbors_including_loop(self):
+        from compare_rates import spikes
+        self.assertEqual(spikes([4, 8, 1]), [])
+        self.assertEqual(spikes([3, 8.01, 4])[0]["index"], 2)
+        self.assertEqual(spikes([9, 1, 3]), [])
+        self.assertEqual(spikes([9, 1, 3], 4)[0]["index"], 1)
+        self.assertEqual(spikes([1, 1, 1], 3)[0]["index"], 0)
+
+    def test_affects_only_open_even_emotes_and_new_odds(self):
+        from inbetweens import route
+        frames = [dict(controls=dict(mouth=v), sockets={}, bounds=[], floorMm={})
+                  for v in [.62, .62, .619, 1] * 7]
+        matrices = np.arange(len(frames))
+        for name in ("emote.happy", "emote.cheer"):
+            self.assertEqual(route(name, frames, matrices, 0), (".", 0))
+            self.assertEqual(route(name, frames, matrices, 2), ("full-rate", 2))
+        self.assertEqual(route("move", frames, matrices, 1), ("full-rate", 1))
+        self.assertEqual(route("emote.yawn", frames, matrices, 27), ("yawn", 27))
+        self.assertEqual(route("emote.yawn", frames, matrices, 6), ("yawn", 6))
+
+    def test_hold_requires_matrix_geometry_and_channel_identity(self):
+        from inbetweens import route
+        frames = [dict(controls=dict(mouth=1), sockets={}, bounds=[], floorMm={}) for _ in range(3)]
+        matrices = np.zeros(3)
+        self.assertEqual(route("faint", frames, matrices, 1), (".", 0))
+        matrices[0] = .00000001
+        self.assertEqual(route("faint", frames, matrices, 1), (".", 2))
+        frames[2]["controls"]["blink"] = .3
+        self.assertEqual(route("faint", frames, matrices, 1), ("full-rate", 1))
+        matrices[0] = 0
+        frames[0]["sockets"]["head"] = [1, 2, 3]
+        self.assertEqual(route("faint", frames, matrices, 1), ("full-rate", 1))
+
+    def test_split_cache_fails_missing_or_wrong_layers(self):
+        with tempfile.TemporaryDirectory() as path:
+            base, extra = Path(path), Path(path)/"full-rate"
+            route = {0:(base,0), 1:(extra,1), 2:(base,0)}
+            for view in FACINGS:
+                for src, index in ((base, 0), (extra, 1)):
+                    target = layer_path(src/"cache", "move", view, index, 1)
+                    target.parent.mkdir(parents=True)
+                    target.touch()
+            self.assertEqual(passes(base/"cache", "move", range(3), False, route=route), 1)
+            with self.assertRaises(ValueError):
+                passes(base/"cache", "move", range(3), False)
+            target.unlink()
+            with self.assertRaises(ValueError):
+                passes(base/"cache", "move", range(3), False, route=route)
+
+
 class Sampling(unittest.TestCase):
     def test_motion_contract(self):
         happy = dict(row("emote.happy", 42), loop=False,
