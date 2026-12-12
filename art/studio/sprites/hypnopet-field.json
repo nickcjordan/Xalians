@@ -1,0 +1,41 @@
+{
+  "scale": 4,
+  "angles": {
+    "side": [
+      20.0,
+      5.0
+    ],
+    "three_quarter": [
+      45.0,
+      15.0
+    ]
+  },
+  "facings": {
+    "side": {
+      "canvas": [
+        1448,
+        1448
+      ],
+      "origin": [
+        720,
+        1344
+      ],
+      "azimuthDeg": 20.0,
+      "elevationDeg": 5.0,
+      "faces": "left"
+    },
+    "three_quarter": {
+      "canvas": [
+        1584,
+        1480
+      ],
+      "origin": [
+        768,
+        1296
+      ],
+      "azimuthDeg": 45.0,
+      "elevationDeg": 15.0,
+      "faces": "left"
+    }
+  }
+}

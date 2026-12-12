@@ -209,7 +209,7 @@ function drawGuides(ctx, ui, m, name, time, frame, x, y, zoom, dpr, palette) {
 }
 
 export async function mount(element, options = {}) {
-  const { atlasBase, scale, mode: initialMode = 'clip', controls = 'full', autoplay = true,
+  const { atlasBase, scale, fitScale, mode: initialMode = 'clip', controls = 'full', autoplay = true,
     background = 'arena', flipX = false, speed: initialSpeed = 1 } = options;
   expectRelative(atlasBase);
   if (!['clip', 'stage'].includes(initialMode) || !['full', 'minimal', 'none'].includes(controls)
@@ -229,7 +229,7 @@ export async function mount(element, options = {}) {
   let atlas, player, m, names, loops, mode = 'clip', playing = true, time = 0;
   let last, raf, serial = 0, busy = false, closed = false, flashUntil = 0;
   let tickClip, lastLayout, selected, resolutionMode, burst;
-  let sequence, visible = false;
+  let sequence, visible = false, headroom;
   const isStage = () => mode === 'stage';
   const current = () => isStage() ? player.name : ui.name.value;
   const elapsed = () => isStage() ? player.elapsedMs : time;
@@ -289,12 +289,16 @@ export async function mount(element, options = {}) {
     const dpr = window.devicePixelRatio || 1;
     const fit = ui.scale.value === 'fit';
     const width = Math.round(ui.scroll.clientWidth * dpr);
-    const minHeight = fit ? '' : Math.ceil(h/dpr + 32) + 'px';
+    // A socket may sit above the artwork. Use one fixed ceiling per facing so
+    // switching clips cannot move the floor. Leave the game cell untouched.
+    const top = ui.sockets.checked ? headroom[facing] : 0;
+    const viewHeight = h + top;
+    const minHeight = fit ? '' : Math.ceil(viewHeight/dpr + 32) + 'px';
     if (ui.scroll.style.minHeight !== minHeight) ui.scroll.style.minHeight = minHeight;
     const height = Math.round(ui.scroll.clientHeight * dpr);
     if (!width || !height) return;
     const cw = fit ? width : Math.max(width, w + Math.round(32*dpr));
-    const ch = fit ? height : Math.max(height, h + Math.round(32*dpr));
+    const ch = fit ? height : Math.max(height, viewHeight + Math.round(32*dpr));
     const layout = [cw, ch, width, height, dpr].join('/');
     if (layout !== lastLayout) {
       lastLayout = layout;
@@ -307,11 +311,11 @@ export async function mount(element, options = {}) {
       tickClip = null;
       refreshColors();
     }
-    const zoom = fit ? Math.max(.01, Math.min((cw-32*dpr)/w, (ch-32*dpr)/h,
+    const zoom = fit ? Math.max(.01, Math.min((cw-32*dpr)/w, (ch-32*dpr)/viewHeight,
       isStage() ? dpr/m.scale : Infinity)) : 1;
     const flipX = ui.flip.checked;
     const x = Math.round((cw-w*zoom)/2) + (flipX ? w-ox : ox)*zoom;
-    const y = Math.round((ch-h*zoom)/2) + oy*zoom;
+    const y = Math.round((ch-viewHeight*zoom)/2) + (oy+top)*zoom;
     ctx.clearRect(0, 0, cw, ch);
     ctx.imageSmoothingEnabled = zoom !== 1;
     if (isStage()) {
@@ -460,7 +464,7 @@ export async function mount(element, options = {}) {
     else sequence = null;
   }
   async function resolution() {
-    const target = ui.scale.value === 'fit' ? Math.max(...profile.scales) : Number(ui.scale.value);
+    const target = ui.scale.value === 'fit' ? (fitScale ?? Math.max(...profile.scales)) : Number(ui.scale.value);
     await change(async valid => {
       const next = await loadAtlas(base, { scale: target, clips: [],
         fetch: library.fetch, createImageBitmap: library.createImageBitmap });
@@ -489,6 +493,15 @@ export async function mount(element, options = {}) {
       atlas = next;
       resolutionMode = ui.scale.value;
       m = manifest;
+      headroom = Object.fromEntries(facings.map(view => {
+        let high = 0;
+        for (const clip of Object.values(m.clips)) {
+          for (const track of Object.values(clip.facings[view].sockets ?? {})) {
+            for (const [, y] of track) high = Math.max(high, -y);
+          }
+        }
+        return [view, Math.max(0, Math.ceil(high - m.facings[view].origin[1]))];
+      }));
       names = list;
       loops = bases;
       ui.stage.disabled = !start;
@@ -585,6 +598,9 @@ export async function mount(element, options = {}) {
     if (profile.format !== 'xalians-sprite-profile-v1' || !Array.isArray(profile.scales)
       || !profile.scales.length || !profile.scales.every(s => Number.isSafeInteger(s) && s > 0)) {
       throw new Error('Invalid sprite profile');
+    }
+    if (fitScale !== undefined && !profile.scales.includes(fitScale)) {
+      throw new Error('fitScale must be a number from the profile scales');
     }
     choices(ui.background, [['arena', 'Dark arena'], ['gray', 'Mid gray'], ['light', 'Light'], ['check', 'Checker']], background);
     if (!ui.background.value) throw new Error('Unknown background ' + background);
