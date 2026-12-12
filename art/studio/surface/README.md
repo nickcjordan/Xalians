@@ -65,6 +65,23 @@ The `regions` table in groom.json measures the final curves including compressed
 
 For a regression check, set `HYPNOPET_LOOK_REBUILD` to a verified, painted build made with both new switches omitted and `HYPNOPET_LOOK_V4B` to the pinned package. Run the surface tests to compare the root digest, paint counts and all original curve attributes.
 
+### Optional face finish on the painted double coat
+
+Start with the painted V39 double coat and a new output directory. This pass runs after the inner lip paint. It preserves the original curves, skin, binding and controls.
+
+~~~powershell
+$repaired = "$pet\look\work6\candidate"
+python "$src\run.py" --script face_repair.py "$pet\look\v5" "$repaired" --blink-velvet --profile-lining
+Copy-Item -LiteralPath "$pet\look\v5\groom.json" -Destination "$repaired"
+python "$src\run.py" --script verify.py "$rig" "$repaired"
+~~~
+
+`--blink-velvet` uses a directional texture and a thin scattering layer on the lid shells at blink 0.5 and above. The original lash and pulse remain. At full closure only, native visibility drivers stop the eyes and lids from casting a second dark arc onto the muzzle. Partial blinks keep their shadows so the exposed eye stays shaded.
+
+`--profile-lining` follows a local frame on the skull at the closed lip. For the side camera and mouth below 1, rays reaching the far facial fur through the opening take the lining color. Looking up under the raised jaw exposes the outer jowl again. The mask assumes the current left-facing game cameras and V39 smile. Recheck its projection if either changes.
+
+Both switches default off. For selective replacement, evaluate unrounded controls at each source frame. Take the union of blink at least 0.5 in both views and open mouth in side view. Resolve shared masters after selecting views. Check raw RGBA and the visible eye matte against the original render at the same seed before packing.
+
 ## Tuft trials, 2026-12-12
 
 **v4b remains the production coat.** Omit both trial presets and run the usual inner lip pass. K1 increased depth, but its regular lobes looked like feathers and split the bib. K2 blended the bases, restoring a continuous bib and clean silhouette, but lost the hair on the haunch. K3 gathered only the outer third of the gold fibers. The shoulder showed separate tips with visible strands. The side haunch still read as one soft patch, and the exposed flank looked stained during faint and yawn.
