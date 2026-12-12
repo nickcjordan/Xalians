@@ -1,9 +1,9 @@
 # Hypnopet surface
 
-Run from the repository root in PowerShell. The input must be a clean sculpt-654 rig with the V39 vertex order and oral and nose masks. Use a separate output directory for each working look. Keep the pinned scene and the source rig read-only.
+Run from the repository root in PowerShell. Set `HYPNOPET_ROOT` to the asset folder containing `rig` and `look`. The input must be a clean sculpt-654 rig with the V39 vertex order and oral and nose masks. Use a separate output directory for each working look. Keep the pinned scene and the source rig read-only.
 
 ~~~powershell
-$pet = 'C:\dev\art-data\studio\blockout\hypnopet'
+$pet = $env:HYPNOPET_ROOT
 $rig = "$pet\rig\v39\rigged.blend"
 $out = "$pet\look\work2\rebuild"
 $src = 'art\studio\surface'
@@ -45,6 +45,26 @@ python "$src\run.py" --script verify.py "$rig" "$out"
 ~~~
 
 The rest-space fields in smile.py cover the upper return and small gaps on the inner lower wall and back corners. The existing mouth control reveals the new pigment from 0.62 to 0. Camera rays see the painted skin and velvet while indirect light retains the v4 response. The original smile_band, all strand positions and the attachment attributes stay intact. Verify the result at clips/v5 emote.yawn F28 and compare against v4 idle F1, emote.happy F10 and emote.cheer F13. Override the render thread count in memory for shared production.
+
+## Tuft trials, 2026-12-12
+
+**v4b remains the production coat.** Omit both trial presets and run the usual inner lip pass. K1 increased depth, but its regular lobes looked like feathers and split the bib. K2 blended the bases, restoring a continuous bib and clean silhouette, but lost the hair on the haunch. K3 gathered only the outer third of the gold fibers. The shoulder showed separate tips with visible strands. The side haunch still read as one soft patch, and the exposed flank looked stained during faint and yawn.
+
+Luminance standard deviations on the enlarged 2x panels after Stable denoising and Full rest depth, in order of hair, tuft edge and broad patch scale.
+
+| Coat | Three-quarter body | Side haunch |
+| --- | --- | --- |
+| Pick | 7.53 / 6.67 / 13.80 | 7.53 / 6.67 / 13.80 |
+| v4b | 3.02 / 5.07 / 13.02 | 2.68 / 4.83 / 12.27 |
+| K2 | 2.38 / 5.26 / 14.26 | 2.17 / 4.59 / 12.86 |
+| K3 | 3.03 / 5.78 / 14.28 | 3.18 / 5.63 / 13.11 |
+
+Append either option to the build command or use both to reproduce K3.
+
+- `--tufts k2-trim` applies the tucked ivory bib and filler, cheek ruff, forelock, leg fringe and pom over the chosen body coat.
+- `--tufts k3-body` applies the **rejected** body and upper arm experiment with lifted tips, loose filler and a pigment ramp that eases under the ear.
+
+Read `groom.json` under `tuft_stats` for guide widths and long fiber arc lengths. The `Tuft shadows` object samples posed fibers for shadow rays only. Hide it with the coat when inspecting the bare rig.
 
 ## Controls and film
 

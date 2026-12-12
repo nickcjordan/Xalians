@@ -203,3 +203,52 @@ def attach(body, mat, v, ids, weights, points, color, radii, zones):
     attr(data, "radius", radii[mask] * 0.001)
     ob.modifiers.new("Follow posed skin", "NODES").node_group = frame_tree(body)
     return ob
+
+
+def tuft_shadows(hair, selected):
+    """Cast through a thin sample of the already posed lock fibers.
+
+    Using a separate shadow-only view of the geometry leaves the million
+    close ear fibers and face out of shadow traversal. The source modifier
+    handles guard visibility, binding and floor response before selection.
+    """
+    from surface.materials import Graph
+
+    attr(hair.data, "tuft_cast", selected, "FLOAT", "CURVE")
+    data = bpy.data.hair_curves.new("Tuft shadows")
+    shadow = bpy.data.objects.new(data.name, data)
+    bpy.context.scene.collection.objects.link(shadow)
+    shadow.parent = hair.parent
+    shadow.visible_camera = shadow.visible_diffuse = shadow.visible_glossy = False
+    shadow.visible_transmission = shadow.visible_volume_scatter = False
+    shadow.hide_select = True
+    shadow.display_type = "WIRE"
+    g = Graph("Amber | fiber transmission")
+    mat = g.finish(g.node("BsdfTransparent", Color=(0.78, 0.72, 0.66, 1)).outputs[0])
+    data.materials.append(mat)
+    tree = bpy.data.node_groups.new("Hypnopet | tuft shadows", "GeometryNodeTree")
+    for direction in ("INPUT", "OUTPUT"):
+        tree.interface.new_socket(
+            name="Geometry", in_out=direction, socket_type="NodeSocketGeometry"
+        )
+    source = tree.nodes.new("GeometryNodeObjectInfo")
+    source.inputs["Object"].default_value = hair
+    select = tree.nodes.new("GeometryNodeInputNamedAttribute")
+    select.data_type = "FLOAT"
+    select.inputs["Name"].default_value = "tuft_cast"
+    subset = tree.nodes.new("GeometryNodeSeparateGeometry")
+    subset.domain = "CURVE"
+    assign = tree.nodes.new("GeometryNodeSetMaterial")
+    assign.inputs["Material"].default_value = mat
+    output = tree.nodes.new("NodeGroupOutput")
+    for node, loc in zip(
+        (source, select, subset, assign, output),
+        ((-600, 0), (-600, -280), (-360, 0), (-120, 0), (120, 0)),
+    ):
+        node.location = loc
+    link = tree.links.new
+    link(source.outputs["Geometry"], subset.inputs["Geometry"])
+    link(select.outputs["Attribute"], subset.inputs["Selection"])
+    link(subset.outputs["Selection"], assign.inputs["Geometry"])
+    link(assign.outputs["Geometry"], output.inputs["Geometry"])
+    shadow.modifiers.new("Cast from posed coat", "NODES").node_group = tree

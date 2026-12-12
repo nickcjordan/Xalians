@@ -18,6 +18,7 @@ from recon.nose_material import nose_weights
 
 from surface import V4_BODY_SHAG, V4_RUFF_BOOST, binding, coat, light, materials, strands
 from surface.binding import array, attr
+from surface.tufts import PRESETS, gather
 
 VIEWS = {
     "side": (70, 5),
@@ -114,7 +115,7 @@ def setup(sc, samples):
     sc.camera = sc.objects["side"]
 
 
-def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SHAG):
+def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SHAG, tufts=()):
     body = sc.objects["body"]
     rig = sc.objects["rig"]
     mesh = body.data
@@ -229,6 +230,19 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
         for a, b in zip((ids, w, zones, points, tint, radii), layer, strict=True)
     )
     pom = zones >= coat.ZONES.index("tail_root")
+    tuft_stats = {}
+    if tufts:
+        def interpolate(field):
+            return np.einsum("ij,ijk->ik", w, field[ids])
+
+        tip_gain = np.zeros(len(ids), "f")
+        cream = np.einsum("ij,ij->i", pale[ids], w)
+        cream[original_count:] = guard_cream
+        depth, tuft_stats = gather(
+            points, radii, zones, coat.unit(interpolate(n)), interpolate(flow),
+            np.arange(len(ids)) >= original_count, seed, tufts, tip_gain, cream,
+            max(6, round(32 * quality)),
+        )
     stats = strands.statistics(points, zones, area, n, ids, w)
     (out / "groom.json").write_text(
         json.dumps(
@@ -241,6 +255,7 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
                 "trimmed": removed,
                 "undercoat_count": original_count,
                 "guard_locks": guard_stats,
+                **({"tufts": tufts, "tuft_stats": tuft_stats} if tufts else {}),
                 "control_points": int(strands.point_counts(points).sum()),
                 "five_point_curves": int((strands.point_counts(points) == 5).sum()),
                 "regions": stats,
@@ -249,8 +264,16 @@ def build(sc, out, seed, quality, ruff_boost=V4_RUFF_BOOST, body_shag=V4_BODY_SH
         )
     )
     hair = binding.attach(
-        body, materials.fiber(rig), v, ids, w, points, tint, radii, zones
+        body, materials.fiber(rig, tufts=tufts), v, ids, w, points, tint, radii, zones
     )
+    if tufts:
+        attr(hair.data, "tuft_depth", depth, "FLOAT", "CURVE")
+        attr(hair.data, "tuft_tip", tip_gain, "FLOAT", "CURVE")
+        cast = np.zeros(len(ids), "f")
+        eligible = (depth > 0) & (zones <= coat.ZONES.index("bib"))
+        eligible &= (strands.point_counts(points) == 5) & (points[:, 0, 2] > 113)
+        cast[np.flatnonzero(eligible)[::68]] = 1
+        binding.tuft_shadows(hair, cast)
     fraction = np.einsum("ij,ij->i", pale[ids], w)
     attr(
         hair.data,
@@ -318,6 +341,10 @@ def main():
     p.add_argument("--threads", type=int, default=12)
     p.add_argument("--ruff-boost", type=int, choices=(0, 1), default=int(V4_RUFF_BOOST))
     p.add_argument("--body-shag", type=int, choices=(0, 1, 2), default=V4_BODY_SHAG)
+    p.add_argument(
+        "--tufts", choices=PRESETS, action="append", default=[],
+        help="Optional trial preset. Repeat to combine K2 trim with the rejected K3 body.",
+    )
     p.add_argument("--diagnostic", action="store_true")
     p.add_argument("--draft", action="store_true")
     args = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
@@ -332,7 +359,7 @@ def main():
     setup(sc, args.samples)
     sc.render.threads = args.threads
     sc.view_settings.exposure = -2.22
-    build(sc, out, args.seed, args.quality, bool(args.ruff_boost), args.body_shag)
+    build(sc, out, args.seed, args.quality, bool(args.ruff_boost), args.body_shag, args.tufts)
     gc.collect()
     print("View", sc.view_settings.look, flush=True)
     bpy.context.view_layer.update()
