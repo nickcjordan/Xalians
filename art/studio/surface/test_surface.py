@@ -1,5 +1,8 @@
-"""Pure NumPy checks. Run with python -m unittest discover -s art/studio/surface."""
+"""Run with python -m unittest discover -s art/studio/surface."""
 
+import hashlib
+import json
+import os
 import sys
 import tempfile
 import unittest
@@ -9,12 +12,32 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from surface import V4_BODY_SHAG, V4_RUFF_BOOST
 from surface.coat import GROOM, ZONES, pads, regions, smooth, unit
 from surface.sprites import downsample, filter_masters
 from surface.strands import sample, statistics, strands
 
 
 class Coat(unittest.TestCase):
+    def test_v4_build_defaults(self):
+        self.assertIs(V4_RUFF_BOOST, True)
+        self.assertEqual(V4_BODY_SHAG, 1)
+
+    def test_saved_v4_coat(self):
+        override = os.environ.get("HYPNOPET_LOOK_V4")
+        path = Path(override or "C:/dev/art-data/studio/blockout/hypnopet/look/v4")
+        if not override and not path.exists():
+            self.skipTest("Set HYPNOPET_LOOK_V4 to the local v4 package")
+        manifest = json.loads((path / "manifest.json").read_text())
+        groom = json.loads((path / "groom.json").read_text())
+        for saved in (manifest, groom):
+            self.assertIs(saved["ruff_boost"], V4_RUFF_BOOST)
+            self.assertEqual(saved["body_shag"], V4_BODY_SHAG)
+        for name in ("groom.json", "furred.blend"):
+            with (path / name).open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            self.assertEqual(digest, manifest["sha256"][name])
+
     def test_inverted_falloff(self):
         np.testing.assert_allclose(smooth(np.arange(5), 3.0, 1.0), [1, 1, 0.5, 0, 0])
 
@@ -294,6 +317,88 @@ class Coat(unittest.TestCase):
             zone[:] = ZONES.index(part)
             self.assertFalse(pigment(margin(samples, zone)).any())
 
+    def test_smile_turn_follows_upper_pad_and_stops_above_jaw(self):
+        from surface.smile import margin, pigment
+
+        # Samples along the visible bevel in the closed V39 mesh.
+        samples = np.array(
+            [
+                [37, -247.6, 379.7],
+                [39.4, -242, 381.4],
+                [41.9, -239.8, 382.8],
+                [45.7, -237.3, 383.5],
+                [36.3, -230.6, 377.7],
+                [37.9, -228.3, 377.7],
+                [51.1, -235.5, 384.1],
+            ],
+            "f",
+        )
+        zone = np.full(len(samples), ZONES.index("muzzle"))
+        for sign in (1, -1):
+            strength = pigment(margin(samples * [sign, 1, 1], zone))
+            self.assertTrue((strength[:4] > 0.45).all(), strength)
+            np.testing.assert_array_equal(strength[4:], 0)
+
+    def test_cheek_parting_leaves_close_cut_and_eye_intact(self):
+        from surface.smile import cheek_parting
+
+        rest = np.array(
+            [
+                [54, -240, 382],
+                [48, -240, 382],
+                [54, -240, 382],
+                [54, -206, 420],
+                [-54, -240, 382],
+            ],
+            "f",
+        )
+        closed = rest.copy()
+        closed[:, 1] = -234
+        zones = np.full(len(rest), ZONES.index("cheek"))
+        zones[2] = ZONES.index("muzzle")
+        np.testing.assert_array_equal(
+            cheek_parting(rest, zones, closed), [1, 0, 0, 0, 1]
+        )
+
+    def test_ruff_switch_keeps_pigment_roots_and_other_regions(self):
+        from surface.fringe import tuft_pass
+
+        areas = {
+            "bib": (52, -135, 275),
+            "cheek": (89, -171, 396),
+            "crown": (0, -203, 507),
+            "foreleg": (66, -130, 225),
+            "flank": (50, 0, 200),
+            "muzzle": (24, -260, 377),
+        }
+        roots = np.array(
+            [(x + dx, y, z) for x, y, z in areas.values() for dx in range(-6, 7)], "f"
+        )
+        zones = np.repeat([ZONES.index(k) for k in areas], 13)
+
+        def groom(**kwargs):
+            points = np.repeat(roots[:, None, :], 5, axis=1)
+            colors = np.ones_like(roots)
+            radii = np.ones(points.shape[:2], "f")
+            tuft_pass(points, zones, colors, radii=radii, **kwargs)
+            np.testing.assert_array_equal(points[:, 0], roots)
+            return points, colors, radii
+
+        base, pigment, _ = groom()
+        off, _, original = groom(ruff_boost=False)
+        on, updated, tapered = groom(ruff_boost=True)
+        np.testing.assert_array_equal(off, base)
+        np.testing.assert_array_equal(updated, pigment)
+        np.testing.assert_array_equal(original, 1)
+        for name in areas:
+            mask = zones == ZONES.index(name)
+            changed = np.any(on[mask] != off[mask])
+            self.assertEqual(changed, name in ("bib", "cheek", "crown"), name)
+            if changed:
+                self.assertTrue((tapered[mask, -1] < tapered[mask, 0]).all())
+            else:
+                np.testing.assert_array_equal(tapered[mask], original[mask])
+
     def test_guard_undercoat_and_grouping(self):
         from surface.guards import coat
 
@@ -332,6 +437,37 @@ class Coat(unittest.TestCase):
         self.assertTrue((np.diff(radii, axis=1) < 0).all())
         self.assertFalse(cream.any())
         self.assertTrue((points[:, -1, 2] > 205).all())
+
+        previous = stats["flank"]
+        for level in (1, 2):
+            fibers, pale, details = coat(*args, 654, 1.0, body_shag=level)
+            for i in (0, 1, 2, 4):
+                np.testing.assert_array_equal(fibers[i], layer[i])
+            np.testing.assert_array_equal(fibers[3][:, 0], points[:, 0])
+            np.testing.assert_array_equal(pale, cream)
+            current = details["flank"]
+            self.assertEqual(current["fibers"], previous["fibers"])
+            self.assertLess(current["locks"], previous["locks"])
+            for key in ("mean_arc_mm", "width_mm", "lift_degrees"):
+                self.assertGreater(current[key], previous[key])
+            self.assertTrue((fibers[5][:, -1] < radii[:, -1]).all())
+            previous = current
+
+    def test_shag_preserves_paw_and_pom_roots(self):
+        from surface.guards import fluff_pom
+
+        points = np.zeros((6, 5, 3), "f")
+        points[:, :, 1] = np.linspace(250, 291, 5)
+        points[:, :, 2] = 254
+        mask = np.arange(6) >= 3
+        original = points.copy()
+        radii = np.ones((6, 5), "f")
+        fluff_pom(points, radii, mask, 2)
+        np.testing.assert_array_equal(points[~mask], original[~mask])
+        np.testing.assert_array_equal(radii[~mask], 1)
+        np.testing.assert_array_equal(points[:, 0], original[:, 0])
+        self.assertTrue((points[mask, -1, 1] > 291).all())
+        self.assertTrue((radii[mask, -1] < 1).all())
 
     def test_shaded_flank_is_warm(self):
         xyz = np.array(

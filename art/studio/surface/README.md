@@ -5,9 +5,9 @@ Run from the repository root in PowerShell. The input must be a clean sculpt-654
 ~~~powershell
 $pet = 'C:\dev\art-data\studio\blockout\hypnopet'
 $rig = "$pet\rig\v39\rigged.blend"
-$out = "$pet\look\work"
+$out = "$pet\look\work2\rebuild"
 $src = 'art\studio\surface'
-python "$src\run.py" "$rig" "$out" --seed 654 --quality 1 --samples 9
+python "$src\run.py" "$rig" "$out" --seed 654 --quality 1 --samples 9 --ruff-boost 1 --body-shag 1
 python "$src\run.py" --script verify.py "$rig" "$out"
 python "$src\run.py" --script review.py "$out" cost4 --samples 9
 python "$src\sprites.py" "$out" "$out\sprites"
@@ -17,6 +17,10 @@ python -m unittest discover -s "$src"
 The entry point calls the studio runner with its machine slot lock and Python exit code 1. Blender uses 12 CPU threads for the look study. Override scene.render.threads for shared production. The first command builds furred.blend, groom.json and guides.json. Use an unmodified rig for every rebuild. Seed 654 determines the strand roots, local variations and retained samples. Seeded geometry can be compared by hashing its numeric arrays in integrity.json. The compressed Blender file also contains path and session metadata.
 
 ## Closed home pose and coat switch
+
+Use `--ruff-boost 1` to shape the layered bib, cheek tufts and raised locks around the horn at build time. The extra guide records ending in `_ruff` describe the replacement patches. Use `--body-shag 1` for wider body locks, a soft ankle fringe and a fuller pom, or `--body-shag 2` for the longer version. Both regroup the seeded guard fibers on their original roots and retain the short body coat underneath. The pom belongs to the first population and stays visible with the second population disabled.
+
+The v4 build defaults to both switches at 1. The saved curves already include both changes. Use `--ruff-boost 0 --body-shag 0` for the v3 groom with the new smile. All settings preserve the seed, region counts and pigment assignments. Use `--threads` to set the CPU render thread count for the saved scene and applicator previews.
 
 The saved scene uses rig["mouth"] = 1. Use 0 for the occasional open smile and -1 for the wide stretch. The pigment follows the approved V39 fold, with short parted velvet through both expressions. The guard coat is a second population on the same bound curves object. Its visibility is independent of the smile, the skin, the undercoat and the clamp. In Blender, select Hypnopet coat and use the Guard coat checkbox in Follow posed skin. For a scripted change after loading the scene in Blender 5.2 use the following.
 
