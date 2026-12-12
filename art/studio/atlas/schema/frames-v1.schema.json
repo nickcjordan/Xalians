@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "xalians-sprite-frames-v1"
+    },
+    "species": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assetVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "look": {
+      "type": "string",
+      "minLength": 1
+    },
+    "finish": {
+      "type": "string",
+      "minLength": 1
+    },
+    "masterScale": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "pixelsPerMeter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "facings": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/facing"
+      }
+    },
+    "sockets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "clips": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/clip"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "species",
+    "assetVersion",
+    "look",
+    "finish",
+    "masterScale",
+    "pixelsPerMeter",
+    "facings",
+    "sockets",
+    "clips"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "facing": {
+      "type": "object",
+      "properties": {
+        "canvas": {
+          "$ref": "#/$defs/size"
+        },
+        "origin": {
+          "$ref": "#/$defs/point"
+        },
+        "azimuthDeg": {
+          "type": "number"
+        },
+        "elevationDeg": {
+          "type": "number"
+        },
+        "faces": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "canvas",
+        "origin",
+        "azimuthDeg",
+        "elevationDeg",
+        "faces"
+      ],
+      "additionalProperties": false
+    },
+    "tracks": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/point"
+        },
+        "minItems": 1
+      }
+    },
+    "marker": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeMs": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "timeMs"
+      ],
+      "additionalProperties": false
+    },
+    "travel": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "distanceM": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fromMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "toMs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "distanceM",
+        "fromMs",
+        "toMs"
+      ],
+      "additionalProperties": false
+    },
+    "clip": {
+      "type": "object",
+      "properties": {
+        "loop": {
+          "type": "boolean"
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "frameCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "durationMs": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/marker"
+          },
+          "minItems": 0
+        },
+        "travel": {
+          "$ref": "#/$defs/travel"
+        },
+        "sockets": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_-]*(\\.[a-zA-Z0-9_-]+)*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/tracks"
+          }
+        }
+      },
+      "required": [
+        "loop",
+        "fps",
+        "frameCount",
+        "durationMs",
+        "events",
+        "sockets"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

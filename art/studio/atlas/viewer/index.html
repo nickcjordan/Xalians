@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprite atlas review</title>
+<link rel="stylesheet" href="viewer.css">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: clamp(6px,2vw,24px); background: light-dark(#e6edf4,#0c1726); font: 16px system-ui; }
+</style>
+<main>Supply a relative atlas folder in ?atlas=</main>
+<script type="module">
+  import { mount } from './viewer.mjs';
+  const atlasBase = new URLSearchParams(location.search).get('atlas');
+  const host = document.querySelector('main');
+  if (atlasBase) mount(host, { atlasBase }).then(() => host.firstChild.focus({ preventScroll: true }))
+    .catch(error => { host.textContent = error.message; });
+</script>
+</html>
