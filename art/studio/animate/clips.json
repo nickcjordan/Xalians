@@ -1,0 +1,180 @@
+[
+  {
+    "name": "idle",
+    "durationMs": 5000,
+    "loop": true,
+    "events": [],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 120
+  },
+  {
+    "name": "move",
+    "durationMs": 542,
+    "loop": true,
+    "events": [],
+    "travelMm": 450,
+    "travelMeters": 0.45,
+    "frames24": 13
+  },
+  {
+    "name": "hurt",
+    "durationMs": 625,
+    "loop": false,
+    "events": [
+      {
+        "name": "impact",
+        "timeMs": 80
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 15
+  },
+  {
+    "name": "evade",
+    "durationMs": 875,
+    "loop": false,
+    "events": [
+      {
+        "name": "clear",
+        "timeMs": 200
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 21,
+    "peakOffsetMeters": [
+      0.04,
+      0.13,
+      0
+    ]
+  },
+  {
+    "name": "guard",
+    "durationMs": 917,
+    "loop": true,
+    "events": [
+      {
+        "name": "set",
+        "timeMs": 250
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 22
+  },
+  {
+    "name": "displaced",
+    "durationMs": 833,
+    "loop": false,
+    "events": [
+      {
+        "name": "impact",
+        "timeMs": 60
+      },
+      {
+        "name": "settle",
+        "timeMs": 600
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 20
+  },
+  {
+    "name": "held",
+    "durationMs": 1500,
+    "loop": true,
+    "events": [],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 36
+  },
+  {
+    "name": "faint",
+    "durationMs": 1333,
+    "loop": false,
+    "events": [
+      {
+        "name": "down",
+        "timeMs": 950
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 32
+  },
+  {
+    "name": "act.light",
+    "durationMs": 917,
+    "loop": false,
+    "events": [
+      {
+        "name": "emit",
+        "timeMs": 380
+      },
+      {
+        "name": "recover",
+        "timeMs": 700
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 22
+  },
+  {
+    "name": "act.heavy",
+    "durationMs": 1417,
+    "loop": false,
+    "events": [
+      {
+        "name": "emit",
+        "timeMs": 620
+      },
+      {
+        "name": "recover",
+        "timeMs": 1100
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 34
+  },
+  {
+    "name": "sig.empathic-steadying",
+    "durationMs": 1917,
+    "loop": false,
+    "events": [
+      {
+        "name": "emit",
+        "timeMs": 850
+      },
+      {
+        "name": "recover",
+        "timeMs": 1500
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 46
+  },
+  {
+    "name": "sig.chromatic-horn-trance",
+    "durationMs": 2083,
+    "loop": false,
+    "events": [
+      {
+        "name": "emit",
+        "timeMs": 700
+      },
+      {
+        "name": "recover",
+        "timeMs": 1700
+      }
+    ],
+    "travelMm": 0,
+    "travelMeters": 0.0,
+    "frames24": 50
+  }
+]
