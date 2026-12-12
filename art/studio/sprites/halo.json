@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "sparkleClamp": {"enabled": true, "eyeRadiusMm": 36, "threshold": 0.025, "gradient": 0.13},
+  "hornBloom": {"enabled": true, "sigmaMm": [4.0, 8.65], "weights": [0.23, 2.17], "innerShare": 0.34, "maxAlpha": 0.885,
+                "core": {"sigmaMm": 2.0, "screen": 0.44, "shoulder": 0.92}},
+  "coatLight": {"spill": 1.0, "rim": 0.5},
+  "glowDepth": {"strength": 0.56, "amber": 16},
+  "innerBloom": {"strength": 0.5, "sigmaMm": [6.0, 10.0], "weights": [0.6, 0.4]},
+  "restAura": 0.0,
+  "sigmaMm": [
+    3.5,
+    9.0
+  ],
+  "weights": [
+    0.69,
+    0.315
+  ],
+  "innerShare": 0.022,
+  "alphaGain": 0.86,
+  "maxAlpha": 0.78,
+  "reachMm": 40.0,
+  "fadeMm": 8.0,
+  "neutralShare": 0.075,
+  "saturationRange": [
+    0.76,
+    0.89
+  ]
+}

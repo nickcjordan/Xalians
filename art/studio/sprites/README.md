@@ -1,0 +1,306 @@
+# Studio sprites
+
+This package joins a Hypnopet V39 furred look and its baked motion library without changing the sculpt, weights, rest skeleton or materials. It writes straight-alpha Cycles PNG layers, a frame-atlas v2 profile, an embedded viewer, a delivery card and independent review images reconstructed from the packed pages.
+
+Use the repository root on Windows, Python 3.14 with NumPy, Pillow 12 and SciPy, Node 24 and the pinned studio Blender. Keep products outside the checkout. Use a fresh output directory for each set of inputs or angles. The launcher calls the same slot-locked `runner.run_blender` as `art/studio/runner.py blender`, with `--python-exit-code 1` and optional Cycles counters. No GPU is used.
+
+## Assemble and measure
+
+In PowerShell, set the three input paths and output directory. The following commands use the rehearsal inputs.
+
+```powershell
+$p = 'art/studio/sprites'
+$root = 'C:/dev/art-data/studio/blockout/hypnopet'
+$look = "$root/sprites/v1/inputs/look-draft-1/furred.blend"
+$clips = "$root/clips/v1"
+$sheet = 'C:/dev/art-data/studio/hypnopet-look/refs/sheet-turnaround-v2.png'
+$out = "$root/sprites/v1/rehearsal"
+python "$p/run.py" --log sprites1-assemble assemble "$look" "$clips" "$out"
+python "$p/run.py" --log sprites1-measure measure "$out" --scale 2 --side 0 5 --three-quarter 40 15
+```
+
+For the v2 bridge rehearsal run the following setup in the same shell. For production replace the look, clips and output with the paths authorized in GO FINAL.
+
+```powershell
+$clips = "$root/clips/v2"
+$out = "$root/sprites/v1/rehearsal/bridge-v2"
+```
+
+Each clip release includes `animated.blend` and `clips.json`. The v1 path reads the rig's driver expressions and additive channels from the motion file. For a final release use the reviewed `rig_bridge.py` in the delivered clips folder. Use the approved look and clips paths and a fresh output directory. Check each command succeeds before continuing.
+
+```powershell
+python "$p/run.py" --log sprites1-final-assembly assemble "$look" "$clips" "$out" --bridge
+python "$p/run.py" --log sprites1-final-bounds measure "$out" --scale 4 --side 20 5 --three-quarter 45 15
+```
+
+The bridge release also supplies `reference.npz`. Assembly calls its install function before assigning actions, reopens the saved scene, runs its consumer check and writes `consumer.json` for all samples including endpoints. Measurement and job startup verify every result and the independent skin floor sweep. `transfer.md` contains both tables. The gate rejects a pose or control error above 0.000001, a full-skin minimum below -1 mm, a missing sample, or a changed scene.
+
+The first angle is azimuth in degrees from +X toward the front (-Y). The second is elevation above the horizon. Measurement sweeps every integer source pose, excluding duplicate endpoints. Each view includes all evaluated mesh vertices, coat points and a conservative radius allowance, plus 4 percent per edge, rounded out to the two-pixel grid at 1x. Use `--field path/to/measure.json` to preserve a previous measurement's field. The sweep rejects a changed scale or camera angles and any pose that no longer fits. The viewer reserves extra headroom for high sockets when the overlay is on. The camera uses 400 pixels per meter at 1x. Seven empties use a fixed ground, a skull midpoint, both iris centers on the gaze axes, a horn tip, an upright head-relative status marker and a closed-lip carry position. The renderer cross-checks their projected coordinates against Blender's camera.
+
+`measure.json` records 3D sockets, floor minima in millimeters, motion selections, the two fixed canvases and sampled root errors. Each root test compares every evaluated root to the weighted position of the three referenced vertices of the deformed body. Motion checks compare each posed bone matrix with the source action. A partial sweep resumes at clip boundaries for the same scene and angles.
+
+## Run A on the third look
+
+The first full run uses the frozen third look, clips v3, one layer at three samples and only Pass A. Start with the paths above for `$p`, `$root` and `$sheet`. Use a fresh output folder. The floor switch is the one supplied on the coat modifier. Its value is verified again when the saved scene reopens.
+
+```powershell
+$a = "$root/sprites/v1/run-a"
+$lookA = "$root/sprites/v1/inputs/look-draft-3/furred.blend"
+$clips3 = "$root/clips/v3"
+python "$p/run.py" --log sprites1-a-v3-assembly assemble "$lookA" "$clips3" "$a" --bridge --floor-clamp
+python "$p/run.py" --log sprites1-a-v3-bounds measure "$a" --scale 4 --side 20 5 --three-quarter 45 15
+python "$p/job.py" start "$a" --threads 12 --stages A --samples 3 --timing --clips idle move act.light act.heavy hurt evade guard held displaced faint sig.empathic-steadying sig.chromatic-horn-trance
+python "$p/job.py" status "$a"
+python "$p/boards.py" "$a" 2 --pass-a --available
+# After completion
+$logs = (Get-Content art/studio/runner.json -Raw | ConvertFrom-Json).work
+python "$p/cost.py" "$a" "$logs/logs/sprites1-run-a.log" --job
+python "$p/product.py" "$a" "$sheet" 1 3 --page-budget 41943040 --jobs 4
+```
+
+The contact boards select the nearest distinct Pass A frames to the measured extremes. The 40 MiB limit applies only to the separate page preview, including metadata. It is copied into the numbered product beside the independently validated lossless atlas. A different run directory or look, motion, clip manifest, scale, sample count or seed invalidates the cache.
+
+## Render
+
+```powershell
+python "$p/job.py" start "$out" --threads 12 --stages motion R --timing
+python "$p/job.py" status "$out"
+python "$p/boards.py" "$out" 1 --available
+```
+
+The detached supervisor records its PID and state in `job.json`. Blender writes `blender.pid` and `cache/times.jsonl`. The runner log is under the configured studio logs directory using `sprites1-<output directory name>.log`. Check `job.log` for failures. Stop after the active frame with the following command.
+
+```powershell
+python "$p/job.py" stop "$out"
+```
+
+Between frames Blender reads `control.json`. Set `threads` to 1 through 24, `pause` to true to hold the loaded scene, or `stop` to true to release it. Start clears pause and stop. If you omit `--threads`, it keeps the last allocation, initially 12. If stopped or interrupted, repeat the start command. A worker writes a temporary PNG and renames it after saving its timing record. It drops any interrupted final log line on restart. Cache settings pin the source, scene and measurements by SHA-256. Resume checks the full PNG stream, mode, dimensions and content. It schedules only missing or damaged layers. Each cache file uses `cache/<clip>/<facing>/<zero-based source index>/<one-based layer>.png`. Blender frame one maps to cache index zero.
+
+`motion` samples four distinct poses per action. `R` requests one second of idle and all of hurt and act.light at 12 fps. `A` requests every other source frame. `B` adds odd indices except for held and idle. Repeated stages share cached files. The rehearsal uses 16 samples per layer. The first job can choose a different fixed value with `--samples`. All subsequent jobs inherit that value. Each layer uses no denoising and a deterministic seed shared across poses, different for each layer. By default all other light-path settings come from the look. Do not change them in a live cache.
+
+## Run B and emission
+
+Use the approved look release and a separate output from Run A. These commands use the same field and preserve the origin. If the source changes between the glow review and the full render, keep the glow review separate and start with a fresh directory. The CPU budget and choice to enable the halo are set by the review. Set `$threads` to the current allocation. Start each new job after the preceding job completes. Read job status and save timing counters before replacing its log.
+
+```powershell
+$clips = "$root/clips/v3"
+$look = "$root/look/v2/furred.blend"
+$out = "$root/sprites/v1/run-b"
+$field = "$p/hypnopet-field.json"
+$reference = 'C:/dev/art-data/studio/hypnopet-look/refs/glow-b-inner-glow.png'
+$threads = 10
+python "$p/run.py" --log sprites1-b-assembly --limit $threads assemble "$look" "$clips" "$out" --bridge --floor-clamp --emit
+python "$p/run.py" --log sprites1-b-bounds --limit $threads measure "$out" --scale 4 --side 20 5 --three-quarter 45 15 --field "$field"
+python "$p/job.py" start "$out" --threads $threads --stages glow --passes 3 --samples 3 --timing
+python "$p/job.py" status "$out"
+# After the 60 layer images, use the S5 settings from the glow review
+python "$p/halo_board.py" "$out" "$reference" 1 --layers 3 --settings "$out/halo.json"
+python "$p/grain.py" "$out" idle 1 --passes 3 --clamp-board 1
+```
+
+The nine glow poses and one idle pose use the real controls at the source indices in `plan.GLOW_POSES`. The proof board enables compositing only in memory. Check the `strength-` panels for 0.6, 1.0 and 1.5 times the selected weights and the idle panels for the rest test. Use `--aura 0.55` for the idle test and `--settings` to supply a custom JSON. The field file contains only the scale, angles, canvases and origins measured on run A. Omit `--field` for a new fit to the supplied rig and coat. For a separate test of the wiring on look v1 use a dedicated assembly and measurement as above. Then run `python "$p/run.py" --limit 3 render "$out" --threads 3 --glow-proof 3` and `python "$p/halo_board.py" "$out" "$reference" 0`. The latter test uses a private `proof/` directory and four poses with full glow plus idle at rest. It never alters the delivered actions or populates the regular render cache.
+
+The Emit pass is saved from the same Cycles render as the PNG. The production assembly also uses `--horn-mask`. An additional value AOV reads the supplied look_horn attribute on visible skin, leaving the material output unchanged. It supplies a separate HornMask coverage channel in every emission sidecar. At export the weighted mask and emitted hue isolate the horn. The horn control determines the strength of its own blur. Rest has zero horn bloom. The Blender 5.2 writer uses a temporary uncompressed multilayer EXR and extracts the linear RGB Emission channels as compressed half floats in `NNN.emit.npz`. Cycles has already weighted them by coverage. A missing or unreadable sidecar schedules that layer again. Export takes the linear mean before the blur. `halo.json` beside the profile is copied from the package on first job startup. For the approved production setup it enables the outer glow, leaves `restAura` at zero and uses a separate `hornBloom` configuration. Assemblies without the horn pass start with both effects disabled. Tune the two standard deviations in millimeters, their weights, the share inside the coat, the opacity multiplier and maximum alpha, the reach and the width of the edge fade. Re-export without modifying the rendering cache. `saturationRange` and `neutralShare` reduce the contribution from ivory and the white eye reflections. The larger of the horn control and half the coat control above one, clamped to the unit interval, controls the halo. With `restAura` at its default of zero, zero gain bypasses compositing. A positive `restAura` adds an exterior-only halo from bright saturated gold in the rendered color. Its strength falls with increasing emission gain. See `export.json` for the exact settings and every active sample with margins and faded edges.
+
+Use a fresh directory for the full run. Preserve the glow review separately before using its former path. The closed-mouth v4 actions replace the v3 test actions, so even the glow frames require a new cache. Set the look path to the approved release. The source manifest drives both passes, the stage, and the boards. A clip with open and close markers appears midway between those markers on the glance sheet. Other new clips default to their midpoint.
+
+```powershell
+$threads = 22
+$out = "$root/sprites/v1/run-b"
+$field = "$p/hypnopet-field.json"
+$reference = 'C:/dev/art-data/studio/hypnopet-look/refs/glow-b-inner-glow.png'
+$clips = "$root/clips/v4"
+$look = "$root/look/v3/furred.blend"
+python "$p/run.py" --log sprites1-b-assembly --limit $threads assemble "$look" "$clips" "$out" --bridge --floor-clamp --emit --horn-mask --mouth-exception emote.happy
+python "$p/run.py" --log sprites1-b-bounds --limit $threads measure "$out" --scale 4 --side 20 5 --three-quarter 45 15 --field "$field"
+$logs = (Get-Content art/studio/runner.json -Raw | ConvertFrom-Json).work
+$first = @("sig.empathic-steadying","sig.chromatic-horn-trance","act.heavy","act.light","emote.happy","idle")
+$names = (Get-Content "$out/source.json" -Raw | ConvertFrom-Json).rows.name
+$order = $first + @($names | Where-Object { $_ -notin $first })
+python "$p/job.py" start "$out" --threads $threads --stages A --samples 3 --split-samples --timing --clips $order
+python "$p/cost.py" "$out" "$logs/logs/sprites1-run-b.log" --job --first 40
+# After all Pass A views have layer one, use the original first product settings
+python -c "from pathlib import Path; import json, sys; p=Path(sys.argv[1]); d=json.loads(p.read_text(encoding='utf-8-sig')); d['hornBloom']=dict(enabled=True,sigmaMm=[4.3,7.2],weights=[1.16,.59],innerShare=.48,maxAlpha=.66); d.pop('innerBloom',None); d.pop('glowDepth',None); d.pop('coatLight',None); p.write_text(json.dumps(d,indent=2),encoding='utf-8')" "$out/halo.json"
+python "$p/run.py" --log sprites1-b-gain --limit $threads render "$out" --threads $threads --gain-proof
+python "$p/halo_board.py" "$out" "$reference" 2 --layers 1 --recheck --settings "$out/halo.json"
+python "$p/product.py" "$out" "$sheet" 1 6 --jobs 4 --page-budget 46137344
+python "$p/job.py" start "$out" --stages A --passes 2 --timing
+# During layer two, restore current settings and compare effects on the first layer
+python -c "from pathlib import Path; import json, sys; d=json.loads(Path(sys.argv[1]).read_text()); d.pop('glowDepth',None); d.pop('coatLight',None); Path(sys.argv[2]).write_text(json.dumps(d,indent=2),encoding='utf-8')" "$p/halo.json" "$out/halo.json"
+python "$p/glow_compare.py" "$out" "$out/products/1/halo.json" "$out/halo.json"
+python "$p/glow_compare.py" "$out" "$out/products/1/halo.json" "$out/halo.json" --inner "$reference"
+# Once both idle F1 views have two layers
+python "$p/grain.py" "$out" idle 1 --passes 2
+python "$p/grain.py" "$out" idle 1 --passes 2 --clamp-board 7 --settings "$out/halo.json"
+# After the second layer completes, publish the fallback
+python "$p/product.py" "$out" "$sheet" 2 7 --jobs 6 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out"
+python "$p/depth_board.py" "$out" "$reference"
+python "$p/depth_board.py" "$out" "$reference" --corrected
+python -c "from pathlib import Path; import json, sys; d=json.loads(Path(sys.argv[1]).read_text()); d.pop('coatLight',None); Path(sys.argv[2]).write_text(json.dumps(d,indent=2),encoding='utf-8')" "$p/halo.json" "$out/halo.json"
+python "$p/product.py" "$out" "$sheet" 3 8 --repeat --jobs 5 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out"
+python "$p/spill_board.py" "$out" "$reference"
+Copy-Item "$p/halo.json" "$out/halo.json"
+python "$p/product.py" "$out" "$sheet" 4 9 --repeat --jobs 2 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out"
+```
+
+Run B stopped before the 24 fps upgrade on look v3. Product 3 repeats the 12 fps schedule with the corrected interior glow. Product 4 repeats it again with the approved strong ivory spill and half rim. Build the spill comparison from the third export before replacing it. Preserve its cache. The `--repeat` flag publishes a new number using the same render step and leaves every preceding release intact. The depth comparison reads the complete nine-sample Pass A export and the matching emission sidecars. Run it before changing the settings or rebuilding the frames. The comparison does not modify the atlas or enable an effect.
+
+The depth adjustment reads the coat shader's emitted green, which varies with surface orientation, limb side, lock tip and rim. The only stored color passes are the display PNG and linear Emit. There is no separate linear unlit layer. The adjustment uses fixed thresholds after the inner bloom and applies only to emitting gold above a coat control of 1. At 2.7 its full strength is 0.56. The amber correction shifts only green in the midtones and falls to zero below 113 or above 230. The mask rejects eye circles, horn coverage, non-emitting areas and the ivory emission spectrum. Mixed fibers share coverage. Compare new looks against the peak and ramp boards before carrying the constants to a different shader.
+
+## Run C on look v4 and clips v4 plus v5
+
+Keep Run B as the fallback. Start in a fresh output folder. Each pass uses one layer of nine samples and the same random seed. Use the input paths above for `$p`, `$root` and `$sheet`. Wait for each detached job to report complete before starting another job on that folder. Check the logs and stop on any error. The preflight reuses 14 regular Pass A views, including the closest measured poses to the field edges for faint, displaced, happy and held. Keep at least eight clear master pixels in each facing.
+
+```powershell
+$threads = 22
+$out = "$root/sprites/v1/run-c"
+$clips = "$root/clips/v4"
+$look = "$root/look/v4/furred.blend"
+$field = "$p/hypnopet-field.json"
+$logs = (Get-Content art/studio/runner.json -Raw | ConvertFrom-Json).work
+python "$p/run.py" --log sprites1-c-assembly --limit $threads assemble "$look" "$clips" "$out" --bridge --floor-clamp --emit --horn-mask --mouth-exception emote.happy
+python "$p/run.py" --log sprites1-c-bounds --limit $threads measure "$out" --scale 4 --side 20 5 --three-quarter 45 15 --field "$field"
+Copy-Item "$p/run-c.json" "$out/halo.json"
+python "$p/job.py" start "$out" --threads $threads --stages preflight --samples 9 --timing
+python "$p/job.py" status "$out"
+# After preflight completes
+python "$p/preflight.py" "$out"
+if ($LASTEXITCODE) { throw 'Check field margins' }
+python "$p/cost.py" "$out" "$logs/logs/sprites1-run-c.log" --job
+Copy-Item "$out/cost/job-results.json" "$out/cost/preflight.json"
+python "$p/job.py" start "$out" --threads $threads --stages A --timing
+# After the remaining 462 views
+python "$p/cost.py" "$out" "$logs/logs/sprites1-run-c.log" --job
+Copy-Item "$out/cost/job-results.json" "$out/cost/a.json"
+```
+
+Add the two clips from v5 on a copy. The bridge checks all actions and endpoints. The extension requires exact agreement on all existing clip records and the original scene identity. The measurement reuses the original 473 poses and sweeps 99 new poses. These commands run sequentially for a rebuild. When running concurrently, share the CPU allocation between the two jobs.
+
+```powershell
+$emotes = "$out/emotes"
+$more = "$root/clips/v5"
+python "$p/run.py" --log sprites1-c-extend --limit 3 extend "$out" "$more" "$emotes"
+python "$p/run.py" --log sprites1-c-emote-bounds --limit 3 measure "$emotes" --scale 4 --side 20 5 --three-quarter 45 15 --field "$field"
+Copy-Item "$out/halo.json" "$emotes/halo.json"
+python "$p/emotes.py" "$emotes" --field-only
+python "$p/job.py" start "$emotes" --threads 3 --stages emotes --samples 9 --timing
+# After four previews, inspect both facings. This proof uses the earlier E finish.
+python "$p/emotes.py" "$emotes"
+# After approval of cheer and completion of both jobs
+python "$p/adopt.py" "$out" --hold-yawn
+python "$p/job.py" start "$out" --threads $threads --stages A --clips emote.cheer --timing
+# After the 38 remaining cheer views
+python "$p/cost.py" "$out" "$logs/logs/sprites1-run-c.log" --job
+Copy-Item "$out/cost/job-results.json" "$out/cost/cheer.json"
+```
+
+Adoption archives the original source, measurement, transfer proof and timing data under `parent-v4/`. It keeps the original 476 cache entries, admits both cheer previews, reserves the yawn in `alternate.json` and leaves its original F28 pair under `emotes/` for comparison. The scene contains all actions. The reserved clip is absent from the published timeline until a replacement is selected.
+
+### Finish and publish
+
+Stable uses the pinned Blender Open Image Denoise CPU libraries on neutral gray. It preserves the original broad tones, transparent strand colors and alpha, and protects dark linework. It stores separate PNGs and checksums under `stable/`. The settings, implementation hash and DLL hashes live beside `halo.json` in `denoise.json` and `denoise-library.json`. Use a single watcher on each cache. If running `stable_cache.py "$out" --watch --jobs 2` at low priority during rendering, stop it by creating `$out/stop-denoise`, wait for exit, and remove that marker before restarting. Always run a final non-watching sweep after the last raw frame.
+
+Full uses a mask-normalized shade map with two 33-pixel box filters on each 4x master. Gold and ivory strengths are both 1. The effect falls to zero as fur glow goes from 1 to 2.69. It runs after Stable and before the sparkle clamp, halo, colored horn bloom, inner bloom, glow depth, ivory spill and half rim. The packed profile records the settings in `spriteFinish`. The input to the atlas packer remains the standard studio-hd profile. To replay the comparison sheets run `noise_board.py`, `peak_board.py` and `rest_board.py` on the cached output. Rest depth was previewed after the glow before moving to its approved production order.
+
+### Isolated yawn
+
+Wait for the replacement look before this preflight. The scene still checks all 587 consumer samples before narrowing the measurement to the 60 unique yawn poses. The comparison uses matching color settings on both versions. Only the two F28 views run before review.
+
+```powershell
+$yawn = "$out/yawn"
+$repair = "$root/look/v4b/furred.blend"
+python "$p/run.py" --log sprites1-y-assembly --limit 3 assemble "$repair" "$more" "$yawn" --bridge --floor-clamp --emit --horn-mask --mouth-exception emote.yawn --yawn-only
+python "$p/run.py" --log sprites1-y-bounds --limit 3 measure "$yawn" --scale 4 --side 20 5 --three-quarter 45 15 --field "$field"
+Copy-Item "$out/halo.json" "$yawn/halo.json"
+python "$p/job.py" start "$yawn" --stages yawn --threads 3 --samples 9 --timing
+# Once complete
+python "$p/yawn.py" "$out"
+# Only after approval
+python "$p/job.py" start "$yawn" --stages A --threads $threads --samples 9 --timing
+# Once all 60 Pass A views exist
+python "$p/stable_cache.py" "$yawn" --jobs 2
+'{"emote.yawn":"yawn"}' | Set-Content -Encoding ascii "$out/alternate.json"
+```
+
+For the 15-clip release, select the approved yawn above before publishing. If the yawn would delay release by more than about 15 minutes, publish these 14 clips first with the reservation left at null. Complete both final Stable sweeps before packing the combined release.
+
+```powershell
+python "$p/stable_cache.py" "$out" --jobs 2
+python "$p/boards.py" "$out" 10 --pass-a
+python "$p/product.py" "$out" "$sheet" 1 15 --jobs 7 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out"
+```
+
+If the first product is already published, add the approved yawn to a second 12 fps product with `python "$p/product.py" "$out" "$sheet" 2 16 --repeat --jobs 7 --page-budget 46137344`. Pass B is on hold pending explicit release. For an authorized full-rate product, run `job.py start` on both folders with `--stages B --threads 22 --timing`, one at a time. Repeat the Stable sweeps on both folders, then publish the next number without `--repeat`. Idle and held stay at 12 fps. Each other clip uses all source indices. The original high-rate yawn preview is reused.
+
+The glow is baked into the sprites during export. A halo extends beyond the silhouette. Inner bloom softens the brightest locks. A depth adjustment restores shadows in glowing gold. Ivory spill warms nearby cream fur and a half-strength rim lights the gold tips. The spill is strongest within five game pixels and fades to zero at nineteen. The rim fades out at two and a half pixels inside the edge. The masks use the original coverage before compositing, weighted emission spectra, the horn mask and protected eye circles. They leave alpha intact. A coat level of one skips both final effects. The colors and thresholds are specific to the delivered Hypnopet shaders.
+
+## Earlier glow trials
+
+The comparison sheets use identical first-layer inputs across columns. The newer horn uses a 2 mm light core with 44 percent screen blending and highlight roll-off. The surrounding light follows the measured hue and reaches the crown at 34 percent strength outside the eye disks. The inner bloom comparison keeps this horn across all columns. It mixes 6 and 10 mm blurs of the linear emission at 60 and 40 percent, reducing direct light on the gold coat to preserve the green quartiles. The selected strength of 0.5 applies at a coat control of 2.7. The sheet labels the original 0.35 recommendation. Review selected 0.5 for the softer ear and shoulder. It falls linearly to zero at 1. Compare the matching 2x gold pixels in `review/inner-bloom-1.json` with green quartiles 140, 171 and 204. The selection requires red and alpha above 200 and blue below 140. The comparison checks for unchanged alpha and eye pixels. Keep these early comparisons separate from the packed nine-sample boards.
+
+The gain board uses F21 from steadying and four extra 3-sample probe images for heavy F16 and trance F24. Those even Blender frames are outside the 12 fps schedule. Store them in `gain-proof/` to keep them separate from the single 9-sample layers on Pass B. For a check limited to the Pass A cache, skip the probe render and add `--pass-a` to the board command.
+
+To test the horn AOV and closed-mouth actions before production, assemble v4 and look v2 into a separate output with the production flags, then measure it with the same angles. Omit `--field` for the full framing sweep. After the checks pass use `python "$p/run.py" --limit 3 render "$out" --threads 3 --horn-proof` and `python "$p/halo_board.py" "$out" "$reference" 1 --horn-proof`. This writes eight three-sample comparisons under `horn-proof/` and `review/horn-bloom-1/`. No proof frames are used in a production export.
+
+The first numbered release with Emit publishes a full atlas, page preview, viewer, card, boards, strips and animations at 3 samples per pixel. The second uses 9 samples at 12 fps. With `--split-samples`, the even indices take two renders of 3 and 6 samples. Export weights both color and emission by sample count. The optional third product adds one 9-sample render at each odd index except for idle and held. It retains the even frames. Use `--passes 2` on both jobs. The split schedule persists with the cache. Additional approved layers each add a numbered release. The full products include comparison with quality 90, the card, animation and stage WebPs, both strip scales and the page preview when requested. The publisher checks the page hashes, then renames a temporary directory to `products/<number>`. Finished numbers cannot be overwritten. Serve any numbered directory over HTTP to view that version.
+
+`--passes N` requests quality steps 1 through N. A single 9-sample render on an odd index covers steps 1 and 2. `--clips idle hurt` limits a job to those actions. Finish the same number of layers across each clip's samples and views. Export reads a snapshot of the completed layers. By default unequal layer sets are an error. Use `--common` to export only the common contiguous prefix while later layers render. All layers are averaged using premultiplied alpha in linear light, then converted back to straight-alpha sRGB. The cache retains the raw masters. Export removes small disconnected alpha specks and stops for inspection if a separate shape exceeds 32 pixels. The review counts islands again after packing.
+
+The optional `sparkleClamp` setting in `halo.json` limits the positive tail of each linear premultiplied channel to its 5 by 5 local median plus the threshold. The 4x master stays in the cache untouched. Only use the clamp on export. A fully opaque 9 by 9 neighborhood and a low local gradient in the smoothed median are required. A 36 mm circle around each eye socket protects the iris and glints. Inspect the flank, cheek ruff and eye comparisons and the rates in `review/clamp-test-1.json` before carrying these settings to another look.
+
+The grain probe takes a clip, a one-based Blender frame and an optional layer count. On both scales it counts pixels differing by over 25 sRGB levels in any channel from the 5 by 5 median. It requires an opaque window and local median range at most 15 per channel. This includes real texture. For two or more layers it also compares the first two single layers of the exact same pose to isolate variation between seeds. Use a frame already rendered at that layer count.
+
+```powershell
+$pose = (Get-Content "$out/measure.json" -Raw | ConvertFrom-Json).poses.idle[0] + 1
+python "$p/grain.py" "$out" idle $pose --passes 1
+```
+
+## Pack and review
+
+For rehearsal set `$stage = 'R'` and `$round = 1`. For individual production rebuilds use A with its current review number or B with the requested full-rate review number.
+
+```powershell
+python "$p/export.py" "$out" $stage --jobs 2
+python "$p/pack_product.py" "$out" --jobs 2
+python "$p/review.py" "$out" "$sheet" $round
+python -m http.server 8027 --bind 127.0.0.1 --directory "$out"
+```
+
+Open [the viewer](http://127.0.0.1:8027/). Pause, choose a facing and enable Sockets. Toggle Flip to verify both eyes and the horn tip. The pack script builds studio-hd lossless WebP first, runs the atlas validator against the exported frames, builds the embed, exercises all samples in the runtime in both orientations and tries quality 90 in a temporary folder. A subthreshold lossy PSNR is reported without replacing the lossless product. Only the rehearsal uses `--allow-missing`.
+
+Each strip label gives the time span from its pictured sample up to the next pictured sample, with exact event times in that interval. The stills, strips, alpha checks, looping clip movies and stage sequence use the atlas pages. Animation durations come from the runtime frame boundaries with the final hold clipped at the exact clip duration. The rehearsal stage repeats the available idle and actions. In the full product it plays each shot with a return to idle, then guard and three move cycles. `sprites-card.md` lists the sizes, timings, seam measurements and game loader.
+
+## Page preview and loops
+
+After a lossless pack, generate the smaller, separately labeled preview from exactly the same sheet pixels. The default 48 MiB budget covers both scales, both manifests and the profile. The tool tries integer WebP qualities from 100 down, dropping a candidate as soon as it exceeds the budget. It leaves the lossless atlas untouched and checks the selected preview against the exported PNGs. A PSNR below 38 dB appears as a failed quality check in the report. Validation errors such as altered alpha still stop publication. If no quality fits, the tool fails without replacing any existing preview.
+
+```powershell
+python "$p/page.py" "$out" --budget 50331648 --jobs 4
+```
+
+Serve `page-atlas/` as the atlas base for the page. A 32 MiB limit also applies to each file. If the full Pass B preview falls below 36 dB on either scale, it switches to two separately validated profiles. Mount `./page-atlas/cards` with `scale: 'fit', fitScale: 1` for the original 1x rates and `./page-atlas/stage` with 2x at 12 fps. Otherwise mount `./page-atlas` for both. Check `review/page-preview.json` for the selected bases, per-clip rates, PSNR and any full-rate trial. The selected profile or split report is `page-preview.json`. Read the byte counts and PSNR in `review/page-preview.json` and the validator output in `review/page-validation.txt`. Rebuild the preview after each new lossless product. Use `--page-budget` with `product.py` to build and include a separate preview in the numbered folder. With Emit, numbered products default to a 44 MiB preview budget. Earlier profiles omit preview files unless a budget is specified.
+
+The card reports each 2x loop seam beside the median and largest adjacent steps on the dark background. The loop sheets show the last two and first two packed frames. A seam over 1.5 times the median is marked for inspection. This is a screening heuristic. Inspect each boundary in motion as well.
+
+## Checks
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path art/studio).Path
+python -m unittest discover -s art/studio/tests -v
+python -m unittest discover -s art/studio/atlas/tests -v
+node --test art/studio/atlas/runtime/atlas-v2.test.mjs
+python -m unittest discover -s art/studio/sprites -v
+node "$p/check_runtime.mjs" "$out"
+```
+
+For the initial isolated CPU comparison on the draft cameras, use the commands below before a timed production run. They use a square 0.8 m field and measure both facings at 2x and 4x. Production timing instead uses the measured fields and actual job angles.
+
+```powershell
+python "$p/run.py" --log sprites1-cost --timing render "$out" --benchmark 4 16 48
+python "$p/cost.py" "$out" "$logs/logs/sprites1-cost.log"
+python "$p/run.py" --log sprites1-bounce --timing render "$out" --bounce-trial
+```

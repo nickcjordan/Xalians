@@ -1,0 +1,293 @@
+"""Export a fixed-rate view of immutable 24 fps cache layers to the v1 frame contract."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import label
+
+from halo import check_horn, composite, validate
+from depth import apply_depth, depth_mask
+from spill import maps, paint
+from sparkle import limit, eye_regions
+from transfer import gate
+from sources import roots, audit_files, check_replacement
+from job import read, save, signatures, sample_records
+from plan import FACINGS, SOCKETS, layer_path, layer_samples, samples, project, seed
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "atlas"))
+from contract import LINEAR, scaled, frames_manifest
+
+
+def average(images, weights=None):
+    """Coverage-weighted linear sRGB mean with straight-alpha output."""
+    total = None
+    count = 0
+    items = ((im, 1) for im in images) if weights is None else zip(images, weights, strict=True)
+    for image, weight in items:
+        if type(weight) is not int or weight < 1:
+            raise ValueError("Expected positive sample weights")
+        if image.mode != "RGBA":
+            raise ValueError("Expected RGBA")
+        values = np.asarray(image)
+        if total is None:
+            total = np.zeros(values.shape, dtype=np.float32)
+        if values.shape != total.shape:
+            raise ValueError("Different layer sizes")
+        alpha = values[:, :, 3].astype(np.float32) * weight
+        total[:, :, 3] += alpha
+        for channel in range(3):
+            total[:, :, channel] += LINEAR[values[:, :, channel]] * alpha
+        count += weight
+    if not count:
+        raise ValueError("No layers")
+    output = np.zeros(total.shape, dtype=np.uint8)
+    alpha = total[:, :, 3]
+    output[:, :, 3] = np.floor(alpha / count + 0.5)
+    for channel in range(3):
+        linear = total[:, :, channel] / np.maximum(1, alpha)
+        srgb = np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1/2.4) - 0.055)
+        output[:, :, channel] = np.rint(srgb * 255)
+    output[output[:, :, 3] == 0] = 0
+    return Image.fromarray(output)
+
+
+def islands(image):
+    labels, count = label(np.asarray(image.getchannel("A")) > 0, structure=np.ones((3, 3)))
+    if count == 0:
+        raise ValueError("Empty silhouette")
+    sizes = np.bincount(labels.ravel())
+    main = np.argmax(sizes[1:]) + 1
+    sizes[0] = sizes[main] = 0
+    return (labels != main) & (labels != 0), int(count - 1), int(sizes.max())
+
+
+def clean(image, scale):
+    """Remove only small detached specks. Audit the exact output grids the packer will use."""
+    stats = []
+    for factor in dict.fromkeys((1, scale // 2, scale)):
+        mask, count, largest = islands(scaled(image, factor) if factor > 1 else image)
+        stats.append(dict(factor=factor, islands=count, largest=largest, pixels=int(mask.sum())))
+        if largest > 32:
+            raise ValueError(f"Inspect detached shape of {largest} pixels at factor {factor}")
+        if count:
+            mask = mask.repeat(factor, axis=0).repeat(factor, axis=1)
+            image.paste((0, 0, 0, 0), (0, 0, *image.size), Image.fromarray(mask))
+    left, top, right, bottom = image.getbbox()
+    if min(left, top, image.width - right, image.height - bottom) < 1:
+        raise ValueError("Canvas clips a sprite")
+    return image, stats
+
+
+def passes(cache, name, indices, common, first_only=False, split=False):
+    sets = []
+    for view in FACINGS:
+        for index in indices:
+            directory = layer_path(cache, name, view, index, 1).parent
+            ids = {int(p.stem) for p in directory.glob("*.png") if p.stem.isdecimal()}
+            if split and index % 2:
+                # The first odd layer supplies all nine samples in one render.
+                ids = {i+1 for i in ids} | ({1} if 1 in ids else set())
+            sets.append(ids)
+    shared = set.intersection(*sets)
+    if first_only and 1 in shared:
+        return 1
+    if not common and any(ids != shared for ids in sets):
+        raise ValueError(f"{name} has unequal passes. Finish the job or use --common.")
+    n = 0
+    while n + 1 in shared:
+        n += 1
+    if not n or (not common and n != len(shared)):
+        raise ValueError(f"{name} lacks complete contiguous passes")
+    return n
+
+
+def metadata(row, stage, indices, measure):
+    duration = row["durationMs"]
+    if stage == "R" and row["name"] == "idle":
+        duration = len(indices) * 1000 // 12
+    travel = None
+    if row.get("travelMeters"):
+        travel = dict(distanceM=row["travelMeters"], fromMs=0, toMs=duration)
+    tracks = {}
+    frames = measure["frames"][row["name"]]
+    for view, info in measure["facings"].items():
+        tracks[view] = {s: [project(frames[i]["sockets"][s], info, measure["scale"])
+                            for i in indices] for s in SOCKETS}
+    fps = 24 if stage == "B" and row["name"] not in ("idle", "held") else 12
+    return dict(loop=row["loop"], durationMs=duration, frameCount=len(indices), fps=fps,
+                events=[e for e in row["events"] if e["timeMs"] < duration], travel=travel, sockets=tracks)
+
+
+def combine(cache, name, view, index, count, size, weights=None):
+    def layers():
+        for layer in range(1, count + 1):
+            with Image.open(layer_path(cache, name, view, index, layer)) as im:
+                if im.size != tuple(size):
+                    raise ValueError(f"Unexpected canvas {name} {view} {index}")
+                im.load()
+                yield im
+    return average(layers(), weights)
+
+
+def finish(frame, measure, name, view, i, cache, weights, halo):
+    """Share cleanup and effects between motion checks and the packer export."""
+    scale = measure["scale"]
+    if (halo or {}).get("denoise") == "Stable":
+        from stable_cache import SETTINGS, cached
+        if weights != [9] or read(cache.parent/"denoise.json") != SETTINGS:
+            raise ValueError("Stable needs a matching nine-sample CPU cache")
+        path = layer_path(cache,name,view,i,1)
+        with Image.open(cached(cache.parent, path)) as im:
+            if im.getchannel("A").tobytes() != frame.getchannel("A").tobytes():
+                raise ValueError("Stable coverage mismatch")
+            frame = im.convert("RGBA")
+    if (halo or {}).get("restDepth"):
+        from rest import shade_map, apply_rest
+        record = measure["frames"][name][i]
+        eyes = eye_regions(record, measure["facings"][view], scale, halo["sparkleClamp"])
+        fields = shade_map(frame, layer_path(cache,name,view,i,1), scale, record["controls"]["fur_glow"], eyes)
+        frame = apply_rest(frame, fields, **halo["restDepth"])
+        del fields
+    light = (halo or {}).get("coatLight")
+    coverage = None
+    if light and measure["frames"][name][i]["controls"]["fur_glow"] > 1:
+        coverage = frame.getchannel("A")
+    frame, stats = clean(frame, scale)
+    proof = None
+    if halo:
+        record = measure["frames"][name][i]
+        protected = ()
+        if "sparkleClamp" in halo:
+            cfg = halo["sparkleClamp"]
+            protected = eye_regions(record, measure["facings"][view], scale, cfg)
+            frame = limit(frame, LINEAR, cfg, protected=protected)
+        paths = [layer_path(cache, name, view, i, k) for k in range(1, len(weights)+1)]
+        frame, proof = composite(frame, paths, record["controls"], scale, halo, LINEAR, weights, protected)
+        check_horn(name, record["controls"], halo, proof)
+        if proof:
+            frame, proof["cleanup"] = clean(frame, scale)
+            depth = halo.get("glowDepth", {})
+            level = record["controls"]["fur_glow"]
+            if level > 1 and depth.get("strength", 0):
+                mask = depth_mask(frame, paths, weights, scale, level, protected)
+                frame = apply_depth(frame, mask, depth["strength"], LINEAR, depth.get("amber", 0))
+            if coverage is not None:
+                masks = maps(frame, coverage, paths, weights, scale, level, protected)
+                frame = paint(frame, masks, **light)
+    return frame, stats, proof
+
+
+def publish(directory, destination, marker):
+    if destination.exists():
+        if not (destination / marker).is_file() or destination.is_symlink() or destination.is_junction():
+            raise ValueError(f"Unrecognized output {destination}")
+        previous = directory.parent / "previous"
+        destination.rename(previous)
+        try:
+            directory.rename(destination)
+        except BaseException:
+            previous.rename(destination)
+            raise
+    else:
+        directory.rename(destination)
+
+
+def export(out, stage, common=False, workers=2, first_only=False):
+    source, measure = read(out / "source.json"), read(out / "measure.json")
+    scale = measure["scale"]
+    cache = out / "cache"
+    settings = read(cache / "settings.json")
+    split = settings.get("splitSamples", False)
+    if split and stage == "B" and (common or first_only):
+        raise ValueError("Pass B requires all nine samples at both rates")
+    if settings != signatures(out, settings["bounces"], settings["samples"], split):
+        raise ValueError("Cache mismatch")
+    manifest = dict(format="xalians-sprite-frames-v1", species="hypnopet", assetVersion="v1",
+                    look=Path(source["look"]).parent.name, finish="studio", masterScale=scale,
+                    pixelsPerMeter=400 * scale, facings=measure["facings"], sockets=list(SOCKETS), clips={})
+    halo = validate(read(out / "halo.json")) if source.get("emit") else None
+    if (out.name == "run-c" or (out/"denoise.json").exists()) and (halo or {}).get("denoise") != "Stable":
+        raise ValueError("Expected Stable production settings")
+    if out.name == "run-c" and halo != read(Path(__file__).with_name("run-c.json")):
+        raise ValueError("Run C requires the approved Stable and Full settings")
+    if (halo or {}).get("denoise"):
+        gate(out, source, measure)
+    paths = roots(out, source["rows"])
+    measures = {out:measure}
+    overrides = {}
+    for name, folder in paths.items():
+        if folder != out:
+            if split or settings["samples"] != 9 or settings["bounces"]:
+                raise ValueError("Replacement needs a single nine-sample parent")
+            measures[folder], overrides[name] = check_replacement(out, folder, source, measure)
+    identity = audit_files(out, paths, (halo or {}).get("denoise") == "Stable")
+    selected, tasks = {}, []
+    require_receipt = split or (settings["samples"] == 9 and source.get("emit"))
+    receipts = {p:sample_records(p/"cache") for p in measures} if require_receipt else {}
+    with TemporaryDirectory(dir=out) as temp:
+        folder = Path(temp) / "frames"
+        for row in source["rows"]:
+            name = row["name"]
+            if name not in paths:
+                continue
+            cache = paths[name]/"cache"
+            indices = samples(row, stage)
+            if not indices:
+                continue
+            selected[name] = passes(cache, name, indices, common, first_only, split)
+            if split and stage == "B" and selected[name] < 2:
+                raise ValueError(f"Cannot mix odd frames with a 3-sample clip {name}")
+            manifest["clips"][name] = metadata(row, stage, indices, measures[paths[name]])
+            for view in FACINGS:
+                (folder / name / view).mkdir(parents=True)
+                tasks.extend((name, view, i, j) for j, i in enumerate(indices))
+
+        def write_one(task):
+            name, view, i, j = task
+            folder_root = paths[name]
+            cache = folder_root/"cache"
+            size = measures[folder_root]["facings"][view]["canvas"]
+            weights = layer_samples(settings, i, selected[name])
+            if require_receipt:
+                for layer, spp in enumerate(weights, 1):
+                    if receipts[folder_root].get((name, view, i, layer)) != (spp, seed(layer)):
+                        raise ValueError(f"Unexpected sample count or seed at {name}/{view}/{i} layer {layer}")
+            frame = combine(cache, name, view, i, len(weights), size, weights if split else None)
+            frame, stats, proof = finish(frame, measures[folder_root], name, view, i, cache, weights, halo)
+            frame.save(folder / name / view / f"{j:04}.png", compress_level=2)
+            return f"{name}/{view}/{i}", (stats, proof)
+
+        with ThreadPoolExecutor(workers) as pool:
+            results = dict(pool.map(write_one, tasks))
+        save(folder / "frames.json", manifest)
+        frames_manifest(folder)
+        publish(folder, out / "frames", "frames.json")
+    report = dict(stage=stage, passes=selected, cleanup={k: v[0] for k, v in results.items()})
+    if overrides:
+        report["lookByClip"] = overrides
+    if identity:
+        report["finishInputs"] = identity
+    if require_receipt:
+        report["samplesPerPixel"] = {k: sum(layer_samples(settings, 0, n)) for k, n in selected.items()}
+    if halo:
+        active = {k: v[1] for k, v in results.items() if v[1]}
+        report.update(halo=halo, bloom=active)
+        print("Halo active", len(active), "windowed", [k for k, v in active.items() if v["faded"]])
+    save(out / "export.json", report)
+    print(len(tasks), "frames", selected)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("out", type=Path)
+    p.add_argument("stage", choices=["R", "A", "B"])
+    p.add_argument("--first-only", action="store_true", help="Use layer one even on previously sampled poses")
+    p.add_argument("--common", action="store_true")
+    p.add_argument("--jobs", type=int, default=2)
+    a = p.parse_args()
+    export(a.out.resolve(), a.stage, a.common, a.jobs, a.first_only)
