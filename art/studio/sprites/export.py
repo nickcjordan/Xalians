@@ -16,7 +16,7 @@ from spill import maps, paint
 from sparkle import limit, eye_regions
 from transfer import gate
 from sources import roots, audit_files, check_replacement, routes, check_additions
-from job import read, save, signatures, sample_records
+from job import mixed_look, read, save, signatures, sample_records
 from plan import FACINGS, SOCKETS, layer_path, layer_samples, samples, project, seed
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "atlas"))
@@ -147,11 +147,40 @@ def finish(frame, measure, name, view, i, cache, weights, halo):
             if im.getchannel("A").tobytes() != frame.getchannel("A").tobytes():
                 raise ValueError("Stable coverage mismatch")
             frame = im.convert("RGBA")
+    legacy = ()
+    if (halo or {}).get("sparkleClamp"):
+        record = measure["frames"][name][i]
+        legacy = eye_regions(record, measure["facings"][view], scale, halo["sparkleClamp"])
+    args = measure, name, view, i, cache, weights, halo
+    if not measure.get("eyeMask"):
+        return effects(frame, *args, legacy)
+    from emission import read_eye
+    if weights != [9]:
+        raise ValueError("Eye coverage requires one nine-sample layer")
+    visible = read_eye(layer_path(cache, name, view, i, 1), frame.size)
+    result, stats, proof = effects(frame.copy(), *args, visible)
+    if visible.any():
+        # Preserve the original eye values even at the edge of the old socket
+        # disks. Local tone and spill filters depend on neighboring pixels.
+        original, _, _ = effects(frame, *args, legacy)
+        preserve_eyes(result, original, visible, scale)
+    return result, stats, proof
+
+
+def preserve_eyes(result, original, visible, scale):
+    """Keep every BOX sample contributing to a visible 1x or 2x eye pixel."""
+    if result.size != original.size or visible.shape != (result.height, result.width):
+        raise ValueError("Misaligned eye matte")
+    mask = visible.reshape(result.height//scale, scale, result.width//scale, scale).any(axis=(1, 3))
+    result.paste(original, (0, 0), Image.fromarray(mask).resize(result.size, Image.Resampling.NEAREST))
+
+
+def effects(frame, measure, name, view, i, cache, weights, halo, protected):
+    scale = measure["scale"]
     if (halo or {}).get("restDepth"):
         from rest import shade_map, apply_rest
         record = measure["frames"][name][i]
-        eyes = eye_regions(record, measure["facings"][view], scale, halo["sparkleClamp"])
-        fields = shade_map(frame, layer_path(cache,name,view,i,1), scale, record["controls"]["fur_glow"], eyes)
+        fields = shade_map(frame, layer_path(cache,name,view,i,1), scale, record["controls"]["fur_glow"], protected)
         frame = apply_rest(frame, fields, **halo["restDepth"])
         del fields
     light = (halo or {}).get("coatLight")
@@ -162,10 +191,8 @@ def finish(frame, measure, name, view, i, cache, weights, halo):
     proof = None
     if halo:
         record = measure["frames"][name][i]
-        protected = ()
         if "sparkleClamp" in halo:
             cfg = halo["sparkleClamp"]
-            protected = eye_regions(record, measure["facings"][view], scale, cfg)
             frame = limit(frame, LINEAR, cfg, protected=protected)
         paths = [layer_path(cache, name, view, i, k) for k in range(1, len(weights)+1)]
         frame, proof = composite(frame, paths, record["controls"], scale, halo, LINEAR, weights, protected)
@@ -198,7 +225,21 @@ def publish(directory, destination, marker):
         directory.rename(destination)
 
 
-def export(out, stage, common=False, workers=2, first_only=False):
+def check_depth_inputs(previous, halo, identity, working=None):
+    """Allow only a change in depth strength, which applies above unit fur glow."""
+    old = previous["halo"]
+    expected = dict(old, glowDepth=dict(old["glowDepth"], strength=halo["glowDepth"]["strength"]))
+    if halo != expected or previous["stage"] != "B" or "singleLook" not in previous:
+        raise ValueError("Expected a depth-only change to a full single-scene product")
+    if {**previous["finishInputs"], "halo.json": identity["halo.json"]} != identity:
+        raise ValueError("Depth repeat inputs changed")
+    # A pack failure can leave the new depth export in place. On a retry,
+    # regenerate its glowing cells and recheck every held cell against the atlas.
+    if working is not None and working not in (previous, dict(previous, halo=halo, finishInputs=identity)):
+        raise ValueError("Working export differs from both the original and requested depth export")
+
+
+def export(out, stage, common=False, workers=2, first_only=False, depth_from=None):
     source, measure = read(out / "source.json"), read(out / "measure.json")
     scale = measure["scale"]
     cache = out / "cache"
@@ -212,9 +253,16 @@ def export(out, stage, common=False, workers=2, first_only=False):
                     look=Path(source["look"]).parent.name, finish="studio", masterScale=scale,
                     pixelsPerMeter=400 * scale, facings=measure["facings"], sockets=list(SOCKETS), clips={})
     halo = validate(read(out / "halo.json")) if source.get("emit") else None
-    if (out.name == "run-c" or (out/"denoise.json").exists()) and (halo or {}).get("denoise") != "Stable":
+    single = (out/"single-scene.json").exists()
+    if single:
+        from single_scene import verify_plan
+        plan = verify_plan(out, source, measure)
+        if (plan["rehearsal"] or settings["samples"] != 9 or split or common
+                or stage not in ("A", "B") or (halo or {}).get("denoise") != "Stable"):
+            raise ValueError("Expected the full single-scene production export")
+    if (mixed_look(out) or (out/"denoise.json").exists()) and (halo or {}).get("denoise") != "Stable":
         raise ValueError("Expected Stable production settings")
-    if out.name == "run-c" and halo != read(Path(__file__).with_name("run-c.json")):
+    if mixed_look(out) and halo != read(Path(__file__).with_name("run-c.json")):
         raise ValueError("Run C requires the approved Stable and Full settings")
     if (halo or {}).get("denoise"):
         gate(out, source, measure)
@@ -228,11 +276,17 @@ def export(out, stage, common=False, workers=2, first_only=False):
             measures[folder], overrides[name] = check_replacement(out, folder, source, measure)
     by_frame = routes(out, source["rows"], stage, paths, measure)
     inputs = dict(paths)
-    if by_frame:
+    if by_frame and not single:
         extra, extra_measure = check_additions(out)
         measures[extra] = extra_measure
         inputs["additional"] = extra
     identity = audit_files(out, inputs, (halo or {}).get("denoise") == "Stable")
+    previous = None
+    if depth_from is not None:
+        if not single or stage != "B" or first_only:
+            raise ValueError("Depth reuse requires the full single-scene timeline")
+        previous = read(out/"products"/str(depth_from)/"export.json")
+        check_depth_inputs(previous, halo, identity, read(out/"export.json"))
     selected, tasks = {}, []
     require_receipt = split or (settings["samples"] == 9 and source.get("emit"))
     receipts = {p:sample_records(p/"cache") for p in measures} if require_receipt else {}
@@ -254,9 +308,17 @@ def export(out, stage, common=False, workers=2, first_only=False):
                 (folder / name / view).mkdir(parents=True)
                 tasks.extend((name, view, i, j) for j, i in enumerate(indices))
 
+        if previous and (manifest != read(out/"frames/frames.json") or selected != previous["passes"]):
+            raise ValueError("Cannot reuse frames with a different timeline")
+
         def write_one(task):
             name, view, i, j = task
             requested = i
+            target = folder / name / view / f"{j:04}.png"
+            key = f"{name}/{view}/{requested}"
+            if previous and measure["frames"][name][requested]["controls"]["fur_glow"] <= 1:
+                target.hardlink_to(out/"frames"/target.relative_to(folder))
+                return key, (previous["cleanup"][key], previous["bloom"].get(key))
             folder_root, i = by_frame[name][i] if by_frame else (paths[name], i)
             cache = folder_root/"cache"
             size = measures[folder_root]["facings"][view]["canvas"]
@@ -267,8 +329,8 @@ def export(out, stage, common=False, workers=2, first_only=False):
                         raise ValueError(f"Unexpected sample count or seed at {name}/{view}/{i} layer {layer}")
             frame = combine(cache, name, view, i, len(weights), size, weights if split else None)
             frame, stats, proof = finish(frame, measures[folder_root], name, view, i, cache, weights, halo)
-            frame.save(folder / name / view / f"{j:04}.png", compress_level=2)
-            return f"{name}/{view}/{requested}", (stats, proof)
+            frame.save(target, compress_level=2)
+            return key, (stats, proof)
 
         with ThreadPoolExecutor(workers) as pool:
             results = dict(pool.map(write_one, tasks))
@@ -276,6 +338,8 @@ def export(out, stage, common=False, workers=2, first_only=False):
         frames_manifest(folder)
         publish(folder, out / "frames", "frames.json")
     report = dict(stage=stage, passes=selected, cleanup={k: v[0] for k, v in results.items()})
+    if single:
+        report["singleLook"] = manifest["look"]
     if overrides:
         report["lookByClip"] = overrides
     if by_frame:
@@ -301,5 +365,6 @@ if __name__ == "__main__":
     p.add_argument("--first-only", action="store_true", help="Use layer one even on previously sampled poses")
     p.add_argument("--common", action="store_true")
     p.add_argument("--jobs", type=int, default=2)
+    p.add_argument("--depth-from", type=int, help="Reuse unaffected cells from this full-rate export")
     a = p.parse_args()
-    export(a.out.resolve(), a.stage, a.common, a.jobs, a.first_only)
+    export(a.out.resolve(), a.stage, a.common, a.jobs, a.first_only, a.depth_from)

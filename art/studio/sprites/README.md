@@ -297,6 +297,188 @@ The builder exports frames from the cache, packs and validates the game atlas, b
 
 The glow is baked into the sprites during export. A halo extends beyond the silhouette. Inner bloom softens the brightest locks. A depth adjustment restores shadows in glowing gold. Ivory spill warms nearby cream fur and a half-strength rim lights the gold tips. The spill is strongest within five game pixels and fades to zero at nineteen. The rim fades out at two and a half pixels inside the edge. The masks use the original coverage before compositing, weighted emission spectra, the horn mask and protected eye circles. They leave alpha intact. A coat level of one skips both final effects. The colors and thresholds are specific to the delivered Hypnopet shaders.
 
+## Run D on look v5
+
+Use PowerShell at the repository root with the Visual Studio x64 tools environment loaded. Set `$env:STUDIO_DATA` to the studio data directory containing `blockout` and `hypnopet-look`. Use a fresh run directory. Keep the stage R copy separate. While sharing the machine, require 9 GB free before starting Blender, pause below 4 GB, and use eight threads or fewer. The launcher uses the studio runner and the shared slot. Run the following setup once.
+
+```powershell
+$p = 'art/studio/sprites'
+$root = "$env:STUDIO_DATA/blockout/hypnopet"
+$refs = "$env:STUDIO_DATA/hypnopet-look/refs"
+$sheet = "$refs/sheet-turnaround-v2.png"
+$clips = "$root/clips/v5"
+$old = "$root/sprites/v1/run-c/products/2"
+$d = "$root/sprites/v1/run-d"
+$r = "$d/rehearsal"
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+node "$p/check_viewer.mjs" "$old"
+New-Item -ItemType Directory -Path "$r/look"
+Copy-Item "$root/look/work5/F2d/*" "$r/look" -Include *.blend,*.json,bib.npz -Exclude *.eyes.json
+$out = $r
+$look = "$r/look/furred.blend"
+$threads = 8
+$tag = 'R'
+```
+
+Run the next block first on the rehearsal copy and then on the approved look after the final handoff. Check the exit status of every command. Stop on a failure. Measurement fits each view at 400 pixels per meter on the 1x grid. Compare the new sizes and origins with hypnopet-field.json. The sweep tests all packed strand lengths against the posed meshes and counts crossings on both sides of a fold separately from single contacts. The 8-pixel master margin gate is before glow.
+
+```powershell
+$cpp = (Resolve-Path "$p/strand_probe.cpp").Path
+Push-Location "$out"
+cl.exe /nologo /std:c++17 /EHsc /LD /O2 "$cpp"
+Pop-Location
+$eye = @()
+if ($tag -eq 'D') { $eye = @('--eye-mask') }
+python "$p/run.py" --log "sprites2-$tag-assembly" --limit $threads assemble "$look" "$clips" "$out" --bridge --floor-clamp --emit --horn-mask @eye --mouth-exception emote.happy --mouth-exception emote.yawn --mouth-exception emote.cheer
+python "$p/run.py" --log "sprites2-$tag-bounds" --limit $threads measure "$out" --scale 4 --side 20 5 --three-quarter 45 15 --sweep $threads
+Copy-Item "$old/halo.json" "$out/halo.json"
+if ($tag -eq 'R') {
+    python "$p/single_scene.py" "$out" --rehearsal
+    python "$p/run.py" --log sprites2-R-locate --limit $threads crossing_trial "$out" --threads $threads
+} else {
+    python "$p/single_scene.py" "$out"
+}
+python "$p/job.py" start "$out" --threads $threads --stages proof --samples 9 --timing
+python "$p/job.py" status "$out"
+```
+
+The rehearsal originally ran the measurement without `--sweep`, followed by `python "$p/run.py" --log sprites2-R-sweep --limit $threads sweep "$out" --threads $threads`. The combined command above avoids evaluating the same pose twice. After the proof job completes, use the unchanged release 6 finish for the comparison. The rehearsal also marks projected exit points.
+
+```powershell
+python "$p/stable_cache.py" "$out" --jobs 2
+python "$p/coat_boards.py" "$out" "$old" "$refs" --jobs 2 --glow-test
+if ($tag -eq 'R') {
+    python "$p/crossing_board.py" "$out" "$old" "$refs"
+} else {
+    python "$p/eye_board.py" "$out"
+}
+```
+
+The optional sampling diagnosis is confined to the rehearsal. Use eight threads or fewer with 9 GB free. It compares faint F32 at 9, 18 and 36 samples in separate caches, through Stable and Full. It checks the 9-sample finish against the original proof pixel for pixel.
+
+```powershell
+python "$p/run.py" --log sprites2-R-snout --limit 8 render "$r" --threads 8 --faint-trial
+python "$p/snout_board.py" "$r"
+```
+
+To test visible eye coverage on the original rehearsal, rerender only the six matched pairs in a separate cache. Production records EyeMask beside HornMask in the same camera samples. A positive sample means the camera saw an eyeball. An occluded eye leaves an empty mask. The exporter applies the coat finish to the visible lids and forelock. For exact continuity with the previous open eyes, retain the previous finish on the box-filter footprints of visible eye pixels. The board compares 4x, 2x and 1x pixel values before writing the 2x and enlarged crops.
+
+```powershell
+python "$p/run.py" --log sprites2-R-eyes --limit 8 render "$r" --threads 8 --eye-trial
+python "$p/eye_board.py" "$r"
+```
+
+On GO FINAL set the following variables and repeat the assembly, measurement, sweep and proof blocks above. The ten standard pairs plus five additional ear poses now give 30 views. The comparison includes idle F25, steadying F22 and faint F32 in lids-1.jpg. The glow test uses inner bloom 0.26 and depth 0.67. Keep the release 6 comparison and the final production finish separate. The settings in halo.json can change after proof without invalidating the raw renders.
+
+```powershell
+$out = $d
+$look = "$root/look/v5/furred.blend"
+$threads = 22
+$tag = 'D'
+```
+
+For the parallel run, the 09:05 review authorized drawing after the independent framing and consumer checks while the strand sweep continued. Keep at least 9 GB free when sharing the machine. In a fresh shell with the same variables, during the combined sweep above, run this block in place of the original proof launch. Use three logical CPUs for the sweep and 19 for drawing. The two processes use separate partial measurements. Run single_scene.py without --plan-only after the complete sweep. It checks the measurements against the render plan. Both jobs use the studio slot lock. The sweep report is required before publication.
+
+```powershell
+python "$p/run.py" --log sprites2-D-field --limit 19 measure "$out" --scale 4 --side 20 5 --three-quarter 45 15
+Copy-Item "$old/halo.json" "$out/halo.json"
+python "$p/single_scene.py" "$out" --plan-only
+python "$p/job.py" start "$out" --threads 19 --stages proof --samples 9 --timing
+```
+
+The first preflight job saved 20 views before the memory guard stopped it. With the coat builder finished, the reviewer set the reserve to 4 GB. Repeating the same proof command reused the 20 checked views and completed the other ten. The sweep, final proof masters, cameras, lights, mouth exceptions and both mattes were checked before the restart. The D1 review approved Half shade, 0.26 inner bloom and 0.67 depth. Apply the settings after building the preflight comparisons. Check the 16-second mean on the unshared 22-thread views. The assembled scene stays fixed during both passes.
+
+A takes the even source indices. Four odd-length clips round up individually, giving 288 frames per facing. B fills 206 more frames per facing and keeps idle and held at 12 fps. An odd sample identical to an adjacent pose in every matrix, socket, bound, control and floor height shares its image. All samples come from one folder. No adoption, mouth repair scene or alternate clip is needed.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path "$p").Path
+python -c "from pathlib import Path; from job import read, save; from coat_boards import proof_settings; save(Path(r'$out/halo.json'),proof_settings(read(Path(r'$old/halo.json')),.5,'depth'))"
+python "$p/job.py" start "$out" --threads 22 --samples 9 --stages A --timing
+python "$p/repair_candidates.py" "$out"
+python "$p/job.py" status "$out"
+# During A, repeat as clips finish
+python "$p/stable_cache.py" "$out" --jobs 1
+python "$p/draft_strips.py" "$out" A
+# When A finishes, verify Stable before starting B. Pack product 1 during B.
+python "$p/stable_cache.py" "$out" --jobs 2
+if ($LASTEXITCODE) { throw "Inspect the flagged Stable frame before continuing" }
+python "$p/job.py" start "$out" --threads 22 --samples 9 --stages B --timing
+python "$p/stable_cache.py" "$out" --jobs 2
+python "$p/product.py" "$out" "$sheet" 1 1 --previous "$old" --jobs 3 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out/products/1"
+python "$p/job.py" status "$out"
+# After B completes
+python "$p/stable_cache.py" "$out" --jobs 2
+python "$p/product.py" "$out" "$sheet" 2 2 --previous "$old" --jobs 8 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out/products/2"
+node "$p/check_runtime.mjs" "$out"
+node "$p/check_viewer.mjs" "$old"
+```
+
+Review uses native atlas pixels. Each product includes the original-speed loops, a twelve-second reel with event excerpts and the full chain. The idle comparison measures consecutive frames inside the eroded intersection of the gold regions. Use the full-size strips to distinguish motion from shimmer. For a repack, keep the approved plan, sweep, motion archive, scene timestamps, raw and Stable caches, measurement, transfer and settings. Use a separate working copy retaining the original folder name. Preserve product 1 for the product 2 comparison.
+
+### Product 3 with lighter glow shadows
+
+Start with the working frames and export of product 2 intact. The review selected depth 0.25 after comparing 0.67, 0.45, 0.25 and zero on heavy F16 and steadying F22. The repeat changes only glow depth. It exports the 112 views above unit fur glow from the existing Stable masters and hard-links the remaining 876 working PNGs on the same volume before replacing the working directory. It checks the decoded lossless cells at both scales against product 2 before publication. Every alpha byte and every channel of each unaffected cell must match. The page preview is lossy and has its own validation.
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path "$p").Path
+python -c "from pathlib import Path; from job import read, save; from pack_product import verified; d=Path(r'$out'); verified(d); cfg=read(d/'products/2/halo.json'); cfg['glowDepth']['strength']=.25; save(d/'halo.json',cfg)"
+python "$p/product.py" "$out" "$sheet" 3 3 --depth-only --previous "$old" --jobs 2 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out/products/3"
+node "$p/check_runtime.mjs" "$out"
+```
+
+If packing fails after the depth export, repeat the product command with the same settings. A retry accepts the original export record or its exact counterpart with the new halo and input hashes. It repeats the same 112 views and verifies the retained images again.
+
+### Product 4 with the look v6 face repairs
+
+Use the product 3 working PNGs, measurements, original caches and depth 0.25 configuration. Keep v5 and v6 in separate render folders. The second assembly must have identical bridge samples, animation, poses, camera fields and bounds. Only the face material and cast shadows change. Use the delivered v6 scene with its skull-relative lining. The render worker selects the surface treatment per view in memory. It never changes the animated blink value on the rig.
+
+The candidate set uses blink at least 0.5 plus open side mouths. After idle and held sampling and the faint holds there are 249 candidate masters. The original camera eye pass narrows that list to 165. Zero eye pixels selects the full nap with the six eye and lid shadows disabled, even when the rig blink is below 1. Visible eye pixels keep the original lid shading. In profile an opening mouth also needs the lining, with the same original lids if the eye is visible. The 89 full closures and 76 lining-only masters supply 171 cells. All other cells must match product 3 exactly. Use the lossless atlas for this comparison. Lossy sheet compression can change RGB in neighboring frames.
+
+```powershell
+$fix = "$out/repair"
+python "$p/run.py" --log sprites2-repair-assemble --limit 20 assemble "$root/look/v6/furred.blend" "$clips" "$fix" --bridge --floor-clamp --emit --horn-mask --eye-mask --mouth-exception emote.happy --mouth-exception emote.yawn --mouth-exception emote.cheer
+Copy-Item "$out/halo.json" "$fix/halo.json"
+python "$p/run.py" --log sprites2-repair-measure --limit 20 measure "$fix" --scale 4 --side 20 5 --three-quarter 45 15
+python "$p/job.py" start "$fix" --threads 22 --stages repair --samples 9 --timing
+python "$p/job.py" status "$fix"
+# During rendering, repeat this pair to stage completed replacements.
+python "$p/stable_cache.py" "$fix" --jobs 1
+python "$p/repair_export.py" "$out" --partial
+# After the repair job completes
+python "$p/stable_cache.py" "$fix" --jobs 2
+python "$p/product.py" "$out" "$sheet" 4 4 --face-repair --previous "$old" --jobs 8 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out/products/4"
+node "$p/check_runtime.mjs" "$out"
+node "$p/check_viewer.mjs" "$old"
+```
+
+The first review stopped the original broader run after 29 views. Ten fully closed views qualified for reuse. The other 19 went back to their v5 working pixels, checked at both scales. A fresh run with the commands above skips those 19 trials entirely. The rendered layers stay in the separate repair cache. Each finished replacement updates the working PNGs only. Publication checks the full timeline against product 3 and includes `repair-used.md`. In the profile and export, resolve a frame through `frameSources` first. Use the repair folder for source indices in `repairMasters` for that clip and facing. The subset in `closedMasters` uses the full closure treatment.
+
+#### Packing with limited scratch space
+
+Run D serialized the following steps in place of the product 4 call above. Finish the Stable sweep first and stop any partial exports. Keep all raw renders, Stable outputs, frame manifests, prior numbered products and review boards. The lossless and page validators both use the finished 4x PNGs. Only after both validations and any desired PNG comparisons can those temporary packer inputs be released. The subsequent review reads the packed lossless cells.
+
+```powershell
+python "$p/repair_export.py" "$out"
+python "$p/pack_product.py" "$out" --jobs 8
+python "$p/page.py" "$out" --budget 46137344 --jobs 8
+python "$p/review.py" "$out" "$sheet" 4 --previous "$old"
+python "$p/compare_rates.py" "$out" "$out/products/3" 4 --face-repair
+$env:PYTHONPATH = (Resolve-Path "$p").Path
+python -c "from pathlib import Path; from product import snapshot; import sys; print(snapshot(Path(sys.argv[1]), 4, 4, 46137344, True))" "$out"
+```
+
+Run the same viewer and runtime checks as above. To rebuild released working PNGs without rendering, use a working copy named `run-d` with the original scenes and their modification times, settings, both caches, both Stable folders, product 3 and the 0.25 finish. Allow room for the temporary PNGs. Rebuild the entire v5 timeline before applying the v6 overrides. Leave any published product 4 intact.
+
+```powershell
+python "$p/export.py" "$out" B --jobs 2
+python "$p/repair_export.py" "$out"
+```
+
 ## Earlier glow trials
 
 The comparison sheets use identical first-layer inputs across columns. The newer horn uses a 2 mm light core with 44 percent screen blending and highlight roll-off. The surrounding light follows the measured hue and reaches the crown at 34 percent strength outside the eye disks. The inner bloom comparison keeps this horn across all columns. It mixes 6 and 10 mm blurs of the linear emission at 60 and 40 percent, reducing direct light on the gold coat to preserve the green quartiles. The selected strength of 0.5 applies at a coat control of 2.7. The sheet labels the original 0.35 recommendation. Review selected 0.5 for the softer ear and shoulder. It falls linearly to zero at 1. Compare the matching 2x gold pixels in `review/inner-bloom-1.json` with green quartiles 140, 171 and 204. The selection requires red and alpha above 200 and blue below 140. The comparison checks for unchanged alpha and eye pixels. Keep these early comparisons separate from the packed nine-sample boards.

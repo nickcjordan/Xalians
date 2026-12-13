@@ -31,7 +31,7 @@ def peak_mib():
     return round(info.peak / 2**20, 1)
 
 
-def draw(scene, target, samples, emit=False, horn=False):
+def draw(scene, target, samples, emit=False, horn=False, eyes=False):
     target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_suffix(".part.png")
     scene.cycles.samples = samples
@@ -50,7 +50,7 @@ def draw(scene, target, samples, emit=False, horn=False):
             fmt.color_depth = "16"
             fmt.exr_codec = "NONE"
             result.save_render(str(exr), scene=scene)
-            values = extract(exr, (scene.render.resolution_x, scene.render.resolution_y), horn)
+            values = extract(exr, (scene.render.resolution_x, scene.render.resolution_y), horn, eyes)
             store_emit(target, values)
         finally:
             fmt.media_type = "IMAGE"
@@ -108,6 +108,35 @@ def live_control(scene, out):
         time.sleep(2)
 
 
+def face_switch(scene):
+    """Drive v6 surface controls per camera without touching rig animation."""
+    objects, controls = [], []
+    for side in ("left", "right"):
+        objects.append(scene.objects["eye-" + side])
+        for part in ("upper", "lower"):
+            lid = scene.objects[f"lid-{part}-{side}"]
+            objects.append(lid)
+            tree = lid.data.materials[0].node_tree
+            blink, = [n for n in tree.nodes if n.type == "VALUE" and n.label == "blink"]
+            value = blink.outputs[0]
+            if not value.driver_remove("default_value"):
+                raise ValueError("Missing v6 lid material driver")
+            controls.append(value)
+    for ob in objects:
+        if not ob.driver_remove("visible_shadow"):
+            raise ValueError("Missing v6 cast shadow driver")
+
+    def select(mode):
+        if mode not in ("closed", "lining"):
+            raise ValueError("Unexpected v6 face mode")
+        for value in controls:
+            value.default_value = float(mode == "closed")
+        for ob in objects:
+            ob.visible_shadow = mode != "closed"
+
+    return select
+
+
 def queue(scene, out):
     batch = json.loads((out / "queue.json").read_text())
     measure = json.loads((out / "measure.json").read_text())
@@ -116,6 +145,7 @@ def queue(scene, out):
     (out / "blender.pid").write_text(str(os.getpid()))
     if batch["bounces"]:
         scene.cycles.max_bounces = scene.cycles.transmission_bounces = batch["bounces"]
+    switch = face_switch(scene) if "faceModes" in batch else None
     for done, (name, facing, index, layer) in enumerate(batch["pending"], batch["cached"] + 1):
         if not live_control(scene, out):
             print("Stopped before", name, facing, index, flush=True)
@@ -123,6 +153,9 @@ def queue(scene, out):
         start = time.perf_counter()
         info = measure["facings"][facing]
         frame = measure["frames"][name][index]
+        mode = batch["faceModes"][f"{name}/{facing}/{index}"] if switch else None
+        if switch:
+            switch(mode)
         dg = pose(scene, name, index)
         frame_camera(scene, facing, info, measure["scale"])
         check_projection(scene, dg, frame, info, measure["scale"])
@@ -130,12 +163,86 @@ def queue(scene, out):
         target = layer_path(cache, name, facing, index, layer)
         scene.cycles.seed = seed(layer)
         spp = layer_samples(batch, index, batch["passes"])[layer-1]
-        draw(scene, target, spp, batch.get("emit", False), batch.get("hornMask", False))
+        draw(scene, target, spp, batch.get("emit", False), batch.get("hornMask", False), batch.get("eyeMask", False))
         publish(cache, dict(clip=name, facing=facing, index=index, samples=spp,
                            layer=layer, seed=scene.cycles.seed, threads=scene.render.threads,
                            device=scene.cycles.device, seconds=round(time.perf_counter() - start, 4),
                            update=round(updated - start, 4), peakMiB=peak_mib(),
-                           done=done, total=batch["total"], pid=os.getpid()), target)
+                           done=done, total=batch["total"], pid=os.getpid(),
+                           **({"faceMode": mode} if mode else {})), target)
+
+
+def faint_trial(scene, out):
+    """Isolate the head-down sampling test from all production caches."""
+    from single_scene import read, verify_plan
+    from transfer import digest, gate
+    from journal import records
+    source = read(out/"source.json")
+    measure = read(out/"measure.json")
+    plan = verify_plan(out, source, measure)
+    if not plan["rehearsal"] or scene.render.threads > 8:
+        raise ValueError("Faint trial needs the rehearsal scene and at most eight threads")
+    gate(out, source, measure)
+    index = len(measure["frames"]["faint"])-1
+    for spp in (9, 18, 36):
+        cache = out/"snout"/str(spp)/"cache"
+        cache.mkdir(parents=True, exist_ok=True)
+        log = cache/"times.jsonl"
+        recover(log)
+        old = {row["facing"]: row for row in records(log)} if log.exists() else {}
+        for view, info in measure["facings"].items():
+            target = layer_path(cache, "faint", view, index, 1)
+            saved = old.get(view, {})
+            if (target.exists() and saved.get("scene") == plan["scene"] and saved.get("samples") == spp
+                    and digest(target) == saved.get("png") and valid_emit(target, info["canvas"], True)):
+                continue
+            start = time.perf_counter()
+            dg = pose(scene, "faint", index)
+            frame_camera(scene, view, info, measure["scale"])
+            check_projection(scene, dg, measure["frames"]["faint"][index], info, measure["scale"])
+            scene.cycles.seed = seed(1)
+            draw(scene, target, spp, True, True)
+            publish(cache, dict(clip="faint", index=index, facing=view, samples=spp, scene=plan["scene"],
+                                seconds=time.perf_counter()-start, seed=scene.cycles.seed,
+                                threads=scene.render.threads, peakMiB=peak_mib(),
+                                png=digest(target.with_suffix(".part.png"))), target)
+
+
+def eye_trial(scene, out):
+    """Repeat only the requested comparisons with one extra VALUE pass."""
+    from scene import add_eye_pass
+    from single_scene import read, verify_plan
+    from transfer import digest, gate
+    from journal import records
+    source, measure = read(out/"source.json"), read(out/"measure.json")
+    plan = verify_plan(out, source, measure)
+    if not plan["rehearsal"] or scene.render.threads > 8:
+        raise ValueError("Eye trial requires rehearsal at eight threads or fewer")
+    gate(out, source, measure)
+    add_eye_pass(scene)
+    cache = out/"eyes"/"cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    log = cache/"times.jsonl"
+    recover(log)
+    prior = {(r["clip"], r["index"], r["facing"]): r for r in records(log)} if log.exists() else {}
+    for name, index in (("idle", 0), ("faint", 31), ("idle", 24), ("emote.cheer", 12),
+                        ("sig.empathic-steadying", 21), ("emote.yawn", 27)):
+        for view, info in measure["facings"].items():
+            target = layer_path(cache, name, view, index, 1)
+            saved = prior.get((name, index, view), {})
+            if (saved.get("scene") == plan["scene"] and target.exists() and digest(target) == saved["png"]
+                    and valid_emit(target, info["canvas"], True, True)):
+                continue
+            start = time.perf_counter()
+            dg = pose(scene, name, index)
+            frame_camera(scene, view, info, measure["scale"])
+            check_projection(scene, dg, measure["frames"][name][index], info, measure["scale"])
+            scene.cycles.seed = seed(1)
+            draw(scene, target, 9, True, True, True)
+            publish(cache, dict(clip=name, index=index, facing=view, samples=9, scene=plan["scene"],
+                                seconds=time.perf_counter()-start, seed=scene.cycles.seed,
+                                threads=scene.render.threads, peakMiB=peak_mib(),
+                                png=digest(target.with_suffix(".part.png"))), target)
 
 
 def bounce_trial(scene, out):
@@ -253,6 +360,8 @@ def main():
     parser.add_argument("--glow-proof", type=int, metavar="SPP")
     parser.add_argument("--benchmark", nargs="+", type=int)
     parser.add_argument("--bounce-trial", action="store_true")
+    parser.add_argument("--faint-trial", action="store_true")
+    parser.add_argument("--eye-trial", action="store_true")
     parser.add_argument("--cost-dir", default="cost")
     parser.add_argument("--cycles-print-stats", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -261,7 +370,11 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(out / "scene.blend"))
     scene = bpy.context.scene
     render_settings(scene, args.threads)
-    if args.horn_proof or args.gain_proof:
+    if args.faint_trial:
+        faint_trial(scene, out)
+    elif args.eye_trial:
+        eye_trial(scene, out)
+    elif args.horn_proof or args.gain_proof:
         horn_proof(scene, out, args.gain_proof)
     elif args.glow_proof:
         glow_proof(scene, out, args.glow_proof)

@@ -6,6 +6,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 from emission import read_emit, read_horn
+from sparkle import eye_pixels
 
 
 def validate(settings):
@@ -127,11 +128,9 @@ def horn_overlay(horn, settings, strength, alpha_gain, protected, box):
     """Keep the colored spill off the eyes and roll highlights off smoothly."""
     area, mask, light, hue, core = horn
     visible = np.ones_like(mask)
-    yy, xx = np.ogrid[:mask.shape[0], :mask.shape[1]]
-    for x, y, radius in protected:
-        dx = xx + area[1].start + box[0] - x
-        dy = yy + area[0].start + box[1] - y
-        visible[dx*dx + dy*dy <= radius*radius] = 0
+    left, top = box[0] + area[1].start, box[1] + area[0].start
+    region = np.s_[top:top+mask.shape[0], left:left+mask.shape[1]]
+    visible[eye_pixels(protected, region)] = 0
     outer = np.minimum(light.max(2)*alpha_gain, settings["maxAlpha"]*strength)
     spill = (visible * outer * settings["innerShare"])[:, :, None] * hue
     inside = mask[:, :, None] * strength
@@ -148,10 +147,13 @@ def inner_bloom(rgba, rgb, inner, linear, settings, power, ppm, reach, protected
     weight *= power * np.clip(spread[:, :, 0]/1.5, 0, 1)
     if horn:
         weight[horn[0]] *= 1-horn[1]
-    yy, xx = np.ogrid[:weight.shape[0], :weight.shape[1]]
-    for x, y, radius in protected:
-        distance = np.hypot(xx + box[0] - x, yy + box[1] - y)
-        weight *= np.clip((distance-radius)/(4*ppm), 0, 1)
+    if isinstance(protected, np.ndarray):
+        weight[protected[box[1]:box[3], box[0]:box[2]]] = 0
+    else:
+        yy, xx = np.ogrid[:weight.shape[0], :weight.shape[1]]
+        for x, y, radius in protected:
+            distance = np.hypot(xx + box[0] - x, yy + box[1] - y)
+            weight *= np.clip((distance-radius)/(4*ppm), 0, 1)
 
     # The linear film peaks above display white. Calibrate its exposure against
     # filtered gold quartiles. Retain bright tips in both direct and indirect light.

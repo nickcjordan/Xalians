@@ -15,7 +15,7 @@ def word(stream):
     return name.decode("utf-8")
 
 
-def extract(path, size, horn=False):
+def extract(path, size, horn=False, eyes=False):
     """Read only our uncompressed, single-part, scanline render result."""
     w, h = size
     with path.open("rb") as src:
@@ -47,6 +47,11 @@ def extract(path, size, horn=False):
             if len(mask) != 1:
                 raise ValueError(f"Expected one horn mask in {names}")
             rgb.extend(mask)
+        if eyes:
+            mask = [i for i, name in enumerate(names) if ".EyeMask." in name]
+            if not horn or len(mask) != 1:
+                raise ValueError(f"Expected visible eyes and horn in {names}")
+            rgb.extend(mask)
         offsets = unpack(f"<{h}Q", src.read(h*8))
         result = np.empty((h, w, len(rgb)), dtype=np.float16)
         for y, offset in enumerate(offsets):
@@ -65,7 +70,12 @@ def extract(path, size, horn=False):
 def store_emit(target, values):
     path = target.with_suffix(".emit.npz")
     tmp = path.with_suffix(".part.npz")
-    other = {"horn": values[:, :, 3]} if values.shape[-1] == 4 else {}
+    other = {"horn": values[:, :, 3]} if values.shape[-1] >= 4 else {}
+    if values.shape[-1] == 5:
+        eye = values[:, :, 4]
+        if not np.isfinite(eye).all() or eye.min() < -.001 or eye.max() > 1.001:
+            raise ValueError("Invalid EyeMask coverage")
+        other["eye"] = eye > 0
     np.savez_compressed(tmp, rgb=values[:, :, :3], **other)
     tmp.replace(path)
 
@@ -87,11 +97,21 @@ def read_horn(target, size):
     return mask
 
 
-def valid_emit(target, size, horn=False):
+def read_eye(target, size):
+    with np.load(target.with_suffix(".emit.npz"), allow_pickle=False) as f:
+        mask = f["eye"]
+    if mask.shape != (size[1], size[0]) or mask.dtype != np.bool_:
+        raise ValueError("Invalid EyeMask layer")
+    return mask
+
+
+def valid_emit(target, size, horn=False, eyes=False):
     try:
         read_emit(target, size)
         if horn:
             read_horn(target, size)
+        if eyes:
+            read_eye(target, size)
         return True
     except (BadZipFile, OSError, EOFError, KeyError, ValueError):
         return False

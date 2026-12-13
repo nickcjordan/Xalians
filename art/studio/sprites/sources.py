@@ -1,7 +1,7 @@
 """Select an approved replacement scene without disturbing the original cache."""
 from pathlib import Path
 
-from job import read, signatures
+from job import mixed_look, read, signatures
 from transfer import digest, gate, verify
 
 
@@ -11,6 +11,8 @@ APPROVED_LIP = "e6f09ead32e03749d42612d6230befe29a7b4c8ce0ed41af728b9eb930dbb7f1
 
 def roots(out, rows):
     result = {row["name"]:out for row in rows}
+    if (out/"single-scene.json").exists() and (out/"alternate.json").exists():
+        raise ValueError("Unexpected alternate in a single-scene run")
     if not (out/"alternate.json").exists():
         return result
     chosen = read(out/"alternate.json")
@@ -48,7 +50,10 @@ def check_replacement(out, folder, source, measure):
 
 def routes(out, rows, stage, paths, measure):
     """Map timeline indices to original samples, keeping the approved mixed look explicit."""
-    if stage != "B" or out.name != "run-c":
+    if stage == "B" and (out/"single-scene.json").exists():
+        from single_scene import routing
+        return routing(out, rows, measure, stage)
+    if stage != "B" or not mixed_look(out):
         return {}
     from inbetweens import selection
     if paths.get(YAWN) != out/"yawn" or len(paths) != 15:
@@ -73,6 +78,8 @@ def check_additions(out):
 
 def audit_files(out, paths, stable):
     files = []
+    if (out/"single-scene.json").exists():
+        files.extend([out/"single-scene.json", out/"sweep.json"])
     if (out/"alternate.json").exists():
         files.append(out/"alternate.json")
     for folder in sorted(set(paths.values())):

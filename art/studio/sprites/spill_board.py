@@ -1,4 +1,4 @@
-﻿"""Compare spill and hair-tip light on the nine-sample Run B masters."""
+"""Compare spill and hair-tip light on the nine-sample Run B masters."""
 import argparse
 from pathlib import Path
 import numpy as np

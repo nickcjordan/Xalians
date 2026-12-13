@@ -120,7 +120,12 @@ def pack(out, workers=2, quick=False):
                 profile = dict(read(path), spriteFinish=report["halo"], lookByClip=report.get("lookByClip", {}))
                 if report.get("frameSources"):
                     profile["frameSources"] = report["frameSources"]
-                    profile["lookBySource"] = {".": "v4", "yawn": "v4b", "full-rate": "v4b"}
+                    profile["lookBySource"] = ({".": report["singleLook"]} if "singleLook" in report else
+                                               {".": "v4", "yawn": "v4b", "full-rate": "v4b"})
+                if "repairMasters" in report:
+                    profile["lookBySource"] = {".": report["baseLook"], "repair": "v6"}
+                    profile["repairMasters"] = report["repairMasters"]
+                    profile["closedMasters"] = report["closedMasters"]
                 save(path, profile)
             log += run("validate.py", target, *validate, allow_quality_failure=lossy)
             (folder / f"{name}-validation.txt").write_text(log, encoding="utf-8")

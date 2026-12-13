@@ -57,7 +57,7 @@ def sockets(atlas, width):
             tracks = clip["facings"][view]["sockets"]
             im = atlas.cell(name, view, idx)
             left, top, right, bottom = im.getbbox()
-            tile = Image.new("RGB", (width, height), DARK)
+            tile = Image.new("RGB", (width, height), atlas.dark)
             x, y = (width-left-right)//2, (height-im.height)//2
             tile.paste(im, (x, y), im)
             draw = ImageDraw.Draw(tile)
@@ -143,10 +143,11 @@ def glance(atlas, number, dest):
     cols = 3
     rows = math.ceil(len(ids)/cols)
     for style in ("glance", "silhouettes"):
-        for theme, bg, fg in [("dark", DARK, PAPER), ("light", LIGHT, INK)]:
+        for theme, bg, fg in [("dark", atlas.dark, PAPER), ("light", atlas.light, INK)]:
             board = Image.new("RGB", (cols*(2*width+14)+30, rows*(height+50)+100), INK)
             text(board, 20, 21, "HYPNOPET    /    " + style.upper(), 24, bold=True)
-            text(board, board.width-20, 26, f"S{number}     /     1x     /     {theme}     /     side + three quarter",
+            label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+            text(board, board.width-20, 26, f"{label}     /     1x     /     {theme}     /     side + three quarter",
                  17, GOLD, True, "rt")
             for j, (name, idx) in enumerate(ids.items()):
                 row_count = min(cols, len(ids) - (j//cols)*cols)
@@ -181,15 +182,16 @@ def strip(atlas, name, number, dest):
     block = 2*height + 66
     board = Image.new("RGB", ((width+4)*cols+28, 80+rows*block), INK)
     text(board, 18, 20, f"HYPNOPET    /    {name}", 23, bold=True)
-    text(board, board.width-18, 23, f"S{number}    /    {clip['fps']} fps    /    {clip['durationMs']} ms    /    {atlas.scale}x",
+    label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+    text(board, board.width-18, 23, f"{label}    /    {clip['fps']} fps    /    {clip['durationMs']} ms    /    {atlas.scale}x",
          17, GOLD, True, "rt")
     for j, i in enumerate(ids):
         x = 16+(j % cols)*(width+4)
         y = 63+(j // cols)*block
         for k, view in enumerate(FACINGS):
             im = frames[view][j].crop(crops[view])
-            tile = Image.new("RGB", (width, height), DARK)
-            tile.paste(on(im), ((width-im.width)//2, height-im.height))
+            tile = Image.new("RGB", (width, height), atlas.dark)
+            tile.paste(on(im, atlas.dark), ((width-im.width)//2, height-im.height))
             board.paste(tile, (x, y+k*(height+2)))
         y += 2*height + 11
         ms = i*1000/clip["fps"]
@@ -230,8 +232,8 @@ def loops(atlas, stats, number, dest):
             text(board, 18, y, label, 17, GOLD if row["checkSeam"] else MUTED)
             for j, im in enumerate(frames[view]):
                 x = 18 + j*(w+4) + 12*(j >= 2)
-                tile = Image.new("RGB", (w, h), DARK)
-                pic = on(im.crop(boxes[view]))
+                tile = Image.new("RGB", (w, h), atlas.dark)
+                pic = on(im.crop(boxes[view]), atlas.dark)
                 tile.paste(pic, ((w-pic.width)//2, h-pic.height))
                 board.paste(tile, (x, y+27))
                 text(board, x, y+h+31, f"{ids[j]:02}", 14, MUTED)
@@ -252,10 +254,10 @@ def quality(atlas, number, dest):
                 im = atlas.cell(name, view, i)
                 total += islands(im)[1]
                 if i:
-                    jumps.append(difference(previous, im))
+                    jumps.append(difference(previous, im, atlas.dark))
                 previous = im
-            seam = difference(previous, first if clip["loop"] else idle)
-            stats[name] = dict(islands=total, startMAD=round(difference(first, idle), 4),
+            seam = difference(previous, first if clip["loop"] else idle, atlas.dark)
+            stats[name] = dict(islands=total, startMAD=round(difference(first, idle, atlas.dark), 4),
                                **transition(seam, jumps))
         result[view] = stats
         box = idle.getbbox()
@@ -264,9 +266,10 @@ def quality(atlas, number, dest):
         y = 70+row*410
         count = sum(s["islands"] for s in stats.values())
         text(edges, 18, y, f"{view.replace('_', ' ')}    /    {count} detached islands across all frames", 17, MUTED)
-        for i, bg in enumerate([DARK, LIGHT]):
+        for i, bg in enumerate([atlas.dark, atlas.light]):
             edges.paste(on(crop, bg).resize((520, 368), Image.Resampling.NEAREST), (18+i*532, y+28))
-    text(edges, 18, 19, f"HYPNOPET    /    {atlas.scale}x outline at 400%    /    S{number}", 22, GOLD, True)
+    label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+    text(edges, 18, 19, f"HYPNOPET    /    {atlas.scale}x outline at 400%    /    {label}", 22, GOLD, True)
     jpg(edges, dest / f"edge-{atlas.scale}x-{number}.jpg")
     return result
 
@@ -311,7 +314,19 @@ def card(out, atlases, stats):
                               "warms cream before sparkle cleanup. It fades to zero at peak glow.")
             for name, look in export.get("lookByClip", {}).items():
                 notes += f" The {name} clip uses look {look} for the open mouth."
-            if export.get("frameSources"):
+            if "repairMasters" in export or "singleLook" in export:
+                if "repairMasters" in export:
+                    notes += (" The v5 coat uses v6 face materials in 171 delivered views. "
+                              "The 89 closedMasters entries have zero visible eye pixels and use the "
+                              "full closure finish. The other 76 replacements use the side mouth lining "
+                              "with original lid shading. The 165 repairMasters entries index the masters by clip "
+                              "and facing, zero based after frameSources resolves held poses. "
+                              "All other masters stay on v5. The far hind foot and cuff are unchanged.")
+                else:
+                    notes += f" All clips use one scene on look {export['singleLook']}."
+                notes += (" A visible eye pass preserves the original finish on eye samples at both scales. "
+                          "Closed lids and occluding fur receive the coat finish.")
+            elif export.get("frameSources"):
                 notes += (" Look v4b also supplies the open happy and cheer frames and the new "
                           "in-betweens. Closed Pass A views retain v4. Exact holds reuse a single "
                           "sample. See frameSources in export.json for each folder and source index.")
@@ -349,25 +364,33 @@ def card(out, atlases, stats):
     locations = roots(out, read(out/"source.json")["rows"])
     actual = export.get("frameSources", {})
     folders = set(locations.values())
+    repaired = export.get("repairMasters", {})
+    if repaired:
+        folders.add(out/"repair")
     if actual:
-        folders.add(out/"full-rate")
+        folders.update(out/rel for seq in actual.values() for rel, _ in seq)
     for folder in folders:
         for d in records(folder/"cache/times.jsonl"):
             elapsed += d["seconds"]
             times[folder, d["clip"], d["facing"], d["index"], d["layer"]] = d["seconds"]
     selected = {}
+    master_count = 0
     for key, c in atlas.clips.items():
         for v in FACINGS:
             indices = range(0, c["frameCount"] * (24 // c["fps"]), 24 // c["fps"])
-            unique = ({(out/rel, i) for rel, i in actual[key]} if actual else
+            replace = set(repaired.get(key, {}).get(v, []))
+            unique = ({(out/("repair" if i in replace else rel), i) for rel, i in actual[key]} if actual else
                       {(locations[key], i) for i in indices})
+            master_count += len(unique)
             selected[key, v] = sum(times[src, key, v, i, layer] for src, i in sorted(unique)
                                    for layer, _ in enumerate(layer_samples(settings, i, export["passes"][key]), 1))
     total = sum(selected.values())
     count = sum(c["frameCount"] for c in atlas.clips.values()) * len(FACINGS)
-    lines += ["", f"The {count} delivered frames used {total:,.1f} render seconds, averaging "
-              f"{total/count:.2f} seconds per frame across layers. The cache log totals {elapsed:,.1f} seconds "
-              f"including motion probes and retries. Bounce limit is {settings['bounces'] or 'from the look'}.", "",
+    lines += ["", f"The {count} delivered frames used {master_count} distinct masters and {total:,.1f} "
+              f"render seconds, averaging {total/master_count:.2f} seconds per master and "
+              f"{total/count:.2f} seconds per delivered frame across layers. At review time the cache log "
+              f"totals {elapsed:,.1f} seconds including other passes, probes and retries. "
+              f"Bounce limit is {settings['bounces'] or 'from the look'}.", "",
               "|Clip|Side seconds|Three-quarter seconds|Seconds per frame|",
               "|---|---:|---:|---:|"]
     for key, c in atlas.clips.items():
@@ -429,6 +452,7 @@ def main():
     parser.add_argument("number", type=int)
     parser.add_argument("--glance-only", action="store_true")
     parser.add_argument("--stills-only", action="store_true")
+    parser.add_argument("--previous", type=Path)
     args = parser.parse_args()
     out = args.out.resolve()
     dest = out / "review"
@@ -436,8 +460,10 @@ def main():
     if args.glance_only:
         glance(atlases[0], args.number, dest)
         return
-    with Image.open(args.sheet) as sheet:
-        product(atlases, sheet.convert("RGB"), args.number, dest)
+    single = (out/"single-scene.json").exists()
+    if not single:
+        with Image.open(args.sheet) as sheet:
+            product(atlases, sheet.convert("RGB"), args.number, dest)
     for name in atlases[0].clips:
         strip(atlases[0], name, args.number, dest)
     if read(out / "export.json")["stage"] != "R":
@@ -448,6 +474,10 @@ def main():
     save(dest / f"quality-{args.number}.json", stats)
     loops(atlases[1], stats[2], args.number, dest)
     card(out, atlases, stats)
+    if single:
+        from coat_review import review
+        review(out, args.previous, atlases, args.sheet.parent, stats, args.number, dest)
+        jpg(sockets(atlases[1], 820), dest/f"sockets-{args.number}.jpg")
     if any(s["islands"] for views in stats.values() for items in views.values() for s in items.values()):
         raise ValueError("Inspect detached alpha in quality report")
     if not args.stills_only:

@@ -1,4 +1,4 @@
-﻿"""Finish each timing line before publishing its corresponding PNG."""
+"""Finish each timing line before publishing its corresponding PNG."""
 import json
 import os
 

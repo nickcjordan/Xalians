@@ -5,6 +5,7 @@ from scipy.ndimage import maximum_filter, uniform_filter
 
 from emission import read_emit, read_horn
 from depth import unit
+from sparkle import eye_pixels
 
 
 def local_mean(values, scale):
@@ -24,9 +25,7 @@ def shade_map(image, path, scale, level, eyes):
     emission = read_emit(path, image.size)[area].astype("f")
     horn = read_horn(path, image.size)[area] > 0
     shield = maximum_filter(horn, 5)
-    yy, xx = np.ogrid[y:b,x:r]
-    for u,v,radius in eyes:
-        shield |= (xx-u)**2+(yy-v)**2 <= (radius+2)**2
+    shield |= eye_pixels(eyes, area, padding=2)
     shield |= a < .95
     er, eg, eb = np.moveaxis(emission,2,0)
     # Gold emits at rest. Reject reflected whites, red facial features and pads.
