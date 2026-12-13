@@ -3,6 +3,7 @@ import numpy as np
 from PIL import Image
 
 from depth import unit
+from sparkle import eye_pixels
 from emission import read_emit, read_horn
 
 
@@ -31,9 +32,7 @@ def maps(image, coverage, paths, weights, scale, level, eyes):
     for path, weight in zip(paths,weights,strict=True):
         rgb += weight * read_emit(path,image.size)[area].astype(np.float32)
         protected |= read_horn(path,image.size)[area] > 0
-    yy, xx = np.ogrid[top:bottom,left:right]
-    for x,y,radius in eyes:
-        protected |= (xx-x)**2 + (yy-y)**2 <= radius*radius
+    protected |= eye_pixels(eyes, area)
     rgb /= sum(weights)*np.maximum(.05,alpha[:,:,None])
     r,g,b = np.moveaxis(rgb,2,0)
     pulse = 1 - (1-unit((level-1)/2))**1.9

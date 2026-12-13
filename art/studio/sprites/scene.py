@@ -53,6 +53,29 @@ def add_horn_pass(scene):
         raise ValueError("HornMask render pass unavailable")
 
 
+def add_eye_pass(scene):
+    """Use the same camera samples and occluders as the visible horn pass."""
+    layer = bpy.context.view_layer
+    if any(a.name == "EyeMask" for a in layer.aovs):
+        raise ValueError("Duplicate EyeMask")
+    eyes = [scene.objects[name] for name in ("eye-left", "eye-right")]
+    materials = {slot.material for ob in eyes for slot in ob.material_slots}
+    if any(not ob.material_slots for ob in eyes) or not all(m and m.node_tree for m in materials):
+        raise ValueError("Missing eye shader")
+    if any(slot.material in materials for ob in scene.objects if ob not in eyes for slot in ob.material_slots):
+        raise ValueError("Another surface uses an eye shader")
+    aov = layer.aovs.add()
+    aov.name = "EyeMask"
+    aov.type = "VALUE"
+    for mat in materials:
+        output = mat.node_tree.nodes.new("ShaderNodeOutputAOV")
+        output.aov_name = aov.name
+        output.inputs["Value"].default_value = 1
+    layer.update()
+    if not aov.is_valid:
+        raise ValueError("EyeMask render pass unavailable")
+
+
 def render_settings(scene, threads):
     scene.render.engine = "CYCLES"
     c, r = scene.cycles, scene.render

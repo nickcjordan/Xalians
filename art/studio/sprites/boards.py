@@ -13,6 +13,7 @@ from transfer import digest
 from plan import FACINGS, layer_path, layer_samples
 
 DARK, GRAY, LIGHT = "#192333", "#86888b", "#f5f3ee"
+PAGE_DARK, PAGE_GRAY, PAGE_LIGHT = (20, 18, 14), (128, 128, 128), (238, 236, 230)
 INK, PAPER, GOLD, MUTED = "#101824", "#faf8f4", "#ffcc70", "#afc0d1"
 
 

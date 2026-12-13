@@ -1,4 +1,4 @@
-﻿"""Inspect both open emotes at peak using the production finish and matched crops."""
+"""Inspect both open emotes at peak using the production finish and matched crops."""
 
 import argparse
 from pathlib import Path

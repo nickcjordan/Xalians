@@ -151,6 +151,7 @@ def main():
     p.add_argument("--yawn-only", action="store_true", help="Isolate the replacement after a full bridge check")
     p.add_argument("--mouth-exception", action="append", help="One allowed expressive action per option")
     p.add_argument("--horn-mask", action="store_true", help="Include a separate visible horn AOV with emission")
+    p.add_argument("--eye-mask", action="store_true", help="Save visible eyeball coverage in the same render")
     p.add_argument("--emit", action="store_true", help="Save the Cycles emission pass for export")
     p.add_argument("--floor-clamp", action="store_true", help="Enable the supplied coat contact switch")
     p.add_argument("--bridge", action="store_true",
@@ -187,6 +188,11 @@ def main():
             raise ValueError("Horn coverage requires --emit")
         from scene import add_horn_pass
         add_horn_pass(scene)
+    if a.eye_mask:
+        if not a.horn_mask:
+            raise ValueError("Eye coverage requires --horn-mask")
+        from scene import add_eye_pass
+        add_eye_pass(scene)
     scene.render.fps = 24
     scene.render.fps_base = 1
     scene.frame_start = 1
@@ -222,6 +228,8 @@ def main():
     if a.emit:
         meta["emit"] = True
         meta["hornMask"] = a.horn_mask
+        if a.eye_mask:
+            meta["eyeMask"] = True
     if a.bridge:
         # Verify the serialized scene without reinstalling the bridge. Skip only groom
         # evaluation in this temporary check. The full geometry sweep reopens the file.

@@ -1,4 +1,4 @@
-﻿"""Append new actions to an already assembled look without rebinding existing clips."""
+"""Append new actions to an already assembled look without rebinding existing clips."""
 import argparse
 import json
 from pathlib import Path

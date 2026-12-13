@@ -1,4 +1,4 @@
-﻿// Exercise the game reader on each sample, including mirroring around the ground socket.
+// Exercise the game reader on each sample, including mirroring around the ground socket.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

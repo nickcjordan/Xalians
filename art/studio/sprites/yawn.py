@@ -1,4 +1,4 @@
-﻿"""Compare the yawn at full opening with the accepted export settings on both looks."""
+"""Compare the yawn at full opening with the accepted export settings on both looks."""
 import argparse
 from pathlib import Path
 

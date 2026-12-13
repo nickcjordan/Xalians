@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--log", default="sprites1")
     parser.add_argument("--limit", type=int, choices=range(1, 25))
     parser.add_argument("--timing", action="store_true")
-    parser.add_argument("script", choices=["assemble", "extend", "measure", "render"])
+    parser.add_argument("script", choices=["assemble", "extend", "measure", "sweep", "crossing_trial", "render"])
     parser.add_argument("rest", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     flags = ["--factory-startup"]

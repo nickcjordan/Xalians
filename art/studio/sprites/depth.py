@@ -1,5 +1,6 @@
 """Optional interior depth from the coat shader's scene-linear heat ramp."""
 import numpy as np
+from sparkle import eye_pixels
 from PIL import Image
 
 from emission import read_emit, read_horn
@@ -45,9 +46,7 @@ def depth_mask(image, paths, weights, scale, level, protected):
     selected *= unit((r-1.62*pulse)/max(.06, .37*pulse))
     selected *= unit((rgba[:, :, 3].astype(np.float32)-230)/25)
     selected[horn] = 0
-    yy, xx = np.ogrid[top:bottom, left:right]
-    for x, y, radius in protected:
-        selected[(xx-x)**2 + (yy-y)**2 <= radius*radius] = 0
+    selected[eye_pixels(protected, area)] = 0
     signal = g / max(.05, pulse)
     width = 2*round(4.375*scale*.4) + 1
     local = smooth(signal*selected, width) / np.maximum(.0001, smooth(selected, width))

@@ -52,6 +52,9 @@ class ReplacementFrames(unittest.TestCase):
             return SimpleNamespace(clips={"guard":dict(fps=fps, frameCount=n, durationMs=917,
                                                         markers=[], loop=True, travel=None)})
         check_pair(atlas(12,11), atlas(24,22), "guard", row("guard",22))
+        check_pair(atlas(24,22), atlas(24,22), "guard", row("guard",22), same_rate=True)
+        with self.assertRaises(ValueError):
+            check_pair(atlas(12,11), atlas(24,22), "guard", row("guard",22), same_rate=True)
         for bad in (atlas(24,21), atlas(12,11)):
             with self.assertRaises(ValueError):
                 check_pair(atlas(12,11), bad, "guard", row("guard",22))

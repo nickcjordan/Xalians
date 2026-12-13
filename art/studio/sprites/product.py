@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from page import page, verify_preview
 
-from job import read
+from job import mixed_look, read
 from transfer import digest
 from pack_product import verified
 from export import passes
@@ -35,13 +35,20 @@ def schedule(out, number, repeat=False):
     source = read(out / "source.json")
     settings = read(out / "cache/settings.json") if source.get("emit") else {}
     split = settings.get("splitSamples", False)
+    if (out/"single-scene.json").exists():
+        from single_scene import verify_plan
+        plan = verify_plan(out, source, read(out/"measure.json"))
+        if plan["rehearsal"] or step not in (1, 2) or settings.get("samples") != 9 or split:
+            raise ValueError("Require the single-scene production schedule")
+        if not (out/"sweep-1.md").exists() or read(out/"sweep.json")["key"][0] != plan["scene"]:
+            raise ValueError("Complete the matching strand sweep before publication")
     if source.get("emit") and (split or settings.get("samples") != 9):
         stage = "A" if step <= 2 else "B"
         expected = 1 if step == 1 else (max(2, step-1) if split else max(3, step))
     else:
         stage = "A" if step == 1 else "B"
         expected = max(1, step-1)
-    if out.name == "run-c" and number >= 2 and (stage != "B" or expected != 1 or split
+    if mixed_look(out) and number >= 2 and (stage != "B" or expected != 1 or split
             or settings.get("samples") != 9 or step != 2):
         raise ValueError("Run C product 2 needs all in-betweens and nine samples")
     if number > 1:
@@ -61,10 +68,10 @@ def schedule(out, number, repeat=False):
               for row in rows}
     if not rows or len(layers) != len(rows) or set(layers.values()) != {expected}:
         raise ValueError(f"Product {number} requires {expected} complete layers of every unique source clip")
-    if out.name == "run-c" and stage == "B":
+    if mixed_look(out) and stage == "B":
         if len(rows) != 15 or sum(2 * len(samples(r, stage)) for r in rows) != 988:
             raise ValueError("Run C requires 988 views")
-    if out.name == "run-c" and stage == "A":
+    if mixed_look(out) and stage == "A":
         count = sum(2*len(samples(r,stage)) for r in rows)
         pending = read(out/"alternate.json").get("emote.yawn") is None
         if ((len(rows),count) != ((14,516) if pending else (15,576)) or settings["samples"] != 9
@@ -90,7 +97,10 @@ def identify(build, run, number, preview):
     if (build/"export.json").is_file():
         for name,look in read(build/"export.json").get("lookByClip",{}).items():
             label += f" / {name} {look}"
-        if read(build/"export.json").get("frameSources"):
+        report = read(build/"export.json")
+        if "repairMasters" in report:
+            label += " / v6 face repairs"
+        elif report.get("frameSources") and "singleLook" not in report:
             label += " / v4b open emotes and in-betweens"
     index = build / "index.html"
     html = index.read_text(encoding="utf-8")
@@ -186,7 +196,7 @@ def snapshot(out, number, review_round, page_budget=None, repeat=False):
                 continue
             if page_budget is None and path.name.startswith("page-"):
                 continue
-            if path.name.startswith("steps-") and not path.stem.endswith(f"-{review_round}"):
+            if path.name.startswith(("steps-", "motion-")) and not path.stem.endswith(f"-{review_round}"):
                 continue
             if path.name.startswith("quality-") and path.name != f"quality-{review_round}.json":
                 continue
@@ -216,13 +226,24 @@ def main():
     p.add_argument("number", type=int)
     p.add_argument("review_round", type=int)
     p.add_argument("--jobs", default="2")
+    p.add_argument("--previous", type=Path, help="Lossless release 6 for single-scene review")
     p.add_argument("--repeat", action="store_true", help="Re-export the previous render step into a new product")
+    repeat = p.add_mutually_exclusive_group()
+    repeat.add_argument("--face-repair", action="store_true", help="Apply the approved v6 material overrides")
+    repeat.add_argument("--depth-only", action="store_true", help="Repeat a full rate export changing only glow depth")
     p.add_argument("--page-budget", type=int, help="Build and include a separate page preview under this byte limit")
     a = p.parse_args()
     out = a.out.resolve()
     if a.number < 1 or (out / "products" / str(a.number)).exists():
         raise ValueError("Use an unpublished positive product number")
+    if a.face_repair and (a.number != 4 or not (out/"single-scene.json").exists()):
+        p.error("Use product 4 for the v6 face repair")
+    a.repeat = a.repeat or a.depth_only or a.face_repair
     stage, _ = schedule(out, a.number, a.repeat)
+    if a.depth_only and (stage != "B" or not (out/"single-scene.json").exists()):
+        p.error("Depth repeats require a full-rate single-scene product")
+    if (out/"single-scene.json").exists() and not a.previous:
+        p.error("Single-scene reviews need --previous")
     def build(name, *args):
         subprocess.run([sys.executable, str(Path(__file__).with_name(name + ".py")), str(out), *args],
                        check=True)
@@ -231,14 +252,20 @@ def main():
     if progressive and a.page_budget is None:
         a.page_budget = 44 * 1024**2
     first_only = progressive and release_step(out, a.number, a.repeat) == 1
-    build("export", stage, "--jobs", a.jobs, *(["--first-only"] if first_only else []))
+    if a.face_repair:
+        build("repair_export")
+    else:
+        options = ["--depth-from", str(a.number-1)] if a.depth_only else []
+        build("export", stage, "--jobs", a.jobs, *options, *(["--first-only"] if first_only else []))
     build("pack_product", "--jobs", a.jobs)
     with ThreadPoolExecutor(1) as pool:
         if a.page_budget is not None:
             preview = pool.submit(page, out, a.page_budget, int(a.jobs))
-        build("review", str(a.sheet), str(a.review_round))
-        if stage == "B" and out.name == "run-c":
-            build("compare_rates", str(out/"products/1"), str(a.review_round))
+        build("review", str(a.sheet), str(a.review_round), *(["--previous", str(a.previous)] if a.previous else []))
+        if stage == "B" and (mixed_look(out) or (out/"single-scene.json").exists()):
+            checks = ["--depth-only"] if a.depth_only else (["--face-repair"] if a.face_repair else [])
+            previous = out/"products"/str(a.number-1 if checks else 1)
+            build("compare_rates", str(previous), str(a.review_round), *checks)
         if a.page_budget is not None:
             preview.result()
     print(snapshot(out, a.number, a.review_round, a.page_budget, a.repeat))

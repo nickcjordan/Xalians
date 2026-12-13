@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plan import FACINGS, SOCKETS, axes, canvas, extremes, include_floor
-from transfer import gate
+from transfer import digest, gate
 from scene import array, pose, CONTROLS
 
 
@@ -75,7 +75,7 @@ def geometry(scene, dg, bases, check):
     return bounds, roots, floor
 
 
-def measure(scene, row, bases, proof, bones, reference):
+def measure(scene, row, bases, proof, bones, reference, probe=None):
     name = row["name"]
     frames, features = [], []
     start = time.perf_counter()
@@ -96,6 +96,8 @@ def measure(scene, row, bases, proof, bones, reference):
         features.append(feature + sockets["emitter"])
         frames.append(dict(bounds=bounds.tolist(), sockets=sockets, controls=controls, roots=roots,
                            floorMm=floor, poseError=float(delta.max())))
+        if probe is not None:
+            frames[-1]["probe"] = probe.check(dg)
         if i % 10 == 0 or roots:
             print(name, i, round(time.perf_counter() - start, 2), controls, roots, flush=True)
     return frames, include_floor(frames, extremes(features))
@@ -108,6 +110,8 @@ def main():
     parser.add_argument("--side", nargs=2, type=float, default=[0, 5])
     parser.add_argument("--three-quarter", nargs=2, type=float, default=[40, 15])
     parser.add_argument("--scale", type=int, choices=[2, 4], default=2)
+    parser.add_argument("--sweep", type=int, choices=range(1, 23), metavar="THREADS",
+                        help="Test the same evaluated poses for strand crossings")
     a = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     out = a.out.resolve()
     source = json.loads((out / "source.json").read_text())
@@ -126,17 +130,28 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(out / "scene.blend"))
     scene = bpy.context.scene
     record = dict(scale=a.scale, angles=angles, frames={}, poses={})
-    cache = out / "measure.partial.json"
+    probe = None
+    if a.sweep:
+        from sweep import Probe
+        library = out/"strand_probe.dll"
+        record["probeKey"] = [source["sceneSha256"], digest(Path(__file__).with_name("sweep.py")), digest(library)]
+        probe = Probe(scene, library, a.sweep)
+    # Only the production eye pass runs a second measurement beside the strand sweep.
+    parallel_bounds = source.get("eyeMask") and probe is None
+    cache = out / ("bounds.partial.json" if parallel_bounds else "measure.partial.json")
     stamp = (out / "scene.blend").stat().st_mtime_ns
     if cache.exists():
         old = json.loads(cache.read_text())
-        if old["stamp"] == stamp and old["angles"] == angles:
+        if (old["stamp"] == stamp and old["angles"] == angles
+                and old.get("probeKey") == record.get("probeKey")):
             record = old
     record.update(stamp=stamp, scale=a.scale)
+    if source.get("eyeMask"):
+        record["eyeMask"] = True
     for row in rows:
         name = row["name"]
         if name not in record["frames"]:
-            frames, selected = measure(scene, row, bases, proof, source["bones"], reference[name])
+            frames, selected = measure(scene, row, bases, proof, source["bones"], reference[name], probe)
             record["frames"][name] = frames
             record["poses"][name] = selected
             tmp = cache.with_suffix(".tmp")
@@ -157,6 +172,12 @@ def main():
         template = json.loads(a.field.read_text())
         record["facings"] = fixed_field(template, angles, a.scale, bounds)
     gate(out, source, record)
+    if probe is not None:
+        checks = {k: [f.pop("probe") for f in seq] for k, seq in record["frames"].items()}
+        result = dict(key=record.pop("probeKey"), frames=checks)
+        temp = out/"sweep.tmp"
+        temp.write_text(json.dumps(result))
+        temp.replace(out/"sweep.json")
     print("MEASURE", len(all_frames), roots, record["facings"], record["poses"], flush=True)
     (out / "measure.json").write_text(json.dumps(record, indent=1))
     cache.unlink(missing_ok=True)

@@ -3,13 +3,15 @@ from functools import lru_cache
 from PIL import Image, _webp
 import numpy as np
 
-from boards import DARK, GOLD, INK, PAPER, text, on
+from boards import DARK, LIGHT, PAGE_DARK, PAGE_LIGHT, GOLD, INK, PAPER, text, on
 from job import read
 from plan import FACINGS
 
 
 class Atlas:
     def __init__(self, out, scale):
+        self.single = (out/"single-scene.json").exists()
+        self.dark, self.light = (PAGE_DARK, PAGE_LIGHT) if self.single else (DARK, LIGHT)
         self.folder = out / "atlas" / f"{scale}x"
         self.manifest = read(self.folder / "atlas.json")
         self.views = self.manifest["facings"]
@@ -40,14 +42,14 @@ def intervals(clip):
     return delays
 
 
-def stage_sequence(clips):
+def stage_sequence(clips, excerpts=False):
     shots = [key for key, clip in clips.items() if not clip["loop"]]
     order = []
     intro = 333 if "move" in clips else 1000
     gap = 83 if "move" in clips else 450
 
-    def add(name, limit=None):
-        for i, length in enumerate(intervals(clips[name])):
+    def add(name, limit=None, first=0):
+        for i, length in enumerate(intervals(clips[name])[first:], first):
             if limit is not None:
                 length = min(length, limit)
                 limit -= length
@@ -57,7 +59,15 @@ def stage_sequence(clips):
 
     add("idle", intro)
     for name in shots:
-        add(name)
+        if excerpts:
+            clip = clips[name]
+            markers = {m["name"]:m["timeMs"] for m in clip["markers"]}
+            center = next((markers[k] for k in ("apex", "peak", "emit", "impact", "clear", "down")
+                           if k in markers), clip["durationMs"]//2)
+            start = max(0, min(center-380, clip["durationMs"]-760))
+            add(name, 760, int(start*clip["fps"]/1000))
+        else:
+            add(name)
         add("idle", gap)
     if "guard" in clips:
         add("guard")
@@ -96,7 +106,7 @@ def animate(path, frames, durations):
 def animations(atlas, dest):
     for name, clip in atlas.clips.items():
         for view in FACINGS:
-            frames = (on(atlas.cell(name, view, i)) for i in range(clip["frameCount"]))
+            frames = (on(atlas.cell(name, view, i), atlas.dark) for i in range(clip["frameCount"]))
             animate(dest / f"anim-{name}-{view}.webp", frames, intervals(clip))
     sequence = stage_sequence(atlas.clips)
     width = sum(view["cell"][0] for view in atlas.views.values())
@@ -107,16 +117,19 @@ def animations(atlas, dest):
             image = Image.new("RGB", (width, height+54), INK)
             x = 0
             for view in FACINGS:
-                cel = on(atlas.cell(name, view, index))
+                cel = on(atlas.cell(name, view, index), atlas.dark)
                 image.paste(cel, (x, 54))
                 x += cel.width
             text(image, 22, 15, "HYPNOPET", 21, GOLD, True)
             text(image, width-22, 15, name, 21, PAPER, True, "rt")
             yield image
 
+    if atlas.single:
+        animate(dest / "stage-full.webp", stage(), [ms for _, _, ms in sequence])
+        sequence = stage_sequence(atlas.clips, excerpts=True)
     animate(dest / "stage.webp", stage(), [ms for _, _, ms in sequence])
 
 
-def difference(a, b):
+def difference(a, b, bg=DARK):
     """Mean absolute difference of the two displayed dark-background cells, 0 to 255."""
-    return float(np.abs(np.asarray(on(a), np.int16) - np.asarray(on(b), np.int16)).mean())
+    return float(np.abs(np.asarray(on(a, bg), np.int16) - np.asarray(on(b, bg), np.int16)).mean())
