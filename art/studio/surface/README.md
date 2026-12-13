@@ -82,6 +82,24 @@ python "$src\run.py" --script verify.py "$rig" "$repaired"
 
 Both switches default off. For selective replacement, evaluate unrounded controls at each source frame. Take the union of blink at least 0.5 in both views and open mouth in side view. Resolve shared masters after selecting views. Check raw RGBA and the visible eye matte against the original render at the same seed before packing.
 
+### Optional cheek groom
+
+Start from the finished v6 coat in a fresh Blender process. Use a new directory for each comparison.
+
+~~~powershell
+$trial = "$pet\look\work7\example"
+python "$src\run.py" --script cheeks.py "$pet\look\v6" "$trial" --cheeks swept --cream-edge
+python "$src\run.py" --script verify.py "$rig" "$trial"
+~~~
+
+`--cheeks smooth` lays a close nap against the head. `swept` gathers the ends into four fans per side. `round` gives the sides more lift. All three fill the hollow under the smile and turn the rear edge toward the neck. The default `original` keeps the v6 shape. The independent `--cream-edge` option warms the face and brings the temple gold onto the cheek. It tints both the strand pigment and the separate ivory diffuse lobe. The original emission and lid controls stay in place.
+
+This pass updates the stored positions and their local offsets together. It keeps the v6 roots, strand order, point counts, radii and lip paint. The regional lengths and lifts in groom.json describe the saved curves. The original guide and double coat records describe the input to this pass. Recheck the evaluated coat at both sprite cameras through the motion library, including the closed smile, blinks and all three open mouths. A cheek groom affects the full set of views.
+
+For the larger H2 color boundary use `--cheeks swept --temple near --soft-chin` or substitute `far` for a wider cream mask. Choose either `--temple` or the earlier `--cream-edge` option. The temple pass samples the median pigment of the noncream crown strands. It uses the gold fiber shader under the ivory lobe, with separate root and tip weights along each strand. The near edge runs closer to the eye. Both edges turn forward below the cheek and stop before the bib. The independent `--soft-chin` switch increases diffuse return in the two folds next to the chin. None of these color switches move the swept curves.
+
+Use `--cheeks swept --temple mid --soft-chin` for H3. Mid follows the saved ends of the strands as well as the roots. Its gold edge drops from the temple toward the jaw, leaving the front of the cheek cream below the eye. The rear edge at the ear and the underside at the neck retain the Near weights.
+
 ## Tuft trials, 2026-12-12
 
 **v4b remains the production coat.** Omit both trial presets and run the usual inner lip pass. K1 increased depth, but its regular lobes looked like feathers and split the bib. K2 blended the bases, restoring a continuous bib and clean silhouette, but lost the hair on the haunch. K3 gathered only the outer third of the gold fibers. The shoulder showed separate tips with visible strands. The side haunch still read as one soft patch, and the exposed flank looked stained during faint and yawn.
