@@ -98,7 +98,7 @@ A CPU and a GPU frame with the same seed differ by about half as much as two fra
 
 What this does not cover: the Stable denoise and export finish were not run on GPU frames, so any gate with an exact threshold (halo, glow, sparkle clamp) is unchecked. A full 968-view GPU run has not been done. Because of the 0.4 level offset, the rule in row 6 stands: one device per product, never mixed.
 
-Adoption is a change to `art/studio/sprites/scene.py` (`render_settings` hard-codes `c.device = "CPU"`) in the sprite worktree, which the Hypnopet session owns. The proposal: a device option that defaults to CPU, with production GPU runs started under `gpu_guard.sh` at the 6,000 MiB limit, and the first full GPU run compared against run E's product at delivered size before it replaces anything.
+Adoption: the Hypnopet session asked for the device option on a branch, and it is on `studio-gpu-device` (off `creature-studio-work`), not merged. `job.py start --device OPTIX` declares a run folder for the GPU before its first frame; the default stays CPU and CPU cache signatures are unchanged. The declaration is part of `cache/settings.json`, so a cache never mixes devices. GPU jobs run under `art/studio/sprites/gpu_watch.py`, a Python version of the guard with the same 6,000 MiB limit. A 26-view proof job on a copy of run E's inputs ran through the real launcher at 2.46 s a view, peak 2,067 MiB, and the cache then refused a CPU job. Two GPU runs with the same seed are not bit-identical: up to 0.002% of covered pixels differ by one level. Whether a product uses the GPU is Nick's decision, because the 0.4 level offset is a look change.
 
 ## Proposed experiment entries
 
