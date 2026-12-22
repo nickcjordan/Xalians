@@ -100,6 +100,24 @@ What this does not cover: the Stable denoise and export finish were not run on G
 
 Adoption: the Hypnopet session asked for the device option on a branch, and it is on `studio-gpu-device` (off `creature-studio-work`), not merged. `job.py start --device OPTIX` declares a run folder for the GPU before its first frame; the default stays CPU and CPU cache signatures are unchanged. The declaration is part of `cache/settings.json`, so a cache never mixes devices. GPU jobs run under `art/studio/sprites/gpu_watch.py`, a Python version of the guard with the same 6,000 MiB limit. A 26-view proof job on a copy of run E's inputs ran through the real launcher at 2.46 s a view, peak 2,067 MiB, and the cache then refused a CPU job. Two GPU runs with the same seed are not bit-identical: up to 0.002% of covered pixels differ by one level. Whether a product uses the GPU is Nick's decision, because the 0.4 level offset is a look change. Nick approved it on 2026-12-22 for the next sprite set ("yeah as long as it doesnt strain resources"). The guard therefore also logs temperature, load and power every half minute and stops a render that sits at the driver's thermal limit for about two minutes. What is measured about strain so far: graphics memory peaks at a quarter of the card and process memory equals the CPU render's. Heat and load over a full 40-minute set are unmeasured; the first full set reports them.
 
+### First full GPU set (2026-12-22, 15:38 to 16:15)
+
+Nick asked whether it had been done, so the full set was rendered the same afternoon: run E's inputs, stages A and B, 9 samples, `--device OPTIX`, through `job.py` on branch `studio-gpu-device`, in `C:\dev\art-data\studio-lean\runs\gpu2\run-e-gpu`. Masters only; Stable, export and pack were not run.
+
+| Measure | Value | Source |
+|---|---|---|
+| Render time, 968 views | 38 min (942 views in 36.9 min, plus 26 from the proof job) against 209 min for the same views on CPU | `cache/times.jsonl` of both runs |
+| Seconds per view | mean 2.35, p95 2.52, max 3.22; by quarter of the run 2.36, 2.33, 2.36, 2.36 | `cache/times.jsonl` |
+| Peak graphics memory | 2,069 MiB | `gpu-memory.log` |
+| Card temperature | median 70 C, hottest 85 C | 73 readings, one every 30 s |
+| Driver's thermal headroom | least 2 C; 14 readings at 5 C or less; none at 0 | same |
+| Redraws | 0 on both devices | receipts |
+| Delivered-size difference from the CPU frame, all 968 views | mean 2.78 levels, worst view 3.06 (CPU seed-to-seed floor on one view: 4.2) | `noise_floor.py` method on every view |
+| Device offset | GPU darker by 0.44 levels on average (0.16 to 0.67 across views), alpha lower by 0.19 | same |
+| Eye mask | lid state equal on 968 of 968; pixel count equal on 766, largest gap 4 px | receipts |
+
+The run did not slow down and memory did not grow. The card ran warm: it came within 2 C of the driver's thermal limit once and never reached it, so the guard did not stop it. That margin is the number to watch when other heavy sessions are running. CPU temperature during CPU renders was never recorded, so the two devices cannot be compared on heat. The six most different views were looked at side by side and show no visible difference; the other pairs beyond the 26 trial views rest on the measurements.
+
 ## Proposed experiment entries
 
 For the Hypnopet session to add to `creature-studio-experiments.md` when it adopts each one:
