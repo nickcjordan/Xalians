@@ -19,6 +19,7 @@ class Draft:
 
     def __init__(self, out, stage):
         self.out = out
+        self.title = "Run E" if "matteReference" in read(out/"single-scene.json") else "Run D"
         self.measure = read(out/"measure.json")
         self.config = read(out/"halo.json")
         self.clips = {}

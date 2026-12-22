@@ -12,10 +12,10 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from emission import extract, store_emit, valid_emit
+from emission import extract, read_eye, store_emit, valid_emit
 from journal import control_state, publish, recover
 from scene import pose, render_settings
-from plan import axes, project, SOCKETS, layer_path, layer_samples, seed
+from plan import axes, project, SOCKETS, layer_path, layer_samples, lid_state, seed
 
 
 def peak_mib():
@@ -127,7 +127,7 @@ def face_switch(scene):
             raise ValueError("Missing v6 cast shadow driver")
 
     def select(mode):
-        if mode not in ("closed", "lining"):
+        if mode not in ("closed", "lining", "normal"):
             raise ValueError("Unexpected v6 face mode")
         for value in controls:
             value.default_value = float(mode == "closed")
@@ -146,6 +146,7 @@ def queue(scene, out):
     if batch["bounces"]:
         scene.cycles.max_bounces = scene.cycles.transmission_bounces = batch["bounces"]
     switch = face_switch(scene) if "faceModes" in batch else None
+    elapsed = 0
     for done, (name, facing, index, layer) in enumerate(batch["pending"], batch["cached"] + 1):
         if not live_control(scene, out):
             print("Stopped before", name, facing, index, flush=True)
@@ -163,13 +164,31 @@ def queue(scene, out):
         target = layer_path(cache, name, facing, index, layer)
         scene.cycles.seed = seed(layer)
         spp = layer_samples(batch, index, batch["passes"])[layer-1]
-        draw(scene, target, spp, batch.get("emit", False), batch.get("hornMask", False), batch.get("eyeMask", False))
+        coverage = {}
+        for attempt in range(2):
+            draw(scene, target, spp, batch.get("emit", False), batch.get("hornMask", False), batch.get("eyeMask", False))
+            if not batch.get("verifyEyes"):
+                break
+            count = int(read_eye(target, info["canvas"]).sum())
+            coverage = dict(eyePixels=count, redraws=attempt)
+            actual = lid_state(count, name, facing, frame["controls"])
+            if actual == mode:
+                break
+            if attempt:
+                raise ValueError("Eye visibility changed with the lid material")
+            mode = actual
+            switch(mode)
+            bpy.context.view_layer.update()
+        seconds = round(time.perf_counter() - start, 4)
         publish(cache, dict(clip=name, facing=facing, index=index, samples=spp,
                            layer=layer, seed=scene.cycles.seed, threads=scene.render.threads,
-                           device=scene.cycles.device, seconds=round(time.perf_counter() - start, 4),
+                           device=scene.cycles.device, seconds=seconds, **coverage,
                            update=round(updated - start, 4), peakMiB=peak_mib(),
                            done=done, total=batch["total"], pid=os.getpid(),
                            **({"faceMode": mode} if mode else {})), target)
+        elapsed += seconds
+        if coverage and (seconds > 60 or elapsed > 30 * (done - batch["cached"])):
+            raise RuntimeError("Render time exceeded the per-view or mean limit")
 
 
 def faint_trial(scene, out):

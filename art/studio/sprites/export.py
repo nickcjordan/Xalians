@@ -239,6 +239,28 @@ def check_depth_inputs(previous, halo, identity, working=None):
         raise ValueError("Working export differs from both the original and requested depth export")
 
 
+def verify_lids(out, measure, routes):
+    """Check every unique master against the camera's own nine-sample matte."""
+    from emission import read_eye
+    from journal import records
+    from plan import lid_state
+    from repair_views import overrides
+
+    draws = {(r["clip"], r["facing"], r["index"]): r for r in records(out/"cache/times.jsonl")}
+    groups = {"closed": [], "lining": [], "normal": []}
+    for name, table in routes.items():
+        for view in FACINGS:
+            for root, i in dict.fromkeys(table.values()):
+                path = layer_path(root/"cache", name, view, i, 1)
+                count = int(read_eye(path, measure["facings"][view]["canvas"]).sum())
+                state = lid_state(count, name, view, measure["frames"][name][i]["controls"])
+                row = draws[name, view, i]
+                if (row["faceMode"], row["eyePixels"]) != (state, count):
+                    raise ValueError(f"Inconsistent eye matte for {name} {view} F{i+1}")
+                groups[state].append((name, view, i))
+    return {key+"Masters": overrides(groups[key]) for key in ("closed", "lining")}
+
+
 def export(out, stage, common=False, workers=2, first_only=False, depth_from=None):
     source, measure = read(out / "source.json"), read(out / "measure.json")
     scale = measure["scale"]
@@ -275,6 +297,7 @@ def export(out, stage, common=False, workers=2, first_only=False, depth_from=Non
                 raise ValueError("Replacement needs a single nine-sample parent")
             measures[folder], overrides[name] = check_replacement(out, folder, source, measure)
     by_frame = routes(out, source["rows"], stage, paths, measure)
+    lids = verify_lids(out, measure, by_frame) if single and "matteReference" in plan and stage == "B" else {}
     inputs = dict(paths)
     if by_frame and not single:
         extra, extra_measure = check_additions(out)
@@ -337,7 +360,7 @@ def export(out, stage, common=False, workers=2, first_only=False, depth_from=Non
         save(folder / "frames.json", manifest)
         frames_manifest(folder)
         publish(folder, out / "frames", "frames.json")
-    report = dict(stage=stage, passes=selected, cleanup={k: v[0] for k, v in results.items()})
+    report = dict(stage=stage, passes=selected, cleanup={k: v[0] for k, v in results.items()}, **lids)
     if single:
         report["singleLook"] = manifest["look"]
     if overrides:

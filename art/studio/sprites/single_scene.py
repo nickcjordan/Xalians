@@ -6,10 +6,9 @@ from pathlib import Path
 import numpy as np
 
 from inbetweens import same_pose
-from plan import FACINGS, samples
+from plan import FACINGS, MOUTHS, samples
 from transfer import digest, gate
 
-MOUTHS = ("emote.happy", "emote.yawn", "emote.cheer")
 FOLDS = ("ear", "elbow", "knee", "heel", "wrist", "neck", "pom", "chest", "tail", "fringe", "upperArm")
 COUNTS = {"A": 576, "B": 988}
 
@@ -129,9 +128,36 @@ def routing(out, rows, measure, stage):
     return result
 
 
-def save_plan(out, source, rehearsal, poses, trial):
+def matte_plan(out, source, previous):
+    """Predict the first draw from an aligned atlas. Check the actual matte during rendering."""
+    measured = read(out/"measure.json")
+    prior = read(previous/"source.json")
+    export = read(previous/"export.json")
+    if (not source.get("eyeMask") or not measured.get("eyeMask") or export["stage"] != "B"
+            or any(source[k] != prior[k] for k in ("rows", "motionSha256", "clipsSha256", "bridgeSha256"))
+            or measured["facings"] != read(previous/"measure.json")["facings"]
+            or read(out/"halo.json") != export["halo"]):
+        raise ValueError("Expected the same cameras, clips and finish as the matte reference")
+    table = routing(out, source["rows"], measured, "B")
+    for name, route in table.items():
+        if export["frameSources"][name] != [[".", i] for _, i in route.values()]:
+            raise ValueError(f"Changed hold mapping for {name}")
+    requested = [("idle", 1), ("idle", 25), ("idle", 93), ("emote.happy", 10),
+                 ("hurt", 3), ("emote.yawn", 17), ("emote.cheer", 13),
+                 ("sig.empathic-steadying", 22), ("act.heavy", 16),
+                 ("faint", 20), ("faint", 32), ("move", 6), ("evade", 7)]
+    poses = [(name, table[name][frame-1][1]) for name, frame in requested]
+    return dict(poses=poses, displayFrames=requested, predictClosed=export["closedMasters"],
+                matteReference=digest(previous/"export.json"))
+
+
+def save_plan(out, source, rehearsal, poses, trial, previous=None):
     plan = dict(scene=source["sceneSha256"], measurement=digest(out/"measure.json"),
                 motion=digest(out/"motion.npz"), rehearsal=rehearsal, poses=poses, trial=trial)
+    if previous:
+        if rehearsal:
+            raise ValueError("Per-view lids require the production scene")
+        plan.update(matte_plan(out, source, previous))
     path = out/"single-scene.json"
     if path.exists() and (out/"cache/settings.json").exists() and read(path) != json.loads(json.dumps(plan)):
         raise ValueError("The sweep and render plans differ. Inspect the cached inputs.")
@@ -139,7 +165,7 @@ def save_plan(out, source, rehearsal, poses, trial):
     print(plan["poses"])
 
 
-def report(out, rehearsal, plan_only=False):
+def report(out, rehearsal, plan_only=False, previous=None):
     source, measure = read(out/"source.json"), read(out/"measure.json")
     check_contract(source, measure)
     gate(out, source, measure)
@@ -150,7 +176,7 @@ def report(out, rehearsal, plan_only=False):
         for seq in measure["frames"].values():
             if any(min(margins(frame, measure).values()) < 8 for frame in seq):
                 raise ValueError("Insufficient margin")
-        return save_plan(out, source, False, standard+ear_poses(standard), [])
+        return save_plan(out, source, False, standard+ear_poses(standard), [], previous)
     data = read(out/"sweep.json")
     if data["key"] != [source["sceneSha256"], digest(Path(__file__).with_name("sweep.py")),
                        digest(out/"strand_probe.dll")]:
@@ -173,7 +199,7 @@ def report(out, rehearsal, plan_only=False):
         trial.append(max((k for k in ranked if k[0] != "evade"), key=lambda k: severity(records[k])[1]))
         trial += [k for k in standard if severity(records[k])[1] > 0]
     title = "R" if rehearsal else "1"
-    old = read(Path(__file__).with_name("hypnopet-field.json"))
+    old = read(previous/"measure.json" if previous else Path(__file__).with_name("hypnopet-field.json"))
     lines = [f"# Motion sweep {title}", "",
              "All 572 source poses, one-based frames. The 587 bridge samples include the loop and shot endpoints.",
              "Each fold reports contacts / fibers crossing twice. A buried tip counts as contact. "
@@ -217,7 +243,7 @@ def report(out, rehearsal, plan_only=False):
                   for i, p in enumerate(seq) if severity(p)[1]] or ["None."]
         lines.append("")
     (out/f"sweep-{title}.md").write_text("\n".join(lines), encoding="utf-8")
-    save_plan(out, source, rehearsal, standard+extra, trial)
+    save_plan(out, source, rehearsal, standard+extra, trial, previous)
 
 
 if __name__ == "__main__":
@@ -225,5 +251,6 @@ if __name__ == "__main__":
     parser.add_argument("out", type=Path)
     parser.add_argument("--rehearsal", action="store_true")
     parser.add_argument("--plan-only", action="store_true", help="Render measured poses while the fold sweep runs")
+    parser.add_argument("--matte-reference", type=Path, help="Use per-view lids and the full-rate run E schedule")
     args = parser.parse_args()
-    report(args.out.resolve(), args.rehearsal, args.plan_only)
+    report(args.out.resolve(), args.rehearsal, args.plan_only, args.matte_reference)

@@ -4,11 +4,19 @@ from collections import Counter
 from emission import read_eye
 
 from job import read
-from plan import FACINGS, layer_path
+from plan import FACINGS, layer_path, lid_state
 from single_scene import MOUTHS, check_contract, routing, verify_plan
 
 BASE = "0deb37910dbe6af42a803e0f20c9879fe349de33f940aa7982602493150e4763"
 REPAIR = "c9f0a4d51f2d14722ff11bd4250b5466a333036a8455a927d43c80cc092419a4"
+
+
+def overrides(masters):
+    """List zero-based source indices by clip and facing, after exact hold mapping."""
+    result = {}
+    for name, view, index in masters:
+        result.setdefault(name, {}).setdefault(view, []).append(index)
+    return result
 
 
 def active(name, view, controls):
@@ -59,11 +67,8 @@ def candidate_schedule(out):
 
 def face_mode(count, name, view, controls):
     """Use the cast-shadow fix only when the original camera saw no eye."""
-    if count == 0:
-        return "closed"
-    if name in MOUTHS and view == "side" and controls["mouth"] < 1:
-        return "lining"
-    return "keep"
+    state = lid_state(count, name, view, controls)
+    return "keep" if state == "normal" else state
 
 
 def matte_modes(out):

@@ -11,6 +11,9 @@ from plan import FACINGS
 class Atlas:
     def __init__(self, out, scale):
         self.single = (out/"single-scene.json").exists()
+        self.matte = self.single and "matteReference" in read(out/"single-scene.json")
+        self.title = "Run E" if self.matte else "Run D"
+        self.previous = "Release 8" if self.matte else "Release 6"
         self.dark, self.light = (PAGE_DARK, PAGE_LIGHT) if self.single else (DARK, LIGHT)
         self.folder = out / "atlas" / f"{scale}x"
         self.manifest = read(self.folder / "atlas.json")

@@ -189,6 +189,14 @@ def prepare(out, stages, passes, bounces, clips=None, samples=None, split=None):
                  cached=len(ordered) - len(pending))
     if repair:
         batch["faceModes"] = {f"{k}/{v}/{i}": modes[k, v, i][0] for k, v, i in repair}
+    if plan and "predictClosed" in plan:
+        from plan import lid_state
+        batch["verifyEyes"] = True
+        batch["faceModes"] = {}
+        for k, v, i, _ in pending:
+            visible = i not in plan["predictClosed"].get(k, {}).get(v, [])
+            state = lid_state(visible, k, v, measure["frames"][k][i]["controls"])
+            batch["faceModes"][f"{k}/{v}/{i}"] = state
     if source.get("eyeMask"):
         batch["eyeMask"] = True
     save(out / "queue.json", batch)
