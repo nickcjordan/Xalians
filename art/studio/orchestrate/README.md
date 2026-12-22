@@ -16,7 +16,7 @@ Run folders follow the existing protocol (`progress.txt`, `codex.log`, `pid`, `o
 
 ## Rules
 
-1. **One wake-up per decision.** Wait with `wait_event.sh` in the background, not with a streaming monitor. Informational progress lines stay in the file until a decision needs them. If the harness ends background commands early, pass `--max-min` and re-arm on `REARM`.
+1. **One wake-up per decision.** Wait with `wait_event.sh` in the background, not with a streaming monitor. Informational progress lines stay in the file until a decision needs them. Measured 2026-12-22: a background wait ran 35 minutes on a live run and returned by itself, past the 30 minute limit of a monitor, while four informational lines arrived without waking anyone. Longer waits are not yet measured; if the harness ends one early, pass `--max-min` and re-arm on `REARM`.
 2. **Look at state, not logs.** `run_status.sh` first. Open a log only when the status shows a fault.
 3. **Judge in a fresh context.** Each `WAITING` goes to a fresh agent with `judge-prompt.md`. The orchestrator opens images itself only for the build it is about to accept or show to Nick. Its own `ACCEPT` still ends the round (X34).
 4. **Hand off before the context is large.** At each check-in run `session_usage.cjs` on the session. A fresh session in this repo starts at about 85k to 95k before any work (measured 2026-12-22), so that is the floor. When the median context passes 200k, write the handoff (`creature-studio-active-work.md` plus the run folders) and continue in a fresh session. A stage close is always a handoff point.
