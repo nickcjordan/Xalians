@@ -1,4 +1,4 @@
-"""Run D review from lossless atlas cells at native size."""
+"""Single-scene review from lossless atlas cells at native size."""
 from statistics import mean
 
 import numpy as np
@@ -31,7 +31,7 @@ def home(atlases, previous, refs, number, dest):
                 board = Image.new("RGB", (3*w, h+88), PAGE_DARK)
                 text(board, 14, 12, f"Idle F1    /    {view.replace('_', ' ')}    /    {scale}x    /    {label}", 21, GOLD, True)
                 for j, tile in enumerate([sheet, *pair]):
-                    name = ("Sheet side" if view == "side" else "Sheet front", "Release 6", "Run D")[j]
+                    name = ("Sheet side" if view == "side" else "Sheet front", atlas.previous, atlas.title)[j]
                     text(board, j*w+w//2, 52, name, 16, anchor="mt")
                     cell = Image.new("RGB", (w, h), bg)
                     top = 15 + (floor-sheet.height if j == 0 else 0)
@@ -73,7 +73,7 @@ def motion(atlases, previous, stats, number, dest):
     baseline = previous[2]
     if set(atlas.clips) != set(baseline.clips):
         raise ValueError("Clip set changed")
-    lines = [f"# Run D product {number}", "",
+    lines = [f"# {atlas.title} product {number}", "",
              "Absolute RGB differences at 2x on the dark page ground, in 8-bit levels. "
              "Loops compare last to first. Shots compare last to idle F1, including the deliberate faint hold.",
              "", "|Clip|Facing|FPS|Frames|Boundary|Boundary step|Median step|Largest step|",
@@ -81,7 +81,7 @@ def motion(atlases, previous, stats, number, dest):
     report = {}
     for name, clip in atlas.clips.items():
         if any(clip[k] != baseline.clips[name][k] for k in ("loop", "markers", "durationMs", "travel")):
-            raise ValueError(f"Release 6 timing changed for {name}")
+            raise ValueError(f"{atlas.previous} timing changed for {name}")
         for view in FACINGS:
             data = stats[2][view][name]
             kind = "Seam" if clip["loop"] else "To idle"
@@ -93,7 +93,8 @@ def motion(atlases, previous, stats, number, dest):
               "18 to 52 degrees, saturation over 30 percent. This includes movement from breathing and blinking. "
               "A positive change warrants inspection for shimmer. The highest step names its arrival "
               "frame in the 24 fps source and the zero-based index in the 12 fps atlas.", "",
-              "|Facing|Release 6|Run D|Change|Highest step in D|", "|---|---:|---:|---:|---:|"]
+              f"|Facing|{atlas.previous}|{atlas.title}|Change|Highest step in {atlas.title}|",
+              "|---|---:|---:|---:|---:|"]
     for view in FACINGS:
         base, now = stability(baseline, view), stability(atlas, view)
         report[view] = dict(previous=base, current=now)

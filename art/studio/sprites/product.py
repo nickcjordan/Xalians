@@ -23,6 +23,9 @@ def release_step(out, number, repeat=False):
     if number == 1:
         if repeat:
             raise ValueError("No product to repeat")
+        plan = out/"single-scene.json"
+        if plan.exists() and "matteReference" in read(plan):
+            return 2  # Publish both passes together.
         return 1
     previous = out / "products" / str(number-1) / "product.json"
     if not previous.is_file():
@@ -226,7 +229,7 @@ def main():
     p.add_argument("number", type=int)
     p.add_argument("review_round", type=int)
     p.add_argument("--jobs", default="2")
-    p.add_argument("--previous", type=Path, help="Lossless release 6 for single-scene review")
+    p.add_argument("--previous", type=Path, help="Previous lossless release for single-scene review")
     p.add_argument("--repeat", action="store_true", help="Re-export the previous render step into a new product")
     repeat = p.add_mutually_exclusive_group()
     repeat.add_argument("--face-repair", action="store_true", help="Apply the approved v6 material overrides")
@@ -264,7 +267,7 @@ def main():
         build("review", str(a.sheet), str(a.review_round), *(["--previous", str(a.previous)] if a.previous else []))
         if stage == "B" and (mixed_look(out) or (out/"single-scene.json").exists()):
             checks = ["--depth-only"] if a.depth_only else (["--face-repair"] if a.face_repair else [])
-            previous = out/"products"/str(a.number-1 if checks else 1)
+            previous = a.previous if a.number == 1 else out/"products"/str(a.number-1 if checks else 1)
             build("compare_rates", str(previous), str(a.review_round), *checks)
         if a.page_budget is not None:
             preview.result()

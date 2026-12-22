@@ -126,6 +126,9 @@ def pack(out, workers=2, quick=False):
                     profile["lookBySource"] = {".": report["baseLook"], "repair": "v6"}
                     profile["repairMasters"] = report["repairMasters"]
                     profile["closedMasters"] = report["closedMasters"]
+                if "liningMasters" in report:
+                    profile["closedMasters"] = report["closedMasters"]
+                    profile["liningMasters"] = report["liningMasters"]
                 save(path, profile)
             log += run("validate.py", target, *validate, allow_quality_failure=lossy)
             (folder / f"{name}-validation.txt").write_text(log, encoding="utf-8")

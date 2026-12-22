@@ -9,6 +9,15 @@ GLOW_POSES = {"sig.empathic-steadying": [9, 15, 20, 29],
               "sig.chromatic-horn-trance": [19, 23, 27], "act.heavy": [15], "act.light": [9],
               "idle": [0]}
 REHEARSAL = ("idle", "hurt", "act.light")
+MOUTHS = ("emote.happy", "emote.yawn", "emote.cheer")
+
+
+def lid_state(visible, name, view, controls):
+    if not visible:
+        return "closed"
+    if view == "side" and name in MOUTHS and controls["mouth"] < 1:
+        return "lining"
+    return "normal"
 
 
 def samples(row, stage):

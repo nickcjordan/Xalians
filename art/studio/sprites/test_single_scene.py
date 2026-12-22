@@ -54,6 +54,68 @@ def fixture():
 
 
 class SingleScene(unittest.TestCase):
+    def test_export_checks_rendered_eye_pass_and_counts_holds_once(self):
+        from unittest.mock import patch
+        from export import verify_lids
+        from product import release_step
+        name = "emote.yawn"
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.assertEqual(release_step(out, 1), 1)
+            save(out/"single-scene.json", {"matteReference": "reference"})
+            self.assertEqual(release_step(out, 1), 2)
+            view = dict(canvas=[2, 2])
+            measure = dict(facings=dict.fromkeys(FACINGS, view),
+                           frames={name: [dict(controls=dict(mouth=.8))]})
+            routes = {name: {0: (out, 0), 1: (out, 0)}}
+            rows = [dict(clip=name, index=0, facing=v, eyePixels=count, faceMode=mode)
+                    for v, count, mode in zip(FACINGS, [1, 0], ["lining", "closed"])]
+            def matte(path, size):
+                return np.array([["side" in path.parts, False], [False, False]])
+            with patch("journal.records", return_value=rows), patch("emission.read_eye", matte):
+                self.assertEqual(verify_lids(out, measure, routes),
+                                 dict(closedMasters={name: {"three_quarter": [0]}},
+                                      liningMasters={name: {"side": [0]}}))
+                rows[1]["faceMode"] = "normal"
+                with self.assertRaisesRegex(ValueError, "eye matte"):
+                    verify_lids(out, measure, routes)
+
+    def test_matte_reference_tracks_facing_and_held_source(self):
+        from unittest.mock import patch
+        from plan import lid_state
+        source, m = fixture()
+        source.update(eyeMask=True, motionSha256="motion", clipsSha256="clips", sceneSha256="scene")
+        m.update(eyeMask=True)
+        with TemporaryDirectory() as tmp, patch("single_scene.gate"), patch("builtins.print"):
+            out = Path(tmp)
+            old = out/"reference"
+            old.mkdir()
+            for folder in (out, old):
+                save(folder/"source.json", source)
+                save(folder/"measure.json", m)
+            save(out/"halo.json", {"denoise": "Stable"})
+            np.savez(out/"motion.npz", **{k: np.arange(n).clip(max=30 if k == "faint" else n)
+                                         for k, n in COUNTS.items()})
+            frames = {r["name"]: [[".", i] for i in samples(r, "B")] for r in source["rows"]}
+            frames["faint"][-1][1] = 30
+            reference = dict(stage="B", halo={"denoise": "Stable"}, frameSources=frames,
+                             closedMasters={"idle": {"side": [24]}})
+            save(old/"export.json", reference)
+            report(out, False, True, old)
+            plan = verify_plan(out, source, m)
+            self.assertEqual(len(plan["poses"]), 13)
+            self.assertIn(["idle", 92], plan["poses"])
+            self.assertEqual(plan["poses"][plan["displayFrames"].index(["faint", 32])], ["faint", 30])
+            self.assertEqual(plan["predictClosed"], reference["closedMasters"])
+            frames["faint"][-1][1] = 31
+            save(old/"export.json", reference)
+            with self.assertRaisesRegex(ValueError, "hold mapping"):
+                report(out, False, True, old)
+        controls = dict(blink=1, mouth=.8)
+        self.assertEqual(lid_state(1, "emote.cheer", "three_quarter", controls), "normal")
+        self.assertEqual(lid_state(1, "emote.cheer", "side", controls), "lining")
+        self.assertEqual(lid_state(0, "emote.cheer", "side", controls), "closed")
+
     def test_repair_draw_cost(self):
         from repair_export import render_cost
         rows = [dict(clip="idle", facing="side", index=i, seconds=t)
@@ -304,6 +366,7 @@ class SingleScene(unittest.TestCase):
 
     def test_idle_peak_names_the_source_pose_and_packed_index(self):
         class Idle:
+            title, previous = "Run E", "Release 8"
             clips = {"idle": dict(loop=True, markers=[], durationMs=250, travel=None, fps=12, frameCount=3)}
 
             def cell(self, name, view, index):
@@ -314,6 +377,7 @@ class SingleScene(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             motion([None, Idle()], {2: Idle()}, stats, 1, Path(tmp))
             result = (Path(tmp)/"motion-1.md").read_text()
+            self.assertIn("|Release 8|Run E|", result)
             self.assertEqual(result.count("F5, index 2 (1.0000)"), 2)
 
     def test_stability_excludes_background_and_pigment_edges(self):

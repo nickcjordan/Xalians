@@ -11,6 +11,7 @@ from inbetweens import OPEN
 from job import read, save
 from plan import FACINGS, project
 from playback import Atlas, difference
+from transfer import digest
 
 
 def spikes(steps, seam=None):
@@ -54,7 +55,7 @@ def mouth_board(out, atlas, name, view, poses, dest, number):
     cols = 4
     rows = (len(frames)+cols-1)//cols
     sheet = Image.new("RGB", (36+cols*564, 96+rows*372), INK)
-    label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+    label = f"{atlas.title}    /    {number}" if atlas.single else f"S{number}"
     text(sheet, 22, 16, f"HYPNOPET    /    {name}    /    {view}    /    {label}", 24, bold=True)
     text(sheet, 22, 55, "Packed 2x at 400%    /    mouth below 0.62    /    24 fps", 18, GOLD, True)
     facing = read(out/"measure.json")["facings"][view]
@@ -75,6 +76,13 @@ def compare(out, previous, number, depth_only=False, face_repair=False):
     report = read(out/"export.json")
     sources = report["frameSources"]
     single = "singleLook" in report or face_repair
+    regroom = single and "matteReference" in read(out/"single-scene.json") and not depth_only
+    if regroom:
+        prior = read(previous/"export.json")
+        if (digest(previous/"export.json") != read(out/"single-scene.json")["matteReference"]
+                or sources != prior["frameSources"] or report["halo"] != prior["halo"]
+                or report["closedMasters"] != prior["closedMasters"]):
+            raise ValueError("Reference, holds, finish or blink coverage changed")
     if face_repair:
         from repair_views import repair_schedule, matte_modes
         from repair_export import overrides
@@ -114,16 +122,23 @@ def compare(out, previous, number, depth_only=False, face_repair=False):
         eligible = []
         same = []
         for name, clip in after.clips.items():
-            check_pair(before, after, name, rows[name], depth_only or face_repair)
+            check_pair(before, after, name, rows[name], depth_only or face_repair or regroom)
             if (depth_only or face_repair) and before.clips[name] != clip:
                 raise ValueError(f"Full-rate metadata changed for {name}")
             stride = clip["fps"]//12
             for view in FACINGS:
+                if regroom and (before.clips[name]["facings"][view]["sockets"]
+                                != clip["facings"][view]["sockets"]):
+                    raise ValueError(f"Changed sockets for {name} {view}")
                 first = last = None
                 steps = []
                 for i in range(clip["frameCount"]):
                     cell = after.cell(name, view, i)
-                    if face_repair:
+                    if regroom:
+                        if before.cell(name, view, i).tobytes() == cell.tobytes():
+                            raise ValueError(f"Unchanged sprite at {scale}x {name}/{view}/{i}")
+                        updated += 1
+                    elif face_repair:
                         original = before.cell(name, view, i)
                         source_index = i*24//clip["fps"]
                         affected = (name, view, source_index) in replacements
@@ -189,6 +204,13 @@ def compare(out, previous, number, depth_only=False, face_repair=False):
                              f"{b['medianStep']}|{b['largestStep']}|{hits}|")
                 if name in OPEN or (single and name == "emote.yawn"):
                     mouth_board(out, after, name, view, poses[name], dest, number)
+        if regroom:
+            if updated != 988:
+                raise ValueError("Incomplete coat comparison")
+            retained += ["", f"{scale}x compared all {updated} views with release 8. "
+                         "All changed. Timing, sockets, holds, lid states and finish match."]
+            after.page.cache_clear()
+            continue
         if face_repair:
             if unchanged+updated != 988 or above != 171:
                 raise ValueError("Incomplete face comparison")

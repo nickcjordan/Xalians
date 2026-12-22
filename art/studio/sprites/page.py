@@ -76,6 +76,7 @@ def verify_preview(build, preview):
                 trial.get("lookBySource") != profile.get("lookBySource") or
                 trial.get("repairMasters") != profile.get("repairMasters") or
                 trial.get("closedMasters") != profile.get("closedMasters") or
+                trial.get("liningMasters") != profile.get("liningMasters") or
                 preview["fps"][str(s)] != {k:v["fps"] for k,v in clips.items()}):
             raise ValueError(f"Preview sources or frame rates changed at {s}x")
 

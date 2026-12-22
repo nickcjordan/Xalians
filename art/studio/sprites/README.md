@@ -479,6 +479,55 @@ python "$p/export.py" "$out" B --jobs 2
 python "$p/repair_export.py" "$out"
 ```
 
+## Run E on look v7
+
+Start at the repository root with the x64 Visual Studio tools loaded and STUDIO_DATA set to the directory containing blockout. Use a fresh output folder. The old product supplies framing, finish, predicted eye visibility and comparison images. Every master comes from the new scene.
+
+```powershell
+$p = 'art/studio/sprites'
+$root = "$env:STUDIO_DATA/blockout/hypnopet"
+$old = "$root/sprites/v1/run-d/products/4"
+$out = "$root/sprites/v1/run-e"
+$sheet = "$env:STUDIO_DATA/hypnopet-look/refs/sheet-turnaround-v2.png"
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+node "$p/check_viewer.mjs" "$old"
+New-Item -ItemType Directory -Path $out -ErrorAction Stop
+Copy-Item "$old/halo.json" "$out/halo.json"
+python "$p/run.py" --log sprites3-E-assembly --limit 22 assemble "$root/look/v7/furred.blend" "$root/clips/v5" "$out" --bridge --floor-clamp --emit --horn-mask --eye-mask --mouth-exception emote.happy --mouth-exception emote.yawn --mouth-exception emote.cheer
+python "$p/run.py" --log sprites3-E-bounds --limit 22 measure "$out" --scale 4 --side 20 5 --three-quarter 45 15 --field "$old/measure.json"
+python "$p/single_scene.py" "$out" --plan-only --matte-reference "$old"
+python "$p/job.py" start "$out" --threads 22 --stages proof --samples 9 --timing
+python "$p/job.py" status "$out"
+```
+
+Wait for a complete proof job. Check the 26 finished views at both scales. The displayFrames list is one-based. The poses list holds the corresponding zero-based cache indices, so Faint F32 uses F31. The material switch operates on all four lids and all six shadow flags in memory. When the new eye matte differs in visibility from the prediction, the worker repeats just that view in the correct state and checks it before publishing. A single eye pixel selects normal shading. The profile lining remains in the v7 scene through both states.
+
+```powershell
+python "$p/stable_cache.py" "$out" --jobs 2
+$cpp = (Resolve-Path "$p/strand_probe.cpp").Path
+Push-Location "$out"
+cl.exe /nologo /std:c++17 /EHsc /LD /O2 "$cpp"
+Pop-Location
+python "$p/run.py" --log sprites3-E-sweep --limit 22 sweep "$out" --threads 22
+python "$p/single_scene.py" "$out" --matte-reference "$old"
+```
+
+After review, use one queue. Its first pass takes every second frame per clip. The second adds only the remaining distinct poses. Keep one Blender active at a time. Monitor free memory, disk, render costs and the Stable worker. Stop if Stable fails. Rendering stops on a view above 60 seconds or a mean above 30 seconds. Check the status and logs before resuming.
+
+```powershell
+python "$p/job.py" start "$out" --threads 22 --stages A B --samples 9 --timing
+python "$p/job.py" status "$out"
+# During rendering use the Stable watcher described above. After completion stop it and recheck.
+python "$p/stable_cache.py" "$out" --jobs 2
+python "$p/product.py" "$out" "$sheet" 1 1 --previous "$old" --jobs 8 --page-budget 46137344
+node "$p/check_viewer.mjs" "$out/products/1"
+node "$p/check_runtime.mjs" "$out"
+node "$p/check_viewer.mjs" "$old"
+```
+
+The matte-reference option selects the full-rate first publication. Check all 988 cells against the earlier product at both scales. The comparison requires the same holds, eye closures, timing, sockets and export finish. The page preview uses a separate lossy encoding. Preserve scene.blend, motion.npz, the measurements, raw layers and Stable cache for repairs.
+
 ## Earlier glow trials
 
 The comparison sheets use identical first-layer inputs across columns. The newer horn uses a 2 mm light core with 44 percent screen blending and highlight roll-off. The surrounding light follows the measured hue and reaches the crown at 34 percent strength outside the eye disks. The inner bloom comparison keeps this horn across all columns. It mixes 6 and 10 mm blurs of the linear emission at 60 and 40 percent, reducing direct light on the gold coat to preserve the green quartiles. The selected strength of 0.5 applies at a coat control of 2.7. The sheet labels the original 0.35 recommendation. Review selected 0.5 for the softer ear and shoulder. It falls linearly to zero at 1. Compare the matching 2x gold pixels in `review/inner-bloom-1.json` with green quartiles 140, 171 and 204. The selection requires red and alpha above 200 and blue below 140. The comparison checks for unchanged alpha and eye pixels. Keep these early comparisons separate from the packed nine-sample boards.

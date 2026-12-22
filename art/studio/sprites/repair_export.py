@@ -8,18 +8,10 @@ from halo import validate
 from job import read, sample_records, save, signatures
 from plan import layer_path, samples, seed
 from journal import records
-from repair_views import matte_modes, repair_schedule
+from repair_views import matte_modes, overrides, repair_schedule
 from sources import audit_files
 from stable_cache import cached
 from transfer import digest, gate
-
-
-def overrides(masters):
-    """List zero-based source indices by clip and facing, after exact hold mapping."""
-    result = {}
-    for name, view, index in masters:
-        result.setdefault(name, {}).setdefault(view, []).append(index)
-    return result
 
 
 def targets(rows, delivered, frame_sources):

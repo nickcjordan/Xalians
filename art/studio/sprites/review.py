@@ -146,7 +146,7 @@ def glance(atlas, number, dest):
         for theme, bg, fg in [("dark", atlas.dark, PAPER), ("light", atlas.light, INK)]:
             board = Image.new("RGB", (cols*(2*width+14)+30, rows*(height+50)+100), INK)
             text(board, 20, 21, "HYPNOPET    /    " + style.upper(), 24, bold=True)
-            label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+            label = f"{atlas.title}    /    {number}" if atlas.single else f"S{number}"
             text(board, board.width-20, 26, f"{label}     /     1x     /     {theme}     /     side + three quarter",
                  17, GOLD, True, "rt")
             for j, (name, idx) in enumerate(ids.items()):
@@ -182,7 +182,7 @@ def strip(atlas, name, number, dest):
     block = 2*height + 66
     board = Image.new("RGB", ((width+4)*cols+28, 80+rows*block), INK)
     text(board, 18, 20, f"HYPNOPET    /    {name}", 23, bold=True)
-    label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+    label = f"{atlas.title}    /    {number}" if atlas.single else f"S{number}"
     text(board, board.width-18, 23, f"{label}    /    {clip['fps']} fps    /    {clip['durationMs']} ms    /    {atlas.scale}x",
          17, GOLD, True, "rt")
     for j, i in enumerate(ids):
@@ -268,7 +268,7 @@ def quality(atlas, number, dest):
         text(edges, 18, y, f"{view.replace('_', ' ')}    /    {count} detached islands across all frames", 17, MUTED)
         for i, bg in enumerate([atlas.dark, atlas.light]):
             edges.paste(on(crop, bg).resize((520, 368), Image.Resampling.NEAREST), (18+i*532, y+28))
-    label = f"Run D    /    {number}" if atlas.single else f"S{number}"
+    label = f"{atlas.title}    /    {number}" if atlas.single else f"S{number}"
     text(edges, 18, 19, f"HYPNOPET    /    {atlas.scale}x outline at 400%    /    {label}", 22, GOLD, True)
     jpg(edges, dest / f"edge-{atlas.scale}x-{number}.jpg")
     return result
@@ -324,6 +324,12 @@ def card(out, atlases, stats):
                               "All other masters stay on v5. The far hind foot and cuff are unchanged.")
                 else:
                     notes += f" All clips use one scene on look {export['singleLook']}."
+                    if "liningMasters" in export:
+                        notes += (" Each camera uses furred lids with eye and lid shadows off only when "
+                                  "its eye matte is empty. Even one visible eye pixel keeps normal shading. "
+                                  "The side view has a dark lining behind open mouths, including during blinks. "
+                                  "Resolve frameSources first. The zero-based closedMasters and liningMasters "
+                                  "lists identify full closures and lining-only views respectively.")
                 notes += (" A visible eye pass preserves the original finish on eye samples at both scales. "
                           "Closed lids and occluding fur receive the coat finish.")
             elif export.get("frameSources"):
