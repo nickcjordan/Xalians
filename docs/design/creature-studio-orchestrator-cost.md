@@ -44,7 +44,7 @@ The pipeline from an approved rig to a finished sprite set (clips, coat, render,
 
 **3. The set was rendered five times because the coat kept changing after frames existed.** Each coat change that touches the face re-renders everything, about 3.3 hours. The gates added on the night (X49, X59, X60) stop the orchestrator's own misses. They do not cover a note from Nick, which so far has arrived after a release (the cheeks, after release 8).
 
-**4. The render uses no GPU.** It was never measured for this scene. Peak process memory is about 5.2 GB, and the GPU has 8 GB with a 6.5 GB working ceiling from the September crashes, so it may not fit; that is what a trial is for.
+**4. The render uses no GPU.** It was never measured for this scene. Peak process memory is about 5.2 GB, and the GPU has 8 GB with a 6.5 GB working ceiling from the September crashes, so it may not fit; that is what a trial is for. The trial ran on 2026-12-22: it fits, see GPU trial result below.
 
 **5. Motion was not signed off before fur.** X37 ran clips, coat and sprites in parallel for a same-day set. Clips went from v1 to v5 with renders in between. The clay preview path exists (`animate/review.py`, seconds per clip) and costs nothing next to a fur render at 12 seconds a view.
 
@@ -63,13 +63,42 @@ The pipeline from an approved rig to a finished sprite set (clips, coat, render,
 | 3 | Hand off to a fresh session at every stage close and whenever the meter's median passes 200k | Context per turn | Meter built (`session_usage.cjs`); rule in the README |
 | 4 | Nick sees the preflight board (26 views, about 6 minutes of render) before any full render of the set | Full renders | Proposed; needs nothing built |
 | 5 | A clip enters the fur queue only after its clay preview at game size passed a fresh judge's "what is happening to this creature?" and Nick has seen it move | Fur renders of motion that changes | Proposed; tools exist |
-| 6 | GPU trial on the 13 preflight poses: seconds per view, peak GPU memory against the 6.5 GB ceiling, difference from the CPU frame at 2x after the Stable denoise. One device per product, never mixed | Render hours | Waits for the Blender slot (run E holds it) |
+| 6 | GPU trial on the 13 preflight poses: seconds per view, peak GPU memory against the 6.5 GB ceiling, difference from the CPU frame at 2x after the Stable denoise. One device per product, never mixed | Render hours | Done 2026-12-22, see GPU trial result below. The comparison after the Stable denoise was not run |
 | 7 | `produce`: one resumable command for a known sprite recipe (preflight, queue, Stable check, pack, figures), stopping at gates with a file, no builder | Builder tokens; resume sessions | Proposed; a builder-sized job on the sprite code, after run E |
 | 8 | Review page generated from the product card and the flaw list | Orchestrator turns | Proposed |
 | 9 | Clips as data over a body-plan rig, promoted at the Hypnopet retro (X09) | Cost of creature two's clips | Deferred to the retro |
 | 10 | Measure what makes up the 85k to 95k every session starts with (standing instructions, memory index, tool and skill lists) and give builders and judges a slimmer start | Every turn of every session, builders and judges included | Proposed; not measured yet |
 
 What success looks like for 1 to 3 together: the next comparable night shows a median context under 150k and under a quarter of the turns, with no more defects reaching Nick than before. The meter gives both numbers; Nick's requests per check give the third.
+
+## GPU trial result (2026-12-22)
+
+Nick approved the trial. It ran after run E wrote `PRODUCT-READY`, on a copy of run E's scene with run E's own drawing code (`render.py` imported read only), 9 samples, seed 654, 4x masters. Only the device changed: OptiX on the RTX 5070 Laptop GPU. Every Blender step ran under `gpu_guard.sh`. Scripts are in `art/studio/orchestrate/trials/`; the run folder is `C:\dev\art-data\studio-lean\runs\gpu1`.
+
+| Measure | CPU (run E) | GPU (trial) | Source |
+|---|---|---|---|
+| Seconds per view, mean of the 26 preflight views | 12.48 | 2.36 (range 1.98 to 2.70) | `views-all.json`, `S3/frames/times.jsonl` |
+| Path tracing inside that | about 10.9 to 11.3 | 0.82 | Cycles log; CPU figure from `N2` and the builder's parse of run E's log |
+| The rest of each view (pose update, scene sync, emission passes, PNG write) | about 1.2 | about 1.5 | seconds minus path tracing |
+| Peak GPU memory, whole machine | 452 MiB idle | 2,067 MiB of 8,151 (limit 6,000) | `S3/gpu-memory.log`, 106 readings |
+| Peak process memory | 4,627 MiB | 4,641 MiB | `times.jsonl` |
+| 26 views, wall clock including scene open | about 5.4 min | 65 s | step timing |
+
+Scaled to a 968-view set, 2.36 s a view is about 38 minutes against about 3.3 hours. That is arithmetic on 26 views, not a measured full run: memory drift and heat over 968 views are untested. Path tracing is now a third of each view, so a faster device would gain little more; what is left is per-view overhead.
+
+**Are the pictures the same?** They are the same within noise, with one small device offset. One view (idle F1, side) was drawn four ways: both devices, run E's first and second seed (`N1`, `N2`). Mean absolute difference over covered pixels, premultiplied 8-bit levels, R / G / B:
+
+| Pair | Master pixels | Delivered size (4x box) | Signed mean, RGB |
+|---|---|---|---|
+| CPU seed 1 against CPU seed 2 (noise floor) | 16.0 / 21.6 / 18.0 | 4.0 / 4.7 / 3.9 | about -0.07 |
+| GPU seed 1 against GPU seed 2 (noise floor) | 16.3 / 21.8 / 18.1 | 4.1 / 4.8 / 3.9 | about -0.07 |
+| CPU against GPU, same seed (both seeds agree) | 8.8 / 11.6 / 9.6 | 2.9 / 3.3 / 2.7 | about -0.62 |
+
+A CPU and a GPU frame with the same seed differ by about half as much as two frames from the same device with different seeds. The GPU frame is darker by about 0.6 of one 8-bit level on this view, and by 0.4 averaged over the 26 views, with alpha lower by 0.2. That offset is far below what an eye sees and repeats on both seeds, so it is a device difference and not noise. The eye mask count matched exactly on 22 of 26 views and within 3 pixels on the other four; lid state matched on all 26. All 26 delivered-size pairs were looked at side by side and none shows a visible difference.
+
+What this does not cover: the Stable denoise and export finish were not run on GPU frames, so any gate with an exact threshold (halo, glow, sparkle clamp) is unchecked. A full 968-view GPU run has not been done. Because of the 0.4 level offset, the rule in row 6 stands: one device per product, never mixed.
+
+Adoption is a change to `art/studio/sprites/scene.py` (`render_settings` hard-codes `c.device = "CPU"`) in the sprite worktree, which the Hypnopet session owns. The proposal: a device option that defaults to CPU, with production GPU runs started under `gpu_guard.sh` at the 6,000 MiB limit, and the first full GPU run compared against run E's product at delivered size before it replaces anything.
 
 ## Proposed experiment entries
 
@@ -79,6 +108,6 @@ For the Hypnopet session to add to `creature-studio-experiments.md` when it adop
 - **X74** Rounds judged in a fresh agent from `judge-prompt.md`. Measured by images opened in the orchestrator's session (508), and by defects Nick finds on an accepted build.
 - **X75** Session handoff at stage close and at a 200k median (the floor is about 90k). Measured by `session_usage.cjs` at each check-in.
 - **X76** Preflight board to Nick before a full render. Measured by full renders replaced within a week of a release.
-- **X77** GPU trial as in row 6.
+- **X77** GPU trial as in row 6. Result: 5.3 times faster per view (12.48 s to 2.36 s), peak GPU memory 2,067 MiB, frames equal within noise with a 0.4 level device offset. Kept as a trial; adoption needs a device option in the sprite renderer and one full-set comparison.
 - **X78** `produce` for known recipes as in row 7. Measured by builder tokens per repeat run, against 2.3M to 3.1M.
 - **X79** Clay motion gate as in row 5. Measured by clips re-rendered in fur because the motion changed.

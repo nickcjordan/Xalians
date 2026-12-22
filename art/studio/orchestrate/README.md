@@ -22,3 +22,7 @@ Run folders follow the existing protocol (`progress.txt`, `codex.log`, `pid`, `o
 4. **Hand off before the context is large.** At each check-in run `session_usage.cjs` on the session. A fresh session in this repo starts at about 85k to 95k before any work (measured 2026-12-22), so that is the floor. When the median context passes 200k, write the handoff (`creature-studio-active-work.md` plus the run folders) and continue in a fresh session. A stage close is always a handoff point.
 5. **No builder for a known recipe.** A run that repeats an accepted recipe with one input changed (the same sprite set on a new coat) is a command, not a brief. A builder is for work that needs judgment between steps.
 6. **Report the meter.** Each check-in to Nick carries the orchestrator's turns and median context beside the builders' tokens.
+
+## GPU render trial
+
+`trials/` holds the guarded GPU trial of 2026-12-22: `run_gpu_trial.sh <run-folder> prepare|S1|S2|S3|N1|N2|compare`. Each Blender step runs under `gpu_guard.sh`, refuses to run twice, and refuses to start unless the step before it stayed under its limit. `S1` to `S3` step from one quarter-size view to all 26 preflight views; `N1` and `N2` draw one view with the second seed on each device for the noise floor; `compare.py` and `noise_floor.py` measure the frames. Result and limits: `docs/design/creature-studio-orchestrator-cost.md`, GPU trial result.
