@@ -34,6 +34,7 @@ The pipeline from an approved rig to a finished sprite set (clips, coat, render,
 | Full renders of the set | five in eleven days (runs A, B, C with in-betweens, D, E), about 11 hours of render before run E and about 3.3 more for it | X39, X41, X51, X63, X71; run E at 12.4 s a view over 968 masters |
 | Render device | CPU only, 22 threads; the RTX 5070 Laptop GPU (8 GB) is idle | `art/studio/sprites/README.md` line 5; `nvidia-smi` |
 | Opus 5.6 builder, resuming run E today | 22 turns at about 112k each, 2.5M context read, to restart a render queue | `session_usage.cjs` on the `xalians-studio-sprites3` project |
+| Starting context of a fresh session in this repo | about 95k tokens interactive (this audit's session), about 84k headless (the run E builder), before any work | first turn of each transcript |
 
 ## Findings
 
@@ -51,21 +52,24 @@ The pipeline from an approved rig to a finished sprite set (clips, coat, render,
 
 **7. The review page is built by hand each release.** Its fill scripts live outside the repo with one flag per statement, and publishing and checking it took the orchestrator about 150 tool calls.
 
+**8. Every session starts large.** A fresh session here reads about 85k to 95k tokens before it does anything, and pays that on every turn. A fresh judge or builder is therefore cheaper than the orchestrator at 271k, by about three to one, not ten to one. What makes up the starting context has not been measured.
+
 ## Enhancements, ranked by what the numbers say
 
 | # | Change | Cuts | State |
 |---|---|---|---|
 | 1 | One wake-up per decision: `wait_event.sh` as a single background wait in place of a streaming monitor, `run_status.sh` in place of log tails | Turns | Built and tested (`art/studio/orchestrate/`) |
 | 2 | Judge each round in a fresh agent (`judge-prompt.md`); the orchestrator opens images only for the build it accepts | Context per turn; the 508 images | Template written; first use is the next `WAITING` |
-| 3 | Hand off to a fresh session at every stage close and whenever the meter's median passes 120k | Context per turn | Meter built (`session_usage.cjs`); rule in the README |
+| 3 | Hand off to a fresh session at every stage close and whenever the meter's median passes 200k | Context per turn | Meter built (`session_usage.cjs`); rule in the README |
 | 4 | Nick sees the preflight board (26 views, about 6 minutes of render) before any full render of the set | Full renders | Proposed; needs nothing built |
 | 5 | A clip enters the fur queue only after its clay preview at game size passed a fresh judge's "what is happening to this creature?" and Nick has seen it move | Fur renders of motion that changes | Proposed; tools exist |
 | 6 | GPU trial on the 13 preflight poses: seconds per view, peak GPU memory against the 6.5 GB ceiling, difference from the CPU frame at 2x after the Stable denoise. One device per product, never mixed | Render hours | Waits for the Blender slot (run E holds it) |
 | 7 | `produce`: one resumable command for a known sprite recipe (preflight, queue, Stable check, pack, figures), stopping at gates with a file, no builder | Builder tokens; resume sessions | Proposed; a builder-sized job on the sprite code, after run E |
 | 8 | Review page generated from the product card and the flaw list | Orchestrator turns | Proposed |
 | 9 | Clips as data over a body-plan rig, promoted at the Hypnopet retro (X09) | Cost of creature two's clips | Deferred to the retro |
+| 10 | Measure what makes up the 85k to 95k every session starts with (standing instructions, memory index, tool and skill lists) and give builders and judges a slimmer start | Every turn of every session, builders and judges included | Proposed; not measured yet |
 
-What success looks like for 1 to 3 together: the next comparable night shows a median context under 60k and under a quarter of the turns, with no more defects reaching Nick than before. The meter gives both numbers; Nick's requests per check give the third.
+What success looks like for 1 to 3 together: the next comparable night shows a median context under 150k and under a quarter of the turns, with no more defects reaching Nick than before. The meter gives both numbers; Nick's requests per check give the third.
 
 ## Proposed experiment entries
 
@@ -73,7 +77,7 @@ For the Hypnopet session to add to `creature-studio-experiments.md` when it adop
 
 - **X73** One background wait per decision (`wait_event.sh`), status in seven lines (`run_status.sh`). Measured by turns caused by background events and by progress reads, against 253 and about 590.
 - **X74** Rounds judged in a fresh agent from `judge-prompt.md`. Measured by images opened in the orchestrator's session (508), and by defects Nick finds on an accepted build.
-- **X75** Session handoff at stage close and at a 120k median. Measured by `session_usage.cjs` at each check-in.
+- **X75** Session handoff at stage close and at a 200k median (the floor is about 90k). Measured by `session_usage.cjs` at each check-in.
 - **X76** Preflight board to Nick before a full render. Measured by full renders replaced within a week of a release.
 - **X77** GPU trial as in row 6.
 - **X78** `produce` for known recipes as in row 7. Measured by builder tokens per repeat run, against 2.3M to 3.1M.

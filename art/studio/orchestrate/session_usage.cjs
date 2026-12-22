@@ -6,7 +6,7 @@
 //
 // The number that matters is "context per turn": every turn re-reads the whole
 // conversation, so a session that sits at 270k tokens pays 270k for each wake-up,
-// each log read and each image it opens. The report flags a median above 120k.
+// each log read and each image it opens. The report flags a median above 200k. A fresh session in this repo already starts at about 85k to 95k.
 const fs = require('fs'), path = require('path'), readline = require('readline');
 
 const args = process.argv.slice(2);
@@ -77,7 +77,7 @@ const K = (n) => Math.round(n / 1000) + 'k';
       .map(([k, v]) => `${k} ${M(v.tokens)} in ${v.turns} turns`).join('; '));
     console.log(`  images opened ${r.images}   compactions ${r.compactions}`);
     console.log('  tool calls: ' + Object.entries(r.tools).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k.replace(/^mcp__.*__/, '')} ${v}`).join(', '));
-    if (c.median > 120000) console.log(`  FLAG median context is ${K(c.median)}. Hand off to a fresh session (art/studio/orchestrate/README.md, rule 4).`);
+    if (c.median > 200000) console.log(`  FLAG median context is ${K(c.median)}. Hand off to a fresh session (art/studio/orchestrate/README.md, rule 4).`);
   }
   if (!results.length) console.log('no turns in the window');
 })();
