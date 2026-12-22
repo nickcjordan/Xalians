@@ -51,6 +51,39 @@ def valid(path, size):
         return False
 
 
+DEVICES = ("CPU", "OPTIX")
+
+
+def render_device(out):
+    """The device a run folder is declared for. CPU unless `job.py start --device OPTIX` declared otherwise."""
+    path = out / "render-device.json"
+    device = read(path)["device"] if path.exists() else "CPU"
+    if device not in DEVICES:
+        raise ValueError(f"Unknown render device {device}")
+    return device
+
+
+def same_device(parent, child):
+    """Frames from two caches may be combined only when one device drew both."""
+    if render_device(parent) != render_device(child):
+        raise ValueError(f"One device per product: {parent.name} is {render_device(parent)}, "
+                         f"{child.name} is {render_device(child)}")
+
+
+def declare_device(out, device):
+    """Record the device before the first frame. A cache that already has frames keeps its device."""
+    if device is None or device == render_device(out):
+        return
+    cache = out / "cache"
+    if (cache / "settings.json").exists() or (cache.exists() and any(cache.rglob("*.png"))):
+        raise ValueError(f"This cache was drawn on the {render_device(out)}. One device per product: "
+                         "use a fresh run folder for another device.")
+    if device == "CPU":
+        (out / "render-device.json").unlink()
+    else:
+        save(out / "render-device.json", dict(device=device))
+
+
 def signatures(out, bounces, samples=16, split=False):
     source = read(out / "source.json")
     inputs = {key: source[key] for key in ("lookSha256", "motionSha256", "clipsSha256",
@@ -64,6 +97,8 @@ def signatures(out, bounces, samples=16, split=False):
             "measure": digest(out / "measure.json"), "source": digest(out / "source.json"),
             "sceneSha256": digest(out / "scene.blend"),
             "seed": 654, "renderer": 1, **({"splitSamples": True} if split else {}),
+            # A CPU cache keeps the signature it always had. Only a GPU cache names its device.
+            **({"device": render_device(out)} if render_device(out) != "CPU" else {}),
              **({"inputs": inputs} if source.get("lookSha256") else {})}
 
 
@@ -199,6 +234,8 @@ def prepare(out, stages, passes, bounces, clips=None, samples=None, split=None):
             batch["faceModes"][f"{k}/{v}/{i}"] = state
     if source.get("eyeMask"):
         batch["eyeMask"] = True
+    if render_device(out) != "CPU":
+        batch["device"] = render_device(out)
     save(out / "queue.json", batch)
     return batch
 
@@ -217,7 +254,12 @@ def supervise(out, threads, timing):
     command.extend(["render", str(out), "--threads", str(threads)])
     try:
         if not read(out / "control.json")["stop"]:
-            subprocess.run(command, check=True)
+            if render_device(out) == "CPU":
+                subprocess.run(command, check=True)
+            else:
+                import gpu_watch
+                peak = gpu_watch.run_guarded(command, out / "gpu-memory.log")
+                print("Peak graphics memory", peak, "MiB of limit", gpu_watch.LIMIT_MIB, flush=True)
         if read(out / "control.json")["stop"]:
             state = "stopped"
         else:
@@ -256,6 +298,7 @@ def start(out, args):
         raise SystemExit("Blender is still active")
     if args.passes < 1:
         raise ValueError("Need a positive pass count")
+    declare_device(out, args.device)
     batch = prepare(out, args.stages, args.passes, args.bounces, args.clips, args.samples, args.split_samples)
     print(batch["cached"], "cached of", batch["total"])
     if not batch["pending"]:
@@ -288,6 +331,8 @@ def main():
     parser.add_argument("--clips", nargs="+")
     parser.add_argument("--threads", type=int, help="Default to the last allocation, initially 12.")
     parser.add_argument("--timing", action="store_true")
+    parser.add_argument("--device", choices=DEVICES,
+                        help="Set once, before the first frame of a run folder. Defaults to the folder's device, initially CPU.")
     args = parser.parse_args()
     out = args.out.resolve()
     if args.action == "worker":

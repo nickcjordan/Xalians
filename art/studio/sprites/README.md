@@ -2,7 +2,7 @@
 
 This package joins a Hypnopet V39 furred look and its baked motion library without changing the sculpt, weights, rest skeleton or materials. It writes straight-alpha Cycles PNG layers, a frame-atlas v2 profile, an embedded viewer, a delivery card and independent review images reconstructed from the packed pages.
 
-Use the repository root on Windows, Python 3.14 with NumPy, Pillow 12 and SciPy, Node 24 and the pinned studio Blender. Keep products outside the checkout. Use a fresh output directory for each set of inputs or angles. The launcher calls the same slot-locked `runner.run_blender` as `art/studio/runner.py blender`, with `--python-exit-code 1` and optional Cycles counters. No GPU is used.
+Use the repository root on Windows, Python 3.14 with NumPy, Pillow 12 and SciPy, Node 24 and the pinned studio Blender. Keep products outside the checkout. Use a fresh output directory for each set of inputs or angles. The launcher calls the same slot-locked `runner.run_blender` as `art/studio/runner.py blender`, with `--python-exit-code 1` and optional Cycles counters. The CPU draws every frame unless a run folder is declared for the GPU, as described under Render device.
 
 ## Assemble and measure
 
@@ -77,6 +77,22 @@ python "$p/job.py" stop "$out"
 Between frames Blender reads `control.json`. Set `threads` to 1 through 24, `pause` to true to hold the loaded scene, or `stop` to true to release it. Start clears pause and stop. If you omit `--threads`, it keeps the last allocation, initially 12. If stopped or interrupted, repeat the start command. A worker writes a temporary PNG and renames it after saving its timing record. It drops any interrupted final log line on restart. Cache settings pin the source, scene and measurements by SHA-256. Resume checks the full PNG stream, mode, dimensions and content. It schedules only missing or damaged layers. Each cache file uses `cache/<clip>/<facing>/<zero-based source index>/<one-based layer>.png`. Blender frame one maps to cache index zero.
 
 `motion` samples four distinct poses per action. `R` requests one second of idle and all of hurt and act.light at 12 fps. `A` requests every other source frame. `B` adds odd indices except for held and idle. Repeated stages share cached files. The rehearsal uses 16 samples per layer. The first job can choose a different fixed value with `--samples`. All subsequent jobs inherit that value. Each layer uses no denoising and a deterministic seed shared across poses, different for each layer. By default all other light-path settings come from the look. Do not change them in a live cache.
+
+## Render device
+
+Every product so far was drawn on the CPU, and that stays the default. A run folder can instead be declared for the laptop's GPU (OptiX) before its first frame:
+
+```powershell
+python "$p/job.py" start "$out" --stages proof --samples 9 --device OPTIX
+```
+
+The declaration is written to `render-device.json` and becomes part of `cache/settings.json`, so later jobs on that folder inherit it without the flag. One device per product: a cache that has frames refuses the other device, and the repair, yawn, full-rate and emote adoption steps refuse to combine folders drawn on different devices. A CPU folder has no declaration file and keeps the settings signature it always had, so existing caches stay valid. Only the production queue uses the declared device. The measurement and trial modes of `render.py` stay on the CPU.
+
+A GPU job runs under `gpu_watch.py`. It reads the machine's used graphics memory twice a second, refuses to start without a reading or above 6,000 MiB, stops Blender's process tree as soon as a reading passes 6,000 MiB, and writes the readings to `gpu-memory.log`. This laptop crashed three times at the 8 GB ceiling in earlier work. Do not raise the limit to make a render fit; draw that product on the CPU. Only OptiX is offered because only OptiX was measured, and there is no fallback to CUDA or the CPU.
+
+Measured on run E's scene and 26 preflight views on 2026-12-22 (`docs/design/creature-studio-orchestrator-cost.md` on branch `studio-orchestrator-lean`, GPU trial result): 2.4 s a view against 12.5 s, peak graphics memory 2,067 MiB. At delivered size a GPU frame differs from the CPU frame by less than two CPU frames with different seeds differ from each other. The GPU frame is darker by about 0.4 of one 8-bit level on average, with alpha lower by 0.2. Two GPU runs with the same seed are not bit-identical: up to 0.002% of covered pixels differ by one level, so a check that compares a redrawn GPU frame by hash will fail.
+
+Not yet done: a full 968-view GPU set, and the Stable and export steps on GPU masters. Compare the first full GPU set against run E's product at delivered size before it replaces anything. The 0.4 level difference is a look change, so whether a product uses the GPU is Nick's decision.
 
 ## Run B and emission
 

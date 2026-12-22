@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from emission import extract, read_eye, store_emit, valid_emit
 from journal import control_state, publish, recover
-from scene import pose, render_settings
+from scene import pose, render_settings, use_device
 from plan import axes, project, SOCKETS, layer_path, layer_samples, lid_state, seed
 
 
@@ -145,6 +145,8 @@ def queue(scene, out):
     (out / "blender.pid").write_text(str(os.getpid()))
     if batch["bounces"]:
         scene.cycles.max_bounces = scene.cycles.transmission_bounces = batch["bounces"]
+    device = batch.get("device", "CPU")
+    use_device(scene, device)
     switch = face_switch(scene) if "faceModes" in batch else None
     elapsed = 0
     for done, (name, facing, index, layer) in enumerate(batch["pending"], batch["cached"] + 1):
@@ -182,7 +184,7 @@ def queue(scene, out):
         seconds = round(time.perf_counter() - start, 4)
         publish(cache, dict(clip=name, facing=facing, index=index, samples=spp,
                            layer=layer, seed=scene.cycles.seed, threads=scene.render.threads,
-                           device=scene.cycles.device, seconds=seconds, **coverage,
+                           device=device, seconds=seconds, **coverage,
                            update=round(updated - start, 4), peakMiB=peak_mib(),
                            done=done, total=batch["total"], pid=os.getpid(),
                            **({"faceMode": mode} if mode else {})), target)

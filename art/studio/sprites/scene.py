@@ -76,6 +76,26 @@ def add_eye_pass(scene):
         raise ValueError("EyeMask render pass unavailable")
 
 
+def use_device(scene, device):
+    """CPU, or the one OptiX GPU. No fallback: frames from different devices differ by a small fixed offset."""
+    if device == "CPU":
+        scene.cycles.device = "CPU"
+        return
+    if device != "OPTIX":
+        raise ValueError(f"Unknown render device {device}")
+    bpy.context.preferences.use_preferences_save = False
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    prefs.refresh_devices()
+    prefs.compute_device_type = "OPTIX"
+    for entry in prefs.devices:
+        entry.use = entry.type == "OPTIX"
+    active = [entry.name for entry in prefs.devices if entry.use]
+    if len(active) != 1 or not prefs.has_active_device():
+        raise RuntimeError(f"Expected exactly one OptiX GPU, got {active}")
+    scene.cycles.device = "GPU"
+    print("Render device OPTIX", active[0], flush=True)
+
+
 def render_settings(scene, threads):
     scene.render.engine = "CYCLES"
     c, r = scene.cycles, scene.render

@@ -7,7 +7,7 @@ from journal import records
 from shutil import copy2, rmtree
 from tempfile import TemporaryDirectory, mkdtemp
 
-from job import read, save, signatures, sample_records, valid
+from job import read, same_device, save, signatures, sample_records, valid
 from emission import valid_emit
 from plan import emote_keys, layer_path, jobs, seed
 from transfer import gate
@@ -48,6 +48,7 @@ def adopt(base, hold_yawn=False):
     old, a, settings = inspect(base)
     new, b, preview = inspect(extra)
     lineage(old, new, a, b, settings)
+    same_device(base, extra)
     if read(base/"halo.json") != read(extra/"halo.json"):
         raise ValueError("Different production settings")
     if set(new["parent"]["added"]) != {"emote.yawn", "emote.cheer"}:

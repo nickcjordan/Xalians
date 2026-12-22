@@ -1,7 +1,7 @@
 """Select an approved replacement scene without disturbing the original cache."""
 from pathlib import Path
 
-from job import mixed_look, read, signatures
+from job import mixed_look, read, same_device, signatures
 from transfer import digest, gate, verify
 
 
@@ -41,6 +41,7 @@ def check_replacement(out, folder, source, measure):
         raise ValueError("Yawn field changed")
     if read(folder/"cache/settings.json") != signatures(folder, 0, 9):
         raise ValueError("Yawn is outside the nine-sample render contract")
+    same_device(out, folder)
     if digest(folder/"consumer-full.json") != replacement["fullConsumerSha256"]:
         raise ValueError("Full yawn transfer report changed")
     verify(source["rows"], read(folder/"consumer-full.json"))
@@ -71,6 +72,7 @@ def check_additions(out):
     measure = read(folder/"measure.json")
     if read(folder/"cache/settings.json") != signatures(folder, 0, 9):
         raise ValueError("Full-rate cache is outside the approved render contract")
+    same_device(out, folder)
     check_scene(folder, source, measure)
     gate(folder, source, measure)
     return folder, measure

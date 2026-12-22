@@ -877,6 +877,50 @@ class Disk(unittest.TestCase):
         self.fill(extra[2:])
         self.assertEqual(set(schedule(self.out, 3)[1].values()), {2})
 
+    def test_render_device_is_declared_once(self):
+        from job import declare_device, render_device, same_device, signatures
+        self.assertEqual(render_device(self.out), "CPU")
+        self.assertNotIn("device", signatures(self.out, 0, 9))
+        declare_device(self.out, None)
+        declare_device(self.out, "CPU")
+        self.assertFalse((self.out / "render-device.json").exists())
+        declare_device(self.out, "OPTIX")
+        self.assertEqual(render_device(self.out), "OPTIX")
+        declare_device(self.out, "CPU")
+        self.assertFalse((self.out / "render-device.json").exists())
+        declare_device(self.out, "OPTIX")
+        batch = prepare(self.out, ["motion"], 1, 0, samples=9)
+        self.assertEqual(batch["device"], "OPTIX")
+        self.assertEqual(read(self.out / "queue.json")["device"], "OPTIX")
+        self.assertEqual(read(self.cache / "settings.json")["device"], "OPTIX")
+        declare_device(self.out, "OPTIX")
+        declare_device(self.out, None)
+        with self.assertRaisesRegex(ValueError, "One device per product"):
+            declare_device(self.out, "CPU")
+        # Editing the declaration by hand does not let a CPU job into a GPU cache.
+        (self.out / "render-device.json").unlink()
+        with self.assertRaisesRegex(ValueError, "Cache belongs"):
+            prepare(self.out, ["motion"], 1, 0)
+        save(self.out / "render-device.json", dict(device="CUDA"))
+        with self.assertRaisesRegex(ValueError, "Unknown render device"):
+            render_device(self.out)
+        other = self.out / "repair"
+        other.mkdir()
+        save(self.out / "render-device.json", dict(device="OPTIX"))
+        with self.assertRaisesRegex(ValueError, "One device per product"):
+            same_device(self.out, other)
+        save(other / "render-device.json", dict(device="OPTIX"))
+        same_device(self.out, other)
+
+    def test_cpu_cache_refuses_the_gpu(self):
+        from job import declare_device
+        batch = prepare(self.out, ["motion"], 1, 0, samples=9)
+        self.assertNotIn("device", batch)
+        self.assertNotIn("device", read(self.cache / "settings.json"))
+        with self.assertRaisesRegex(ValueError, "One device per product"):
+            declare_device(self.out, "OPTIX")
+        self.assertFalse((self.out / "render-device.json").exists())
+
     def test_cache_identity(self):
         source = read(self.out / "source.json")
         source.update(lookSha256="test-look", motionSha256="test-clip")

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from export import combine, finish, frames_manifest
 from halo import validate
-from job import read, sample_records, save, signatures
+from job import read, same_device, sample_records, save, signatures
 from plan import layer_path, samples, seed
 from journal import records
 from repair_views import matte_modes, overrides, repair_schedule
@@ -123,6 +123,7 @@ def export_repair(out, partial=False):
     cache = repair/"cache"
     if signatures(repair, 0, 9) != read(cache/"settings.json"):
         raise ValueError("Repair scene, inputs or sample count changed")
+    same_device(out, repair)
     gate(repair, source, measure)
     config = validate(read(repair/"halo.json"))
     if config != prior["halo"] or config["glowDepth"]["strength"] != .25:
