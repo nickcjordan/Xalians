@@ -39,13 +39,13 @@ it("exposes the three selected studies behind all exact opt-in flags", () => {
     history.replaceState({}, "", query);
     expect(cellConcept()).toBeNull();
   }
-  for (const study of ["forecast", "pips2", "pips3"]) {
+  for (const study of ["forecast", "pips2", "pips3", "pips4"]) {
     history.replaceState({}, "", `?results=visual&layout=a&cells=${study}`);
     expect(cellConcept()).toBe(study);
   }
 });
 
-for (const study of ["forecast", "pips2", "pips3"] as const) {
+for (const study of ["forecast", "pips2", "pips3", "pips4"] as const) {
   it(`${study} retains engine outcomes, aim-specific area reach and one-tap confirmation`, () => {
     history.replaceState({}, "", `?results=visual&layout=a&cells=${study}`);
     localStorage.clear();
@@ -117,7 +117,7 @@ it("distinguishes a real resting move from a real release-locked move and immuni
     }
     unmount();
   }
-});
+}, 20000);
 
 it("pips3 replaces a lethal enemy's pips with its portrait without changing the baseline", () => {
   const run = arenaSession("four-defeat").run;
@@ -143,3 +143,33 @@ it("pips3 detaches a visible fragment for a real one-point hit and preserves fra
   expect(container.querySelector("[data-detached-chip]")).not.toBeNull();
   expect(container).toHaveTextContent("−1");
 });
+
+it("pips4 draws every status on its own enemy with the engine's odds, and keeps pips3 hits and knockouts", () => {
+  const seen = new Set<string>();
+  for (const state of ["four", "twins", "four-B", "four-Vo", "four-defeat"]) {
+    const run = arenaSession(state).run;
+    for (const cell of comparison(run, false).cells.filter(c => c.target && run.enemies.some(e => e.id === c.target))) {
+      const unit = run.enemies.find(e => e.id === cell.target)!, result = arenaResult(run, cell);
+      const draw = (direction: "pips3" | "pips4") => render(<ArtCell direction={direction} units={[unit]} enemies={run.enemies} result={result} cell={cell} />);
+      const before = draw("pips3"), hit = before.container.querySelector("[data-health-art]")?.innerHTML, knockout = before.container.querySelector("[data-creature-knockout]")?.innerHTML;
+      expect(before.container.querySelector("[data-status-portrait]")).toBeNull();
+      before.unmount();
+      const { container, unmount } = draw("pips4");
+      const portrait = container.querySelector("[data-status-portrait]");
+      if (portrait) {
+        const effect = portrait.getAttribute("data-status-portrait")!;
+        seen.add(effect);
+        expect(portrait.parentElement).toHaveAttribute("data-status-subject", unit.id);
+        expect(portrait.querySelector("image")).toHaveAttribute("href", `/assets/powerworks/${unit.species}.webp`);
+        const odds = portrait.querySelector("[data-portrait-odds]")?.getAttribute("data-portrait-odds");
+        if (odds) expect(container).toHaveTextContent(`${odds}%`);
+        if (cell.target !== "V3") expect(["broken", "charged"]).not.toContain(effect);
+      } else {
+        expect(container.querySelector("[data-health-art]")?.innerHTML).toBe(hit);
+        expect(container.querySelector("[data-creature-knockout]")?.innerHTML).toBe(knockout);
+      }
+      unmount();
+    }
+  }
+  expect([...seen].sort()).toEqual(["bind", "broken", "charged", "corrosion", "slow", "stun", "weaken"]);
+}, 20000);

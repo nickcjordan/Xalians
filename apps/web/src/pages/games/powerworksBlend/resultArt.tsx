@@ -6,8 +6,9 @@ import type { VisualResult } from "./visualResults";
 import type { Cell } from "./view";
 import { cellMeaning } from "./resultCells";
 import { ConsequenceMark, markWords, type MarkEffect } from "./resultMarks";
+import { StatusPortrait, type PortraitEffect } from "./statusPortrait";
 
-export const artDirections = ["forecast", "pips2", "creature2", "pips3"] as const;
+export const artDirections = ["forecast", "pips2", "creature2", "pips3", "pips4"] as const;
 export type ArtDirection = (typeof artDirections)[number];
 export const iconPaths = {
   bind: "M9 7a3 3 0 1 1 6 0v2M8 21v-5M16 21v-5M3 10c4-3 14-3 18 0v5c-4 3-14 3-18 0zM2 9l20 7M2 15l20-6",
@@ -107,6 +108,7 @@ function HealthArt({
   scale,
   large,
   roomy,
+  chip = true,
 }: {
   direction: ArtDirection;
   unit: Unit;
@@ -114,6 +116,8 @@ function HealthArt({
   scale: number;
   large: boolean;
   roomy: boolean;
+  /** The loose fragment under the row; off where a portrait takes that space. */
+  chip?: boolean;
 }) {
   const id = React.useId();
   const before = (unit.hp / scale) * 132,
@@ -171,10 +175,10 @@ function HealthArt({
                   {/* The fill stays exact; a separated fragment has a phone-visible minimum. */}
                   <path d={`M${x + w * kept} 10l-3 6 3 5-3 6 3 5`}
                     fill="none" stroke="var(--color-glass)" strokeWidth="2.5" />
-                  <path d={`M0 0l${Math.max(12, w * (was - kept))} 2-2 12-5-3-3 4-3-8z`}
+                  {chip && <path d={`M0 0l${Math.max(12, w * (was - kept))} 2-2 12-5-3-3 4-3-8z`}
                     fill="var(--color-ink-2)"
                     stroke="var(--color-glass)" strokeWidth="1.5"
-                    transform={`translate(${x + w * kept + 4} 36) rotate(18)`} />
+                    transform={`translate(${x + w * kept + 4} 36) rotate(18)`} />}
                 </g>
               )}
               {kept < was && direction !== "pips3" && (
@@ -298,6 +302,69 @@ function Badge({
   );
 }
 
+/** The enemy upended under the skull: the lethal result. */
+export function Knockout({ unit }: { unit: Unit }) {
+  return (
+    <span data-creature-knockout className="relative block size-16 shrink-0 [@media(max-height:820px)]:size-11">
+      <span className="block size-full rotate-180 opacity-75 [&_.pw-portrait]:block [&_.pw-portrait]:size-full [&_img]:size-full [&_img]:object-contain [&_svg]:size-full">
+        <Portrait u={unit} small />
+      </span>
+      <svg aria-hidden viewBox="0 0 44 44" className="absolute inset-0 size-full overflow-visible" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round">
+        <path d="M5 28a19 19 0 1 1 34 0M8 34l4 4h7m6 0h7l4-4" stroke="var(--color-ink-2)" />
+        <path d="M19 40l3-4 3 4" />
+        <g transform="translate(28 0) scale(.7)">
+          <path d={iconPaths.knockout} fill="var(--color-glass)" stroke="var(--color-glass)" strokeWidth="6" />
+          <path d={iconPaths.knockout} fill="var(--color-glass)" stroke="var(--color-ink)" strokeWidth="2" />
+        </g>
+      </svg>
+    </span>
+  );
+}
+
+/** Which of the living enemies one aim reaches, in column order. */
+function Reach({ enemies, reach, large, compact = false }: { enemies: Unit[]; reach: string[]; large: boolean; compact?: boolean }) {
+  if (!reach.length) return null;
+  return (
+    <span
+      data-art-reach
+      className={`flex items-center justify-center ${
+        large
+          ? "gap-px border-b border-ink-2"
+          : compact
+          ? "gap-px"
+          : "gap-1 border-x border-b border-ink-2 px-1 pb-0.5"
+      }`}
+    >
+      {enemies.map((e) => (
+        <span
+          key={e.id}
+          data-affected-unit={reach.includes(e.id) ? e.id : undefined}
+          className={`relative flex items-center justify-center ${
+            reach.includes(e.id)
+              ? !large
+                ? "bg-ink"
+                : "opacity-100"
+              : !large
+              ? "border border-ink-2"
+              : "opacity-20"
+          }`}
+          style={{
+            width: large ? 38 : compact ? 6 : 8,
+            height: large ? 40 : compact ? 6 : 8,
+          }}
+        >
+          {large && <ArtFace unit={e} />}
+          {large && reach.includes(e.id) && (
+            <span className="absolute -bottom-3 bg-glass text-arena">
+              {e.id}
+            </span>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function ArtCell({
   direction,
   units,
@@ -366,31 +433,26 @@ export function ArtCell({
     : !health && m.chance === null
     ? "none"
     : undefined;
-  const subject = m.windup && actor ? actor : u;
-  const creature = direction === "creature2" || !u.enemy || m.windup;
+  const restingActor = direction === "pips4" && (special === "resting" || special === "unavailable") && actor;
+  const subject = (m.windup || restingActor) && actor ? actor : u;
+  const creature = direction === "creature2" || !u.enemy || m.windup || !!restingActor;
   const amount = result.loss ? `−${result.loss}` : `+${result.gain}`;
-  const knockout = direction === "pips3" && u.enemy && result.loss > 0 && result.after === 0;
+  const knockout = (direction === "pips3" || direction === "pips4") && u.enemy && result.loss > 0 && result.after === 0;
+  const portraitEffect: PortraitEffect | undefined = direction === "pips4" && u.enemy && !creature && !knockout && m.chance !== 0
+    ? charge === "broken" ? "broken" : (status as PortraitEffect | undefined) ?? charge
+    : undefined;
+  // In a small grid cell the reach marks join the odds beside the portrait, so the picture keeps the row height.
+  const compactReach = !!portraitEffect && !large;
+  const hitAndStatus = !!portraitEffect && health && !large && !roomy;
   return (
     <span
       data-art-cell={direction}
-      className={`pointer-events-none relative flex w-full min-w-0 items-center justify-center gap-1 px-1 text-ink text-arena leading-none ${
-        !large && (creature || roomy) ? "flex-row flex-wrap" : "flex-col"
+      className={`pointer-events-none relative flex w-full min-w-0 items-center justify-center ${portraitEffect && !large ? "" : "gap-1 px-1"} text-ink text-arena leading-none ${
+        !large && roomy && health && portraitEffect ? "flex-row" : !large && (creature || roomy) ? "flex-row flex-wrap" : "flex-col"
       }`}
       style={{ minHeight: large ? 110 : 44 }}
     >
-      {knockout && <span data-creature-knockout className="relative block size-16 shrink-0 [@media(max-height:820px)]:size-11">
-        <span className="block size-full rotate-180 opacity-75 [&_.pw-portrait]:block [&_.pw-portrait]:size-full [&_img]:size-full [&_img]:object-contain [&_svg]:size-full">
-          <Portrait u={u} small />
-        </span>
-        <svg aria-hidden viewBox="0 0 44 44" className="absolute inset-0 size-full overflow-visible" fill="none" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round">
-          <path d="M5 28a19 19 0 1 1 34 0M8 34l4 4h7m6 0h7l4-4" stroke="var(--color-ink-2)" />
-          <path d="M19 40l3-4 3 4" />
-          <g transform="translate(28 0) scale(.7)">
-            <path d={iconPaths.knockout} fill="var(--color-glass)" stroke="var(--color-glass)" strokeWidth="6" />
-            <path d={iconPaths.knockout} fill="var(--color-glass)" stroke="var(--color-ink)" strokeWidth="2" />
-          </g>
-        </svg>
-      </span>}
+      {knockout && <Knockout unit={u} />}
       {creature && !knockout && (
         <span
           className="relative block shrink-0"
@@ -494,22 +556,23 @@ export function ArtCell({
       {health && !creature && !knockout && (
         <span
           className={
-            roomy ? "relative block min-w-0 shrink-0" : "relative block w-full"
+            hitAndStatus ? "relative block w-full px-1" : roomy ? "relative block min-w-0 shrink-0" : "relative block w-full"
           }
           style={
-            roomy ? { width: 160, maxWidth: "100%", flexShrink: 0 } : undefined
+            roomy && portraitEffect && !large ? { width: "min(160px, calc(100% - 92px))", flexShrink: 0 } : roomy ? { width: 160, maxWidth: "100%", flexShrink: 0 } : undefined
           }
         >
           <HealthArt
-            direction={direction}
+            direction={direction === "pips4" ? "pips3" : direction}
             unit={u}
             result={result}
             scale={scale}
             large={large}
             roomy={roomy}
+            chip={!hitAndStatus}
           />
           {!large && (
-            <span className="absolute bottom-0 right-0 bg-glass px-0.5 font-data text-arena">
+            <span className={`absolute ${hitAndStatus ? "-bottom-1" : "bottom-0"} right-0 bg-glass px-0.5 font-data text-arena`}>
               {amount}
             </span>
           )}
@@ -518,22 +581,43 @@ export function ArtCell({
       {health && large && !knockout && (
         <span className="font-data text-arena">{amount}</span>
       )}
+      {portraitEffect && (
+        <span className={hitAndStatus ? "-mt-2.5 flex" : "flex"}>
+          <StatusPortrait
+            unit={u}
+            effect={portraitEffect}
+            size={large ? 112 : undefined}
+            small={hitAndStatus}
+            chance={
+              portraitEffect === "broken"
+                ? stop < 100
+                  ? m.chance ?? stop
+                  : undefined
+                : status
+                ? m.chance ?? undefined
+                : undefined
+            }
+          >
+            {compactReach && <Reach enemies={enemies} reach={result.reach} large={false} compact />}
+          </StatusPortrait>
+        </span>
+      )}
       <span
         className={`flex flex-wrap items-center justify-center ${
           !large && (creature || roomy) ? "w-auto" : "w-full"
         } ${large ? "gap-3" : "gap-1.5"}`}
       >
         {result.gain > 0 && <Badge kind="heal" compact={!large} />}
-        {status && charge !== "broken" && (
+        {status && charge !== "broken" && !portraitEffect && (
           <Badge
             kind={status}
             chance={m.chance ?? undefined}
             compact={!large}
-            revised={direction === "pips3"}
+            revised={direction === "pips3" || direction === "pips4"}
           />
         )}
         {m.chance === 0 && <Badge kind="immune" compact={!large} />}
-        {charge && (
+        {charge && !portraitEffect && (
           <Badge
             kind={charge}
             label={charge === "charged" ? "Stays" : undefined}
@@ -541,47 +625,12 @@ export function ArtCell({
               charge === "broken" && stop < 100 ? m.chance ?? stop : undefined
             }
             compact={!large}
-            revised={direction === "pips3"}
+            revised={direction === "pips3" || direction === "pips4"}
           />
         )}
-        {special && <Badge kind={special} label={special === "charged" ? "Charging" : undefined} revised={direction === "pips3"} compact={!large} />}
+        {special && <Badge kind={special} label={special === "charged" ? "Charging" : undefined} revised={direction === "pips3" || direction === "pips4"} compact={!large} />}
       </span>
-      {result.reach.length > 0 && (
-        <span
-          data-art-reach
-          className={`flex items-center justify-center ${
-            large
-              ? "gap-px border-b border-ink-2"
-              : "gap-1 border-x border-b border-ink-2 px-1 pb-0.5"
-          }`}
-        >
-          {enemies.map((e) => (
-            <span
-              key={e.id}
-              data-affected-unit={
-                result.reach.includes(e.id) ? e.id : undefined
-              }
-              className={`relative flex items-center justify-center ${
-                result.reach.includes(e.id)
-                  ? !large
-                    ? "bg-ink"
-                    : "opacity-100"
-                  : !large
-                  ? "border border-ink-2"
-                  : "opacity-20"
-              }`}
-              style={{ width: large ? 38 : 8, height: large ? 40 : 8 }}
-            >
-              {large && <ArtFace unit={e} />}
-              {large && result.reach.includes(e.id) && (
-                <span className="absolute -bottom-3 bg-glass text-arena">
-                  {e.id}
-                </span>
-              )}
-            </span>
-          ))}
-        </span>
-      )}
+      {!compactReach && <Reach enemies={enemies} reach={result.reach} large={large} />}
     </span>
   );
 }
