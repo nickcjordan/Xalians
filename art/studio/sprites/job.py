@@ -258,8 +258,9 @@ def supervise(out, threads, timing):
                 subprocess.run(command, check=True)
             else:
                 import gpu_watch
-                peak = gpu_watch.run_guarded(command, out / "gpu-memory.log")
-                print("Peak graphics memory", peak, "MiB of limit", gpu_watch.LIMIT_MIB, flush=True)
+                seen = gpu_watch.run_guarded(command, out / "gpu-memory.log")
+                print("Peak graphics memory", seen["peakMiB"], "MiB of limit", gpu_watch.LIMIT_MIB,
+                      "| hottest", seen["maxTempC"], "C, least thermal headroom", seen["minHeadroomC"], "C", flush=True)
         if read(out / "control.json")["stop"]:
             state = "stopped"
         else:
