@@ -22,7 +22,8 @@ PID=$!
 peak=$start
 stop_tree() {
   local w; w=$(cat "/proc/$PID/winpid" 2>/dev/null)
-  if [ -n "$w" ]; then taskkill //PID "$w" //T //F > /dev/null 2>&1; fi
+  # MSYS_NO_PATHCONV keeps /PID literal whether or not the caller set it (found by the gpu1 builder).
+  if [ -n "$w" ]; then MSYS_NO_PATHCONV=1 taskkill /PID "$w" /T /F > /dev/null 2>&1; fi
   kill "$PID" 2>/dev/null
 }
 while kill -0 "$PID" 2>/dev/null; do
