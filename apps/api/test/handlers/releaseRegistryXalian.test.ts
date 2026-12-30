@@ -59,4 +59,41 @@ describe('releaseRegistryXalian handler', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].args[0].input).toMatchObject({ TableName: 'XalianRegistry', Key: { xalianId: 'xal_1' } });
   });
+
+  it('makes the delete conditional on the caller still owning the record', async () => {
+    ddbMock.on(GetCommand).resolves(storedItem('nick'));
+    ddbMock.on(DeleteCommand).resolves({});
+
+    await handler(authedEvent('Nick', { pathParameters: { xalianId: 'xal_1' } }), fakeContext());
+
+    const input = ddbMock.commandCalls(DeleteCommand)[0].args[0].input;
+    expect(input.ConditionExpression).toBe('ownerId = :owner');
+    expect(input.ExpressionAttributeValues).toEqual({ ':owner': 'nick' });
+  });
+
+  // The race this guards: the read sees the caller as owner, a trade then moves the
+  // creature to someone else, and only afterwards does the delete arrive. DynamoDB
+  // rejects the conditional delete, and the caller gets a conflict instead of a success.
+  it('409s RELEASE_CONFLICT when ownership changes between the read and the delete', async () => {
+    ddbMock.on(GetCommand).resolves(storedItem('nick'));
+    const err = Object.assign(new Error('conditional check failed'), { name: 'ConditionalCheckFailedException' });
+    ddbMock.on(DeleteCommand).rejects(err);
+
+    const result = await handler(authedEvent('nick', { pathParameters: { xalianId: 'xal_1' } }), fakeContext());
+
+    expect(result.statusCode).toBe(409);
+    expect(JSON.parse(result.body as string).errorCode).toBe('RELEASE_CONFLICT');
+    expect(ddbMock.commandCalls(DeleteCommand)).toHaveLength(1);
+  });
+
+  it('500s on any other delete failure without leaking it', async () => {
+    ddbMock.on(GetCommand).resolves(storedItem('nick'));
+    ddbMock.on(DeleteCommand).rejects(new Error('ProvisionedThroughputExceededException: slow down'));
+
+    const result = await handler(authedEvent('nick', { pathParameters: { xalianId: 'xal_1' } }), fakeContext());
+
+    expect(result.statusCode).toBe(500);
+    expect(JSON.parse(result.body as string).errorCode).toBe('INTERNAL_ERROR');
+    expect(result.body).not.toContain('ProvisionedThroughput');
+  });
 });

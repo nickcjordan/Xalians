@@ -78,10 +78,34 @@ export async function getItem(xalianId: string): Promise<RegistryItem | null> {
   }
 }
 
-export async function deleteRecord(xalianId: string): Promise<void> {
+export class XalianNotOwnedError extends Error {
+  constructor(xalianId: string) {
+    super(`xalian ${xalianId} is not owned by the caller or no longer exists`);
+    this.name = 'XalianNotOwnedError';
+  }
+}
+
+// The delete is conditional on the caller still owning the item. The handler reads the
+// item first to tell "missing" from "someone else's", but that read is only a snapshot: a
+// trade can move the creature to a new owner before the delete lands (acceptTrade in
+// repositories/trades.ts rewrites ownerId in a transaction). Without the condition the
+// previous owner's release would then delete a creature that belongs to someone else. A
+// missing item and a counter item (COUNTER#<species>, no ownerId) fail the same condition,
+// so neither can be deleted through this path.
+export async function deleteRecord(xalianId: string, ownerId: string): Promise<void> {
   try {
-    await ddb.send(new DeleteCommand({ TableName: TABLE_NAME, Key: { xalianId } }));
+    await ddb.send(
+      new DeleteCommand({
+        TableName: TABLE_NAME,
+        Key: { xalianId },
+        ConditionExpression: 'ownerId = :owner',
+        ExpressionAttributeValues: { ':owner': ownerId },
+      })
+    );
   } catch (err) {
+    if (err instanceof Error && err.name === 'ConditionalCheckFailedException') {
+      throw new XalianNotOwnedError(xalianId);
+    }
     log.error('deleteRecord failed', { xalianId, errorName: err instanceof Error ? err.name : typeof err });
     throw err;
   }
