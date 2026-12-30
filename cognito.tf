@@ -80,7 +80,9 @@ resource "aws_iam_role_policy" "post_confirmation_cognito" {
 resource "aws_cognito_user_pool" "xalians" {
   name = "xalianUserPool-dev"
 
-  deletion_protection = "INACTIVE"
+  # ACTIVE: the pool cannot be deleted from anywhere (console, CLI, Terraform) until
+  # this is switched back to INACTIVE first. prevent_destroy below only stops Terraform.
+  deletion_protection = "ACTIVE"
   mfa_configuration   = "OFF"
 
   auto_verified_attributes = ["email"]
@@ -101,8 +103,12 @@ resource "aws_cognito_user_pool" "xalians" {
 
   user_pool_tier = "LITE"
 
+  # Length is the only requirement. Cognito checks the policy when a password is set
+  # (sign up, reset), never at sign in, so accounts with a shorter existing password
+  # keep working. The sign-up and reset forms in apps/web/src/components/auth state
+  # the same minimum.
   password_policy {
-    minimum_length                   = 8
+    minimum_length                   = 12
     require_uppercase                = false
     require_lowercase                = false
     require_numbers                  = false

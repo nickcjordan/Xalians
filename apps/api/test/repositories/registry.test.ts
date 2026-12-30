@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mockClient } from 'aws-sdk-client-mock';
-import { DynamoDBDocumentClient, PutCommand, GetCommand, QueryCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
+import {
+  DynamoDBDocumentClient,
+  DeleteCommand,
+  PutCommand,
+  GetCommand,
+  QueryCommand,
+  UpdateCommand,
+} from '@aws-sdk/lib-dynamodb';
 import * as registryRepo from '../../src/repositories/registry.ts';
 import type { CreatureRecord } from '@xalians/content/creature';
 
@@ -68,6 +75,39 @@ describe('registry repository', () => {
     ddbMock.on(GetCommand).resolves({ Item: undefined });
     const result = await registryRepo.getRecord('xal_ghost');
     expect(result).toBeNull();
+  });
+
+  describe('deleteRecord', () => {
+    it('deletes only while the caller is still the owner', async () => {
+      ddbMock.on(DeleteCommand).resolves({});
+
+      await registryRepo.deleteRecord('xal_deadbeef', 'nick');
+
+      const calls = ddbMock.commandCalls(DeleteCommand);
+      expect(calls).toHaveLength(1);
+      expect(calls[0].args[0].input).toEqual({
+        TableName: 'XalianRegistry',
+        Key: { xalianId: 'xal_deadbeef' },
+        ConditionExpression: 'ownerId = :owner',
+        ExpressionAttributeValues: { ':owner': 'nick' },
+      });
+    });
+
+    it('throws XalianNotOwnedError when the condition fails (traded away, or already gone)', async () => {
+      const err = Object.assign(new Error('conditional check failed'), { name: 'ConditionalCheckFailedException' });
+      ddbMock.on(DeleteCommand).rejects(err);
+
+      await expect(registryRepo.deleteRecord('xal_deadbeef', 'nick')).rejects.toBeInstanceOf(
+        registryRepo.XalianNotOwnedError
+      );
+    });
+
+    it('rethrows any other failure unchanged', async () => {
+      const err = Object.assign(new Error('boom'), { name: 'InternalServerError' });
+      ddbMock.on(DeleteCommand).rejects(err);
+
+      await expect(registryRepo.deleteRecord('xal_deadbeef', 'nick')).rejects.toBe(err);
+    });
   });
 
   describe('nextSerial', () => {

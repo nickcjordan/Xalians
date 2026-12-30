@@ -17,6 +17,6 @@
     "check:bundle": "node scripts/checkBundle.js"
   },
   "dependencies": {
-    "zod": "^4.6.0"
+    "zod": "^4.6.7"
   }
 }

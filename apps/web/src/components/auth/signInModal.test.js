@@ -125,7 +125,7 @@ describe('SignInModal forgot password', () => {
 		expect(await screen.findByLabelText('Verification code')).toBeInTheDocument();
 		expect(screen.getByLabelText('Verification code')).toHaveAttribute('autocomplete', 'one-time-code');
 		expect(screen.getByLabelText('New password')).toHaveAttribute('autocomplete', 'new-password');
-		expect(screen.getByText('At least 8 characters.')).toBeInTheDocument();
+		expect(screen.getByText('At least 12 characters.')).toBeInTheDocument();
 
 		await user.type(screen.getByLabelText('Verification code'), '123456');
 		await user.type(screen.getByLabelText('New password'), 'newpassword1');
@@ -134,6 +134,24 @@ describe('SignInModal forgot password', () => {
 		await waitFor(() => expect(auth.confirmResetPassword).toHaveBeenCalledWith('nick-user', '123456', 'newpassword1'));
 		expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
 		expect(toast.success).toHaveBeenCalledWith('Password updated. Sign in with the new one.');
+	});
+
+	it('rejects a new password shorter than the pool minimum before calling Cognito', async () => {
+		auth.resetPassword.mockResolvedValue({});
+		const user = userEvent.setup();
+		renderModal();
+
+		await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+		await user.type(await screen.findByLabelText('Username'), 'nick-user');
+		await user.click(screen.getByRole('button', { name: 'Send reset code' }));
+
+		await screen.findByLabelText('Verification code');
+		await user.type(screen.getByLabelText('Verification code'), '123456');
+		await user.type(screen.getByLabelText('New password'), 'elevenchars');
+		await user.click(screen.getByRole('button', { name: 'Reset password' }));
+
+		expect(await screen.findByText('Password must be at least 12 characters.')).toBeInTheDocument();
+		expect(auth.confirmResetPassword).not.toHaveBeenCalled();
 	});
 
 	it('surfaces a reset request error in the dialog field-error style', async () => {

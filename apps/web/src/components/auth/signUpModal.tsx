@@ -24,8 +24,9 @@ const schema = z
 			.max(30, 'Must be at most 30 characters.')
 			.regex(/^[A-Za-z0-9\-_]+$/, "Letters, numbers, '-' and '_' only."),
 		email: z.string().email('Enter a valid email address.'),
-		password: z.string().min(8, 'Password must be at least 8 characters.'),
-		confirmPassword: z.string().min(8, 'Password must be at least 8 characters.'),
+		// The user pool's password policy (cognito.tf) requires 12 for a new password.
+		password: z.string().min(12, 'Password must be at least 12 characters.'),
+		confirmPassword: z.string().min(12, 'Password must be at least 12 characters.'),
 	})
 	.refine((data) => data.password === data.confirmPassword, {
 		message: 'Passwords do not match.',
@@ -123,7 +124,7 @@ function SignUpModal({ show, onHide, callback, switchToSignIn }: SignUpModalProp
 									<FormControl>
 										<Input type="password" autoComplete="new-password" placeholder="Password" {...field} />
 									</FormControl>
-									<FormDescription className="text-small text-ink-2">At least 8 characters.</FormDescription>
+									<FormDescription className="text-small text-ink-2">At least 12 characters.</FormDescription>
 									<FormMessage className="text-small text-plague-outline-ink" />
 								</FormItem>
 							)}

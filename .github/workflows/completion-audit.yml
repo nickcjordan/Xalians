@@ -7,6 +7,9 @@ on:
       - 'scripts/tests/test_completion_audit.py'
       - '.codex/hooks.json'
       - '.github/workflows/completion-audit.yml'
+# Checks out the code and runs unit tests; read-only instead of the repository default.
+permissions:
+  contents: read
 jobs:
   test:
     strategy:
