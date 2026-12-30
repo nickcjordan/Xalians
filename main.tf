@@ -153,11 +153,18 @@ resource "aws_s3_object" "lambda_bucket_object" {
 resource "aws_apigatewayv2_api" "lambda" {
   name          = "XalianAPIGateway"
   protocol_type = "HTTP"
+  # Browser callers are the site's two hostnames and the Vite dev server
+  # (apps/web/vite.config.js pins port 3000, and local dev calls this API unless
+  # VITE_USE_CACHE=true). A dev server on any other port, or `vite preview`, is not
+  # listed: add its origin here if it needs the live API. The client authenticates
+  # with an Authorization bearer header and never with cookies
+  # (apps/web/src/utils/dbApi.js), so credentials are off and the allowed headers
+  # are the two it sends. The SigV4 headers went with AWS_IAM auth.
   cors_configuration {
-    allow_origins     = ["http://*", "https://*"]
+    allow_origins     = ["https://xalians.com", "https://www.xalians.com", "http://localhost:3000"]
     allow_methods     = ["GET", "OPTIONS", "PUT", "PATCH", "POST", "DELETE", "HEAD"]
-    allow_headers     = ["host", "authorization", "x-amz-date", "X-Amz-Security-Token", "Content-Type"]
-    allow_credentials = true
+    allow_headers     = ["authorization", "Content-Type"]
+    allow_credentials = false
     max_age           = 300
   }
 }
@@ -649,6 +656,17 @@ resource "aws_s3_bucket_policy" "react_bucket" {
 EOF
 }
 
+# The pre-v5 inline `acl = "public-read"` was never carried into a dedicated resource,
+# so it stayed live and unmanaged, and it let anyone list every key in the bucket.
+# Reading an object is granted by the bucket policy above, not by this ACL, so the
+# site and the CloudFront origin are unaffected. One visible difference at S3: a key
+# that does not exist now answers 403 instead of 404, which the distribution below
+# already maps to index.html the same way.
+resource "aws_s3_bucket_acl" "react_bucket" {
+  bucket = aws_s3_bucket.react_bucket.id
+  acl    = "private"
+}
+
 resource "aws_s3_bucket_website_configuration" "react_bucket" {
   bucket = aws_s3_bucket.react_bucket.id
 
@@ -689,6 +707,14 @@ resource "aws_cloudfront_distribution" "site" {
     # bucket is public-read) and the provider treats the omitted block as that.
   }
 
+  # The response headers policy is AWS's managed CORS-with-preflight-and-
+  # SecurityHeadersPolicy: the same CORS headers as Managed-CORS-With-Preflight,
+  # which it replaced, plus Strict-Transport-Security (one year, this host only),
+  # X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin,
+  # X-Frame-Options: SAMEORIGIN and X-XSS-Protection. A managed policy rather than a
+  # custom one because the CI role may update this distribution but may not create
+  # response headers policies (github-oidc.tf). No Content-Security-Policy on purpose:
+  # that needs its own pass against the analytics, workers and inline styles the app uses.
   default_cache_behavior {
     target_origin_id           = var.frontend_bucket_name
     viewer_protocol_policy     = "redirect-to-https"
@@ -697,7 +723,7 @@ resource "aws_cloudfront_distribution" "site" {
     compress                   = true
     cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6" # Managed-CachingOptimized
     origin_request_policy_id   = "88a5eaf4-2fd4-4709-b370-b4c650ea3fcf" # Managed-CORS-S3Origin
-    response_headers_policy_id = "5cc3b908-e619-4b99-88e5-2cf7f45965bd" # Managed-CORS-With-Preflight
+    response_headers_policy_id = "eaab4381-ed33-4a86-88ca-d9558dc6cd63" # Managed-CORS-with-preflight-and-SecurityHeadersPolicy
   }
 
   custom_error_response {
@@ -1136,6 +1162,10 @@ resource "aws_dynamodb_table" "xalian_users_table" {
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "userId"
 
+  # prevent_destroy below only stops Terraform. This stops a DeleteTable call from
+  # anywhere (console, CLI, another tool) until the flag is turned off first.
+  deletion_protection_enabled = true
+
   attribute {
     name = "userId"
     type = "S"
@@ -1164,6 +1194,8 @@ resource "aws_dynamodb_table" "xalian_registry" {
   name         = "XalianRegistry"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "xalianId"
+
+  deletion_protection_enabled = true
 
   attribute {
     name = "xalianId"
@@ -1203,6 +1235,8 @@ resource "aws_dynamodb_table" "xalian_trade_offers" {
   name         = "XalianTradeOffers"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "tradeId"
+
+  deletion_protection_enabled = true
 
   attribute {
     name = "tradeId"
