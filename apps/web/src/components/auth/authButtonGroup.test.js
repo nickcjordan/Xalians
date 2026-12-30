@@ -126,8 +126,8 @@ describe('AuthButtonGroup', () => {
 		const signUpDialog = await screen.findByRole('dialog');
 		await user.type(within(signUpDialog).getByLabelText('Username'), 'nick-user');
 		await user.type(within(signUpDialog).getByLabelText('Email address'), 'nick@example.com');
-		await user.type(within(signUpDialog).getByLabelText('Password'), 'password1');
-		await user.type(within(signUpDialog).getByLabelText('Confirm password'), 'password1');
+		await user.type(within(signUpDialog).getByLabelText('Password'), 'password1234');
+		await user.type(within(signUpDialog).getByLabelText('Confirm password'), 'password1234');
 		await user.click(within(signUpDialog).getByRole('button', { name: 'Create account' }));
 
 		expect(await screen.findByRole('heading', { name: 'Verify email address' })).toBeInTheDocument();

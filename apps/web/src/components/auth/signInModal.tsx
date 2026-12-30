@@ -16,6 +16,9 @@ import {
 	Form, FormField, FormItem, FormLabel, FormControl, FormDescription, FormMessage,
 } from '@/components/ui/form';
 
+// Sign in keeps the old minimum of 8: accounts created before the user pool's policy
+// rose to 12 (cognito.tf) still hold shorter passwords, and Cognito does not re-check
+// the policy at sign in. Only a new password (the reset step below) has to meet 12.
 const signInSchema = z.object({
 	username: z.string().min(1, 'Enter your username.'),
 	password: z.string().min(8, 'Password must be at least 8 characters.'),
@@ -27,7 +30,7 @@ const requestResetSchema = z.object({
 
 const confirmResetSchema = z.object({
 	code: z.string().min(1, 'Enter the code from your email.'),
-	newPassword: z.string().min(8, 'Password must be at least 8 characters.'),
+	newPassword: z.string().min(12, 'Password must be at least 12 characters.'),
 });
 
 type SignInValues = z.infer<typeof signInSchema>;
@@ -272,7 +275,7 @@ function SignInModal({
 											<FormControl>
 												<Input type="password" autoComplete="new-password" placeholder="New password" {...field} />
 											</FormControl>
-											<FormDescription className="text-small text-ink-2">At least 8 characters.</FormDescription>
+											<FormDescription className="text-small text-ink-2">At least 12 characters.</FormDescription>
 											<FormMessage className="text-small text-plague-outline-ink" />
 										</FormItem>
 									)}
