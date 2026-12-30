@@ -9,6 +9,10 @@ on:
       - 'docs/design/species-construction/**'
       - '.github/workflows/species-construction.yml'
 
+# Checks out the code and runs unit tests; read-only instead of the repository default.
+permissions:
+  contents: read
+
 jobs:
   tracker:
     runs-on: ubuntu-latest
